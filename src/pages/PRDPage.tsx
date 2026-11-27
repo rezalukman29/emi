@@ -16,6 +16,14 @@ const sections = [
   ["activity-log", "Activity Log"],
   ["item-loan", "Item Loan"],
   ["upgrade", "Upgrade"],
+  ["lending", "Lending model"],
+  ["warehouse-hub", "Warehouse Hub"],
+  ["warehouse-layout", "Warehouse Layout"],
+  ["item-history", "Item History"],
+  ["timeline", "Event Timeline & Agenda"],
+  ["event-layout", "Event Layout"],
+  ["finance", "Project Finance"],
+  ["landing", "Landing page"],
 ] as const;
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -143,6 +151,15 @@ export default function PRDPage() {
           {t("wording.theUpgradeButtonInTheTenantHeaderOpens")}
         </Paragraph>
       </Section>
+
+      {/* Added 2026-11-27 — full detail in docs/prd/PRD-2026-11-27.md */}
+      {(["lending", "warehouse-hub", "warehouse-layout", "item-history", "timeline", "event-layout", "finance", "landing"] as const).map((id) => (
+        <Section key={id} id={id} title={t(`prdNew.${id}.title`)}>
+          <Paragraph>{t(`prdNew.${id}.body`)}</Paragraph>
+          <List>{(t(`prdNew.${id}.rules`, { returnObjects: true }) as string[]).map((r) => <li key={r}>{r}</li>)}</List>
+        </Section>
+      ))}
+      <p className="prd-copy">{t("prdNew.source")}</p>
     </>
   );
 }

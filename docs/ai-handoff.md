@@ -4,7 +4,75 @@ Running log for AI agents (any model) so work can continue safely after a hand-o
 Standing rules are in [`/CLAUDE.md`](../CLAUDE.md). Newest entry first.
 Each entry: what changed, files, why, state left behind, open items.
 
+## Start here (updated 2026-11-27)
+
+**What EMI is.** EMI is event inventory for decoration companies. Items are *lent* to events and come back, so
+availability depends on dates. The product truth is `docs/prd/PRD-2026-11-27.md`.
+
+**Where things are**
+
+| Need | File |
+|---|---|
+| What the product does (rules, questions) | `docs/prd/PRD-2026-11-27.md` |
+| What backend must build or fix, with a check for each item | `docs/backend-notes.md` (B-xx bugs, R-xx assumptions, F-xx features) |
+| API contracts per feature | `docs/api-backlog.md` §1–§17 |
+| Screen map and UI changes | `docs/ui-changes.md` |
+| API impact per change | `docs/api-impact-log.md` |
+| Changelog | `docs/update-history.md` |
+
+**Preview features.** These keep their data in localStorage and show a Preview badge; the keys are in PRD §12:
+- Event Checklist;
+- 3 Star;
+- Finance;
+- Warehouse Layout;
+- Event Layout;
+- Event Timeline.
+
+Real-data screens that are slow until an API exists:
+- Warehouse Hub schedule;
+- Item History.
+
+**Main modules (code)**
+
+| Module | Files |
+|---|---|
+| Warehouse Hub | `src/pages/WarehouseHubPage.tsx`, `src/components/warehouse/HubMonitor.tsx`, `src/lib/warehouseHub.ts` |
+| Warehouse Layout | `src/pages/WarehouseLayoutsPage.tsx` (list + map), `src/pages/WarehouseLayoutPage.tsx` (editor), `src/components/warehouse/{LayoutCanvas,WarehouseMap,RackElevation,LayoutThumb}.tsx`, `src/lib/warehouseLayout.ts` (model, slots, routes, validation, shapes) |
+| Event Layout | `src/components/event/EventLayoutPanel.tsx`, `src/lib/eventLayout.ts` (spaces, templates, zone matching) |
+| Event Timeline | `src/components/event/EventTimelinePanel.tsx`, `src/pages/EventAgendaPage.tsx`, `src/lib/eventTimeline.ts` |
+| Item History | `src/components/warehouse/ItemHistoryDrawer.tsx`, `src/lib/itemHistory.ts` |
+| Landing | `src/pages/LandingPage.tsx`, `src/landing.css` (route `/welcome`, public) |
+
+**Rules that bite**
+- Every string goes into both `src/locales/en` and `src/locales/id`.
+- Use CSS tokens so dark mode works.
+- `src/service/axios.ts` and some pages use CRLF line endings. Keep them (patches need `git am --keep-cr`).
+- Tenant routes go in the `/` block of `App.tsx`, not the `/superadmin` block. A merge once put them in the wrong
+  block and caused 404s.
+- "Admin" means `user_type === 'ADMIN'`.
+- Staging writes are allowed only with QA- data, and must be cleaned up afterwards. Never use the production token in
+  `src/service/axiosEmi.ts`.
+
+**Checks before handing over**
+- `npm run build`, `npx tsc --noEmit -p .`, `npm run lint`, `node --test tests/*.cjs`.
+- Baseline: lint 12 errors / 1 warning (pre-existing), tests 40/40.
+- Click through the screens you changed with Playwright, at 1440 px and 390 px.
+
+**Delivery.** The owner works on branch `daniel-staging-web`. Changes arrive as `git format-patch` files (apply with
+`git am --keep-cr`) or as a git bundle when a merge is involved.
+
 ---
+
+## 2026-11-27 — PRD refresh + in-app PRD page + hand-off "Start here"
+
+- New `docs/prd/PRD-2026-11-27.md`:
+  - replaces 23 Nov, which is marked superseded and has its duplicate heading fixed;
+  - new modules: §4.6 timeline, §4.7 event layout, §6 warehouse (Hub, Layout, Item History, tables), §7 finance,
+    §10 landing;
+  - §11 data quality, §12 preview stores, §13 open decisions.
+- In-app `/prd` (`src/pages/PRDPage.tsx`) gets 8 new sections from `prdNew.*` (en + id), pointing to the full PRD and
+  to backend-notes.
+- `docs/ai-handoff.md` starts with "Start here": map of docs, modules, rules that bite, checks, delivery.
 
 ## 2026-11-27 — Public landing page (/welcome)
 

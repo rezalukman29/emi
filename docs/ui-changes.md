@@ -96,6 +96,10 @@ checked at 390 px and tablets at 768 px.
 
 ## UI change log (newest first)
 
+### 2026-11-27 — In-app PRD page
+- `/prd` (Product knowledge) gains sections: Lending model, Warehouse Hub, Warehouse Layout, Item History, Event Timeline &
+  Agenda, Event Layout, Project Finance, Landing page.
+
 ### 2026-11-27 — Landing page
 - New public page **/welcome**: hero "Every item. Every event, on time.", feature strips, 4 numbered steps (plan, book,
   pick, bring back), 8 feature tiles, 3 roles, 3 values, final call to action; EN/ID switch; links to Log in / Register.

@@ -11,6 +11,12 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-11-27 — PRD refresh
+
+PRD-2026-11-27 (replaces 23 Nov), in-app /prd sections, hand-off "Start here".
+
+---
+
 ## 2026-11-27 — Landing page
 
 Public marketing page at /welcome (EN/ID). See ai-handoff.md.

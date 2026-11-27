@@ -9,6 +9,10 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-11-27 — PRD refresh
+
+- **Endpoints touched:** none (docs + static page text).
+
 ## 2026-11-27 — Public landing page (/welcome)
 
 - **Endpoints touched:** none (static page).
