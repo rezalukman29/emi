@@ -9,6 +9,12 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-11-27 — Item history line (Warehouse Inventory)
+
+- **Endpoints touched:** none changed. Reads `/v2/event-filter` (all lifecycles), `/v3/fix-list-item-event` per event (≈56
+  calls, 6 parallel, once per 10 min), `/v1/stock-opname`, `/v1/barang-gudang-history/{id}`.
+- **Needs API — waiting for backend:** item timeline endpoint (backend-notes F-16). Also: history endpoint returns empty.
+
 ## 2026-11-27 — Warehouse Layout as its own menu
 
 - **Endpoints touched:** none. Same reads as before (warehouses, stock per warehouse, schedule). API need unchanged (§16).

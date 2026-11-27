@@ -77,6 +77,7 @@ Details, fields and endpoints are in `docs/api-backlog.md` (section numbers in b
 | F-13 🟠 | **Warehouse schedule** (out / back per warehouse, overdue returns) [§13] | Estimated in the browser from event dates | `GET /v1/gudang/{id}/schedule`, `expected_return_date` per line, `?gudang_id=` on the summary |
 | F-14 🟠 | **Project Finance** (contract, costs, invoices, payments) [§14] | Browser only; vendor costs real | Client, contract, invoices + payments, manual costs, numbering, PDF, finance permission on the server |
 | F-15 🟠 | **Data validation** (dates, no negative stock) [§15] | UI hides bad values ("—") | = B-01 and B-02 above |
+| F-16 🟠 | **Item history line** (Warehouse Inventory → History) | Built in the browser from every event's lines (≈12 s first open) | `GET /v1/barang-gudang/{id}/timeline?from&to` → events (dates, qty, scan out/in + dates, returned/transferred), moving orders, stock-count lines, manual edits, newest first. Also fix `/v1/barang-gudang-history/{id}` (always empty, B-14) |
 
 ## D. Decisions still open (owner / backend)
 

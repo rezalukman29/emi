@@ -1,0 +1,37 @@
+/* Item history line (owner 2026-11-27). Tokens only, so dark mode follows. */
+.ih { display: flex; flex-direction: column; gap: 14px; }
+.ih-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ih-summary div { padding: 10px; border-radius: 10px; background: var(--bg); display: flex; flex-direction: column; gap: 2px; }
+.ih-summary b { font-size: 17px; color: var(--text); font-variant-numeric: tabular-nums; }
+.ih-summary span { font-size: 11px; color: var(--text-muted); }
+.ih-now { margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 13px; background: var(--brand-bg); color: var(--brand); font-weight: 600; }
+.ih-now.st-late { background: var(--red-bg); color: var(--red); }
+.ih-filter { align-self: flex-start; }
+.ih-loading { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 10px; background: var(--bg); font-size: 13px; color: var(--text-2); }
+.ih-loading small { color: var(--text-muted); font-size: 11.5px; }
+.ih-bar { height: 6px; border-radius: 99px; background: var(--border-2); overflow: hidden; }
+.ih-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--brand), var(--purple)); transition: width .3s; }
+.ih-empty { margin: 0; padding: 14px; border-radius: 10px; background: var(--bg); color: var(--text-muted); font-size: 13px; }
+.ih-group h4 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+.ih-line { list-style: none; margin: 0; padding: 0 0 0 4px; position: relative; display: flex; flex-direction: column; gap: 10px; }
+.ih-line::before { content: ''; position: absolute; left: 9px; top: 6px; bottom: 6px; width: 2px; border-radius: 2px; background: var(--border-2); }
+.ih-entry { position: relative; display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 10px; animation: ih-in .35s ease-out both; }
+.ih-dot { width: 12px; height: 12px; margin-top: 4px; border-radius: 50%; background: var(--white); border: 3px solid var(--brand); z-index: 1; }
+.ih-entry.st-back .ih-dot { border-color: var(--green); } .ih-entry.st-late .ih-dot, .ih-entry.st-partial .ih-dot { border-color: var(--red); }
+.ih-entry.st-planned .ih-dot { border-style: dashed; border-color: var(--text-muted); } .ih-entry.st-transferred .ih-dot { border-color: var(--purple); }
+.ih-entry.count .ih-dot { border-color: var(--orange); border-radius: 3px; } .ih-entry.change .ih-dot { border-color: var(--text-muted); border-radius: 3px; }
+.ih-body { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-2); background: var(--white); min-width: 0; }
+.ih-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.ih-title { font-size: 13.5px; font-weight: 700; color: var(--text); text-decoration: none; min-width: 0; }
+a.ih-title:hover { color: var(--brand); text-decoration: underline; }
+.ih-when { font-size: 12px; color: var(--text-muted); }
+.ih-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.ih-meta .ok { color: var(--green); font-weight: 600; } .ih-meta em { font-style: normal; } .ih-meta .neg { color: var(--red); } .ih-meta .pos { color: var(--green); }
+.ih-chip { flex: none; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; background: var(--bg); color: var(--text-2); text-transform: capitalize; }
+.ih-chip.st-out { background: var(--brand-bg); color: var(--brand); } .ih-chip.st-back { background: var(--green-bg); color: var(--green); }
+.ih-chip.st-late, .ih-chip.st-partial { background: var(--red-bg); color: var(--red); } .ih-chip.st-transferred { background: var(--purple-bg); color: var(--purple); }
+.ih-foot { margin: 4px 0 0; font-size: 11.5px; color: var(--text-muted); }
+@keyframes ih-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ih-entry { animation: none; } .ih-bar i { transition: none; } }
+@media (max-width: 520px) { .ih-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ih-entry.st-unscanned .ih-dot { border-color: var(--text-muted); } .ih-chip.st-unscanned { background: var(--bg); color: var(--text-muted); }

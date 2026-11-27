@@ -96,6 +96,11 @@ checked at 390 px and tablets at 768 px.
 
 ## UI change log (newest first)
 
+### 2026-11-27 — Item history (Warehouse Inventory)
+- New clock button **History** on each Warehouse Inventory row → side panel with the item's history line: which events
+  used it (dates, qty, scanned out/back, late / not scanned / part back), stock counts and stock changes, upcoming bookings
+  first, then by month. First open shows a progress bar (checks every event once).
+
 ### 2026-11-27 — Warehouse Layout menu
 - New sidebar menu **Warehouse Layout / Layout Gudang** (under Warehouse Hub): warehouses with a small picture of their
   plan (or "Not set up yet"), and the map of the selected warehouse with heatmap / issues / pick route / search.

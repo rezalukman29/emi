@@ -60,6 +60,7 @@ import type { RootState } from "../store/store";
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import { usePageSize } from "../lib/pageSize";
+import ItemHistoryDrawer, { type HistoryItem } from "../components/warehouse/ItemHistoryDrawer";
 
 const DEFAULT_PAGE_SIZE = 10;
 const GET_ALL_LIMIT = 99999;
@@ -377,6 +378,7 @@ function ImageViewerModal({ open, name, src, onClose }: any) {
 }
 
 export default function WarehouseInventoryPage() {
+  const [historyItem, setHistoryItem] = useState<HistoryItem | null>(null);
   const PAGE_SIZE = usePageSize(DEFAULT_PAGE_SIZE);
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -1477,6 +1479,15 @@ export default function WarehouseInventoryPage() {
                           className="action-btns"
                           style={{ justifyContent: "center" }}
                         >
+                          <button
+                            className="btn-icon"
+                            title={t("itemHistory.open")}
+                            aria-label={t("itemHistory.open")}
+                            style={{ color: "var(--brand)" }}
+                            onClick={() => setHistoryItem({ bgId: Number(r.barang_gudang_id), name: String(r.nama_barang ?? ""), gudangId: Number(r.gudang_id), warehouse: String(r.gudang_name ?? ""), stock: Number(r.stok_gudang ?? r.stok ?? 0), unit: r.nama_satuan })}
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 15, height: 15 }}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                          </button>
                           <button
                             className="btn-icon"
                             title={t("wording.detail")}
@@ -2636,6 +2647,7 @@ export default function WarehouseInventoryPage() {
           </>
         )}
       </Modal>
+      <ItemHistoryDrawer item={historyItem} onClose={() => setHistoryItem(null)} />
     </>
   );
 }

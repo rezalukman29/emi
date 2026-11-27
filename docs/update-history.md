@@ -11,6 +11,12 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-11-27 — Item history line
+
+Warehouse Inventory → History per item (events, counts, changes). Built from existing APIs; backend endpoint requested.
+
+---
+
 ## 2026-11-27 — Warehouse Layout menu
 
 Floor plans moved out of Warehouse Hub into their own menu. See ai-handoff.md.

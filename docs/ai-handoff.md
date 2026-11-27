@@ -6,6 +6,27 @@ Each entry: what changed, files, why, state left behind, open items.
 
 ---
 
+## 2026-11-27 — Item history line (Warehouse Inventory)
+
+- Owner: in Warehouse Inventory, see an item's history: which events used it and when, as a history line.
+- Roast before building: the existing `GET /v1/barang-gudang-history/{id}` returns `data: null` for every row tried (even a
+  row used by 64 events), so it cannot be the source. Event lines (`/v3/fix-list-item-event`) carry `barang_gudang_id`,
+  qty, scan out/in counts + dates, returned/transferred flags → usable, but there is no "events per item" endpoint, so all
+  events must be read (56 with items on staging; 44 s one by one).
+- Built: `src/lib/itemHistory.ts` (`buildEventIndex`: every lifecycle of `/v2/event-filter`, then lines of each event, 6
+  at a time, merged per event when an item sits in several areas; react-query key `itemHistoryIndex`, staleTime 10 min →
+  first open ≈ 12 s on staging with a progress bar, later opens instant), `fetchCounts` (stock-opname lines matched by name
+  + warehouse id, they have no stock-row id), `fetchChanges` (the history endpoint, shown if it ever returns rows).
+  `usageState`: planned / out / back (everything that left came back) / part back / late / moved to other event / not
+  scanned (planned, date passed, never scanned out).
+- UI: `src/components/warehouse/ItemHistoryDrawer.tsx` + `src/itemHistory.css`; Warehouse Inventory row → clock button
+  "History" → drawer: summary (events, pcs booked, last used, next booking), "now at event X / late" banner, filter
+  (All / Events / Stock counts / Stock changes), "Upcoming" then months, newest first; event names link to Event Detail.
+- Needs API (backend-notes F-16): `GET /v1/barang-gudang/{id}/timeline` (events + scans + moves + counts + edits). Moving
+  orders are not in the line (the list has no item lines).
+- Verified on staging (writes blocked): Tealight Holder Lama Tinggi 10cm (Bali 70) → 6 events, stock count Nov 2026 20 → 19,
+  states correct after fixes (merge duplicate event lines, "0 not back" banner, "late" vs "not scanned").
+
 ## 2026-11-27 — Warehouse Layout as its own menu
 
 - Owner: "layouting is better separate, not tied to Warehouse Hub; review it again".
