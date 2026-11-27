@@ -350,3 +350,40 @@
 .wl-found li { padding: 0; } .wl-found button { flex: 1; display: flex; flex-direction: column; align-items: flex-start; border: 0; background: none; padding: 5px 8px; font: inherit; color: var(--text-2); cursor: pointer; text-align: left; }
 .wl-found button:disabled { cursor: default; opacity: .7; } .wl-found small { color: var(--brand); font-weight: 700; font-size: 11px; } .wl-found b { padding-right: 8px; align-self: center; }
 .wl-legend .sw { display: inline-block; width: 9px; height: 9px; margin-right: 6px; vertical-align: middle; }
+
+/* Warehouse Layout page (own menu, owner 2026-11-27) */
+.wlx-page { display: flex; flex-direction: column; gap: 16px; }
+.wlx-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.wlx-head-meta { display: flex; align-items: center; gap: 10px; font-size: 12.5px; }
+.wlx-body { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; align-items: start; }
+.wlx-list { display: flex; flex-direction: column; gap: 8px; position: sticky; top: 12px; max-height: calc(100vh - 120px); overflow: auto; padding-right: 2px; }
+.wlx-card { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--white); font: inherit; text-align: left; cursor: pointer; color: var(--text); transition: border-color .15s, box-shadow .15s, transform .15s; }
+.wlx-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+.wlx-card.on { border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent); }
+.wlx-thumb-wrap { width: 76px; height: 56px; border-radius: 8px; background: #0d1324; display: grid; place-items: center; overflow: hidden; }
+.wlx-card.empty .wlx-thumb-wrap { background: var(--bg); border: 1px dashed var(--border); }
+.wlx-thumb-empty { font-size: 10px; color: var(--text-muted); text-align: center; padding: 4px; }
+.wlx-card-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.wlx-card-text b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wlx-card.on .wlx-card-text b { color: var(--brand); }
+.wlx-card-text span { font-size: 11.5px; color: var(--text-2); } .wlx-card-text small { font-size: 11px; color: var(--text-muted); }
+.wl-thumb { width: 100%; height: 100%; }
+.wl-thumb-floor { fill: rgba(30, 41, 59, .9); stroke: rgba(199, 210, 254, .4); stroke-width: .4; }
+.wl-thumb-shape { fill: rgba(99, 102, 241, .75); }
+.wl-thumb-shape.k-zone { fill: rgba(56, 189, 248, .3); } .wl-thumb-shape.k-aisle { fill: rgba(148, 163, 184, .12); } .wl-thumb-shape.k-bulk { fill: rgba(139, 92, 246, .75); }
+.wl-thumb-shape.k-dock { fill: #f59e0b; } .wl-thumb-shape.k-wall, .wl-thumb-shape.k-column { fill: #64748b; } .wl-thumb-shape.r-receiving { fill: rgba(234, 179, 8, .45); } .wl-thumb-shape.r-shipping { fill: rgba(37, 99, 235, .55); }
+.wlx-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--white); }
+.wlx-main-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.wlx-main-head h2 { margin: 0 0 2px; font-size: 18px; color: var(--text); }
+.wlx-main a.btn { text-decoration: none; }
+.wl-map.embedded { padding: 0; border: 0; background: none; box-shadow: none; }
+@media (max-width: 900px) {
+  .wlx-body { grid-template-columns: minmax(0, 1fr); }
+  .wlx-list { position: static; max-height: none; flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+  .wlx-card { flex: none; width: 220px; }
+}
+.wlx-group { display: flex; flex-direction: column; gap: 6px; }
+.wlx-group + .wlx-group { margin-top: 8px; }
+.wlx-group h3 { margin: 4px 2px 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+.wlx-card.empty { grid-template-columns: minmax(0, 1fr); padding: 8px 12px; border-style: dashed; }
+@media (max-width: 900px) { .wlx-group { flex-direction: row; align-items: stretch; } .wlx-group h3 { display: none; } .wlx-list { gap: 8px; } }

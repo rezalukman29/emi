@@ -6,6 +6,20 @@ Each entry: what changed, files, why, state left behind, open items.
 
 ---
 
+## 2026-11-27 — Warehouse Layout as its own menu
+
+- Owner: "layouting is better separate, not tied to Warehouse Hub; review it again".
+- New sidebar item **Warehouse Layout** (`/warehouse-layout`, under the Warehouse Hub section, same plan feature
+  `warehouse_management_price`) → `src/pages/WarehouseLayoutsPage.tsx`: list of physical warehouses grouped "With a plan"
+  (thumbnail `LayoutThumb.tsx`, racks · slots, updated date) / "Not set up yet" (compact), progress "N of M have a plan",
+  and the selected warehouse's live map (`WarehouseMap` with `embedded`, title/edit handled by the page; "Open in
+  Warehouse Hub" button sets the Hub's warehouse). Selection in `?wh=`; plans first, then biggest warehouse.
+- Editor moved to `/warehouse-layout/edit?wh=`; old `/warehouse-hub/layout?wh=` redirects (`LegacyLayoutRedirect`), back
+  link goes to the list. `useAllLayouts()` added to `src/lib/warehouseLayout.ts`.
+- Warehouse Hub: floor map removed; header action "Floor map" links to `/warehouse-layout?wh=<selected>`.
+- Verified on staging (writes blocked): redirect works, 10 cards (2 with thumbnails), Hub without map, 1440/390 no sideways
+  scroll, no console errors. build OK, tsc 0, lint 12/1 (pre-existing), tests 40/40.
+
 ## 2026-11-27 — Warehouse Hub design review (tidy layout)
 
 - Owner (as head of design): review Warehouse Hub again, tidy the layout.

@@ -96,6 +96,12 @@ checked at 390 px and tablets at 768 px.
 
 ## UI change log (newest first)
 
+### 2026-11-27 — Warehouse Layout menu
+- New sidebar menu **Warehouse Layout / Layout Gudang** (under Warehouse Hub): warehouses with a small picture of their
+  plan (or "Not set up yet"), and the map of the selected warehouse with heatmap / issues / pick route / search.
+  "Edit layout" opens the editor (`/warehouse-layout/edit`).
+- Warehouse Hub no longer shows the floor map; its header has a "Floor map" button instead.
+
 ### 2026-11-27 — Warehouse Hub tidy-up (design review)
 - Before: page title + separate "Live warehouse monitor" banner, 5 loose buttons, map chips on top, long stock list,
   16 warehouse cards. After: one header with the warehouse picker and actions (Move stock first), KPI tiles, then the

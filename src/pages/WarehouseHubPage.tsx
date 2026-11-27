@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueries, useQuery } from 'react-query';
 import { useTranslation } from 'react-i18next';
-import WarehouseMap from '../components/warehouse/WarehouseMap';
 import { isTenantAdminUser } from '../lib/tenantUser';
 import HubMonitor, { type MonitorTile } from '../components/warehouse/HubMonitor';
 import MoveStockModal, { type MovePreset } from '../components/warehouse/MoveStockModal';
@@ -175,7 +174,7 @@ export default function WarehouseHubPage() {
               <button type="button" className="btn btn-primary" onClick={() => setOpenMove({ fromId: selected || undefined })}>{t('whHub.actions.move')}</button>
               <Link className="btn btn-ghost" to="/warehouse-inventory">{t('whHub.actions.receive')}</Link>
               <Link className="btn btn-ghost" to="/stock-opname">{t('whHub.actions.opname')}</Link>
-              {isTenantAdminUser() && <Link className="btn btn-ghost" to={`/warehouse-hub/layout${selected ? `?wh=${selected}` : ''}`}>{t('whLayout.setup')}</Link>}
+              <Link className="btn btn-ghost" to={`/warehouse-layout${selected ? `?wh=${selected}` : ''}`}>{t('wlx.floorMap')}</Link>
               <Link className="wh-text-link" to="/warehouse">{t('whHub.actions.oldMenu')} →</Link>
             </>
           )}
@@ -251,17 +250,6 @@ export default function WarehouseHubPage() {
 
       {!whQuery.isError && <HubMonitor {...monitorProps} parts={['panels']} />}
 
-      {!whQuery.isError && selected > 0 && (
-        <WarehouseMap
-          warehouse={warehouses.find((w) => w.id === selected) ?? null}
-          physical={physical}
-          rows={stockByWarehouse.get(selected) ?? []}
-          movements={movements}
-          loading={stockLoading}
-          onPick={choose}
-          canEdit={isTenantAdminUser()}
-        />
-      )}
 
       <Section title={t('whHub.warehousesTitle')} sub={t('whHub.warehousesSub2', { count: physical.length })}>
         {whQuery.isLoading ? <p className="wh-muted">{t('wording.loading')}</p> : (

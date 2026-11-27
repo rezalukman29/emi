@@ -56,6 +56,10 @@ export function useLayout(warehouseId: number): Layout | null {
   return useSyncExternalStore(subscribe, () => state.layouts[warehouseId] ?? null);
 }
 /** false when the browser refused to store it (usually a background image that is too big). */
+/** Every saved warehouse layout in this browser (Warehouse Layout list page). */
+export function useAllLayouts(): Record<number, Layout> {
+  return useSyncExternalStore(subscribe, () => state.layouts);
+}
 export function saveLayout(layout: Layout): boolean {
   state = { ...state, layouts: { ...state.layouts, [layout.warehouseId]: { ...layout, updatedAt: new Date().toISOString() } } };
   return emit();

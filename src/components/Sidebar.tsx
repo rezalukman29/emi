@@ -35,6 +35,7 @@ export const ROUTE_FEATURES: Partial<Record<string, keyof UserPlanFeatureFlags>>
   '/unit-detail': 'inventory_management_price',
   '/warehouse': 'warehouse_management_price',
   '/warehouse-hub': 'warehouse_management_price',
+  '/warehouse-layout': 'warehouse_management_price',
   '/warehouse-detail': 'warehouse_management_price',
   '/warehouse-inventory': 'warehouse_management_price',
   '/stock-opname': 'warehouse_management_price',
@@ -113,6 +114,9 @@ const SECTIONS: NavSection[] = [
     items: [
       { to: '/warehouse-hub', label: 'Warehouse Hub',
         icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-6 9 6v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M7 21v-8h10v8"/><path d="M7 17h10"/></svg> },
+      // Floor plans per warehouse, separate from the Hub (owner 2026-11-27)
+      { to: '/warehouse-layout', label: 'Warehouse Layout',
+        icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h7v12"/><path d="M14 3v8h7"/><path d="M14 15h3"/></svg> },
     ],
   },
   {
@@ -264,6 +268,7 @@ const ITEM_TRANSLATION_KEYS: Record<string, string> = {
   'Material Analyzer': 'navigation.items.materialAnalyzer',
   '3 Star Protection': 'navigation.items.threeStar',
   'Warehouse Hub': 'navigation.items.warehouseHub',
+  'Warehouse Layout': 'navigation.items.warehouseLayout',
   'Project Finance': 'navigation.items.projectFinance',
   Log: 'navigation.items.log',
   Users: 'navigation.items.users',

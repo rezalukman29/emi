@@ -210,7 +210,7 @@ _(Nothing yet. Move rows here with the date and the backend version when an API 
 
 ## 16. Warehouse layout + item locations (owner 2026-11-27)
 
-**Status: Butuh API — waiting for backend.** UI is built as a preview (`/warehouse-hub/layout`, browser storage).
+**Status: Butuh API — waiting for backend.** UI is built as a preview (menu Warehouse Layout `/warehouse-layout`, editor `/warehouse-layout/edit`; browser storage).
 - **Layout per warehouse:** `GET /v1/gudang/{id}/layout`, `PUT /v1/gudang/{id}/layout` with
   `{ cols, rows, shapes: [{ id, kind: rack|bulk|zone|dock, role?, code, name, x, y, w, h, levels, capacity }] }`
   (FE shape is `Layout` in `src/lib/warehouseLayout.ts`; a JSON column is enough to start). Admin only to write.

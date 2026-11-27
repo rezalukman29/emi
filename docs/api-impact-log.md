@@ -9,6 +9,10 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-11-27 — Warehouse Layout as its own menu
+
+- **Endpoints touched:** none. Same reads as before (warehouses, stock per warehouse, schedule). API need unchanged (§16).
+
 ## 2026-11-27 — Warehouse Hub design review (tidy layout)
 
 - **Endpoints touched:** none (layout only).

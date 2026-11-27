@@ -20,6 +20,7 @@ import AiToolsPage from "./pages/AiToolsPage";
 import ThreeStarSettingsPage from "./pages/ThreeStarSettingsPage";
 import WarehouseHubPage from "./pages/WarehouseHubPage";
 import WarehouseLayoutPage from "./pages/WarehouseLayoutPage";
+import WarehouseLayoutsPage, { LegacyLayoutRedirect } from "./pages/WarehouseLayoutsPage";
 import FinancePage from "./pages/FinancePage";
 import AreaDetailPage from "./pages/AreaDetailPage.jsx";
 import AreaPage from "./pages/AreaPage.jsx";
@@ -164,7 +165,9 @@ export default function App() {
               <Route path="ai-tools" element={<AiToolsPage />} />
               <Route path="ai/three-star" element={<ThreeStarSettingsPage />} />
               <Route path="warehouse-hub" element={<WarehouseHubPage />} />
-              <Route path="warehouse-hub/layout" element={<WarehouseLayoutPage />} />
+              <Route path="warehouse-layout" element={<WarehouseLayoutsPage />} />
+              <Route path="warehouse-layout/edit" element={<WarehouseLayoutPage />} />
+              <Route path="warehouse-hub/layout" element={<LegacyLayoutRedirect />} />
               <Route path="finance" element={<FinancePage />} />
               <Route path="users" element={<RequireTenantAdmin><UsersPage /></RequireTenantAdmin>} />
               <Route path="*" element={<NotFound />} />

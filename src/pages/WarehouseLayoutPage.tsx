@@ -18,7 +18,7 @@ import '../warehouseHub.css';
 import '../warehouseLayout.css';
 
 // Warehouse layout editor (owner 2026-11-27, v2 "much more advanced and detailed"). PREVIEW — stored in this
-// browser until the layout API exists (docs/api-backlog.md §16). Route: /warehouse-hub/layout?wh=<id>
+// browser until the layout API exists (docs/api-backlog.md §16). Route: /warehouse-layout/edit?wh=<id> (list + map: /warehouse-layout)
 
 const ROLES: ZoneRole[] = ['receiving', 'shipping', 'staging', 'qa', 'returns', 'charging', 'office', 'other'];
 const KINDS: ShapeKind[] = ['rack', 'bulk', 'zone', 'aisle', 'wall', 'column', 'dock'];
@@ -219,7 +219,7 @@ export default function WarehouseLayoutPage() {
     <div className="wl-page">
       <header className="wl-head">
         <div>
-          <Link to="/warehouse-hub" className="wl-back">← {t('whLayout.backToHub')}</Link>
+          <Link to={`/warehouse-layout${whId ? `?wh=${whId}` : ''}`} className="wl-back">← {t('wlx.title')}</Link>
           <h1 className="page-title" style={{ margin: '4px 0 0' }}>{t('whLayout.title')}</h1>
           <p className="wh-sub">{t('whLayout.subtitle')}</p>
         </div>

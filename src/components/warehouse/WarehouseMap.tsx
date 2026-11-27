@@ -10,8 +10,10 @@ import type { Movement, StockRow, Warehouse } from '../../lib/warehouseHub';
 // event going out, item search. Layout comes from the layout editor (browser preview, api-backlog §16); stock and
 // movements are real (existing endpoints).
 
-export default function WarehouseMap({ warehouse, physical, rows, movements, loading, onPick, canEdit }: {
+export default function WarehouseMap({ warehouse, physical, rows, movements, loading, onPick, canEdit, embedded = false }: {
   warehouse: Warehouse | null; physical: Warehouse[]; rows: StockRow[]; movements: Movement[]; loading: boolean; onPick: (id: number) => void; canEdit: boolean;
+  /** inside the Warehouse Layout page: the page shows the name and the edit button */
+  embedded?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const layout = useLayout(warehouse?.id ?? 0);
@@ -50,12 +52,12 @@ export default function WarehouseMap({ warehouse, physical, rows, movements, loa
   }
   if (!layout) {
     return (
-      <section className="wl-map card wl-map-empty">
+      <section className={`wl-map wl-map-empty${embedded ? ' embedded' : ' card'}`}>
         <div className="wl-empty-art" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <span key={i} style={{ animationDelay: `${i * 90}ms` }} />)}</div>
         <div>
           <h2>{t('whLayout.map.noLayoutTitle', { name: warehouse.name })}</h2>
           <p>{t('whLayout.map.noLayoutBody')}</p>
-          {canEdit ? <Link className="btn btn-primary" to={`/warehouse-hub/layout?wh=${warehouse.id}`}>{t('whLayout.map.create')}</Link> : <p className="wh-muted">{t('whLayout.map.askAdmin')}</p>}
+          {canEdit ? <Link className="btn btn-primary" to={`/warehouse-layout/edit?wh=${warehouse.id}`}>{t('whLayout.map.create')}</Link> : <p className="wh-muted">{t('whLayout.map.askAdmin')}</p>}
         </div>
       </section>
     );
@@ -67,18 +69,18 @@ export default function WarehouseMap({ warehouse, physical, rows, movements, loa
   const modes: MapMode[] = ['stock', 'issues', 'route'];
 
   return (
-    <section className="wl-map card">
+    <section className={`wl-map${embedded ? ' embedded' : ' card'}`}>
       <header className="wl-map-head">
         <div>
-          <span className="whm-live"><i aria-hidden="true" />{t('whLayout.map.title')}</span>
-          <h2>{warehouse.name}</h2>
+          {!embedded && <><span className="whm-live"><i aria-hidden="true" />{t('whLayout.map.title')}</span>
+          <h2>{warehouse.name}</h2></>}
         </div>
         <div className="wl-map-tools">
           <div className="wl-modes" role="group" aria-label={t('whLayout.map.modeAria')}>
             {modes.map((m) => <button key={m} type="button" className={mode === m ? 'active' : ''} aria-pressed={mode === m} onClick={() => setMode(m)}>{t(`whLayout.map.modes.${m}`)}</button>)}
           </div>
           <input className="wl-search" placeholder={t('whLayout.map.searchPh')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('whLayout.map.searchPh')} />
-          {canEdit && <Link className="btn btn-ghost" to={`/warehouse-hub/layout?wh=${warehouse.id}`}>{t('whLayout.map.edit')}</Link>}
+          {canEdit && !embedded && <Link className="btn btn-ghost" to={`/warehouse-layout/edit?wh=${warehouse.id}`}>{t('whLayout.map.edit')}</Link>}
         </div>
       </header>
 
