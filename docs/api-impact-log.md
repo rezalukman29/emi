@@ -9,6 +9,10 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-11-27 — Public landing page (/welcome)
+
+- **Endpoints touched:** none (static page).
+
 ## 2026-11-27 — Event timeline (agenda), Event Agenda menu, timeline in the event report
 
 - **Endpoints touched:** none. Reads `/v1/event/{id}` (dates) and `/v3/fix-list-item-event` (scan dates).

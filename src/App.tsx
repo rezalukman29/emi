@@ -21,6 +21,7 @@ import ThreeStarSettingsPage from "./pages/ThreeStarSettingsPage";
 import WarehouseHubPage from "./pages/WarehouseHubPage";
 import WarehouseLayoutPage from "./pages/WarehouseLayoutPage";
 import EventAgendaPage from "./pages/EventAgendaPage";
+import LandingPage from "./pages/LandingPage";
 import WarehouseLayoutsPage, { LegacyLayoutRedirect } from "./pages/WarehouseLayoutsPage";
 import FinancePage from "./pages/FinancePage";
 import AreaDetailPage from "./pages/AreaDetailPage.jsx";
@@ -87,6 +88,7 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <Routes>
+            <Route path="/welcome" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />

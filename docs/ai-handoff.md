@@ -6,6 +6,21 @@ Each entry: what changed, files, why, state left behind, open items.
 
 ---
 
+## 2026-11-27 — Public landing page (/welcome)
+
+- Owner: a landing page in the spirit of units.gr, content written by us. The reference could not be rendered from the
+  sandbox (assets blocked); a text read gave its structure: big two-line headlines with eyebrows, generous white space,
+  looping feature strips, numbered alternating panels, icon grid, three values, warm premium tone. Built an original page
+  with that rhythm, not a copy.
+- `src/pages/LandingPage.tsx` + `src/landing.css`, route **`/welcome`** (public, outside the auth layout). Sections:
+  sticky nav (EN/ID switch, Log in, Get started → `/register`), hero with a code-drawn floor map + floating cards, marquee,
+  intro, steps 01–04 (Plan / Book / Pick / Bring back) with code illustrations, second marquee, 8 feature tiles, 3 role
+  cards, 3 values, dark final CTA, footer. Scroll reveal (IntersectionObserver), marquee, route animation; all off under
+  reduced motion. Own warm palette with EMI indigo accent, light + dark. Fonts from Google Fonts (Inter, Instrument Serif).
+- No invented customer numbers; the numbers inside illustrations (1,248 units, 96% back) are drawn UI examples.
+- Copy in `landing.*` (en + id). Checked 1440 EN and 390 ID: no sideways scroll, no console errors.
+- Open: real contact / demo booking link and logo; whether `/` should show this page to logged-out visitors.
+
 ## 2026-11-27 — Event timeline (agenda), Event Agenda menu, timeline in the event report
 
 - Owner: a menu to set up an event timeline (state, date, details; several items per date; list or calendar), and show

@@ -11,6 +11,12 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-11-27 — Landing page
+
+Public marketing page at /welcome (EN/ID). See ai-handoff.md.
+
+---
+
 ## 2026-11-27 — Event timeline, Event Agenda, report timeline
 
 Agenda per event (list + calendar), cross-event agenda menu, two-lane timeline in the event report. Preview (F-17).
