@@ -9,6 +9,11 @@ import useGetOverviewReportSummary from "../hooks/api/useGetOverviewReportSummar
 import SearchableSelect from "../components/SearchableSelect";
 import { useTranslation } from "react-i18next";
 import { usePageSize } from "../lib/pageSize";
+import { useClientSort } from "../lib/useClientSort";
+import { useMemo } from "react";
+import DataToolbar from "../components/data/DataToolbar";
+import AutoDetail, { rowClick } from "../components/data/AutoDetail";
+import { autoColumns } from "../lib/dataKit";
 
 const DEFAULT_PAGE_SIZE = 10;
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -41,6 +46,7 @@ function eventTypeLabel(type: string) {
 export default function OverviewReportPage() {
   const PAGE_SIZE = usePageSize(DEFAULT_PAGE_SIZE);
   const { t } = useTranslation();
+  const [dkRow, setDkRow] = useState<any>(null);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<OverviewReportEventType | "">("");
@@ -90,6 +96,9 @@ export default function OverviewReportPage() {
     isSummaryLoading || isSummaryError ? "—" : (value ?? 0).toLocaleString("id-ID")
   );
 
+  const dkColumns = useMemo(() => autoColumns(events as any[]), [events]);
+  const dkGetters = useMemo(() => Object.fromEntries(dkColumns.map((c) => [c.key, c.value])), [dkColumns]);
+  const dkSort = useClientSort(events as any[], dkGetters);
   return (
     <>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18, flexWrap: "wrap", gap: 10 }}>
@@ -201,6 +210,10 @@ export default function OverviewReportPage() {
           </div>
         </div>
 
+        <div className="dk-table-tools">
+          <DataToolbar rows={dkSort.sorted} columns={dkColumns} sort={{ key: dkSort.sortCol, asc: dkSort.sortAsc, onSort: dkSort.onSort }} name={t("dataKit.names.overviewReport")} />
+          <AutoDetail row={dkRow} onClose={() => setDkRow(null)} actions={dkRow ? <a className="btn btn-primary" href={`/event-detail?id=${dkRow.id}`}>{t('dataKit.detail.openFull')}</a> : undefined} />
+        </div>
         <div className="table-wrap">
           <table>
             <thead>
@@ -219,8 +232,8 @@ export default function OverviewReportPage() {
                 <tr><td colSpan={5} style={{ textAlign: "center", padding: 32, color: "var(--red)" }}>{t("wording.unableToLoadEvents")}</td></tr>
               ) : !events.length ? (
                 <tr><td colSpan={5} style={{ textAlign: "center", padding: 32, color: "var(--text-muted)" }}>{t("wording.noEventsFound")}</td></tr>
-              ) : events.map((event) => (
-                <tr key={event.id}>
+              ) : (dkSort.sorted as typeof events).map((event) => (
+                <tr key={event.id} className="dk-clickable" onClick={rowClick(() => setDkRow(event))}>
                   <td className="name-cell">{event.name || "-"}</td>
                   <td className="id-cell" style={{ fontFamily: "monospace" }}>{event.event_code || "-"}</td>
                   <td style={{ color: "var(--text-muted)" }}>{fmtDate(event.date_event)}</td>

@@ -35,6 +35,9 @@ import useGetInventorySummary from "../hooks/api/useGetInventorySummary";
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import { usePageSize } from "../lib/pageSize";
+import DataToolbar from "../components/data/DataToolbar";
+import AutoDetail, { rowClick } from "../components/data/AutoDetail";
+import { autoColumns } from "../lib/dataKit";
 
 export interface ISelect {
   label: string;
@@ -466,6 +469,7 @@ function stockBadge(s: any) {
 export default function InventoryPage() {
   const PAGE_SIZE = usePageSize(DEFAULT_PAGE_SIZE);
   const { t } = useTranslation();
+  const [dkRow, setDkRow] = useState<any>(null);
   const navigate = useNavigate();
   const { categoryOptions } = useCategoryController();
   const { unitOptions } = useUnitController();
@@ -1006,6 +1010,10 @@ export default function InventoryPage() {
           </div>
         )}
         {loadError && <LoadError onRetry={() => void getInventoryList()} />}
+        <div className="dk-table-tools">
+          <DataToolbar rows={setupRows} columns={autoColumns(setupRows as any[])} name={t("dataKit.names.inventory")} />
+          <AutoDetail row={dkRow} onClose={() => setDkRow(null)} actions={dkRow ? <a className="btn btn-primary" href={`/inventory-detail?id=${dkRow.id}`}>{t('dataKit.detail.openFull')}</a> : undefined} />
+        </div>
         <div className="table-wrap" hidden={loadError}>
           <table className="inv-table">
             <thead>
@@ -1108,6 +1116,7 @@ export default function InventoryPage() {
                 setupRows.map((r: any) => (
                   <tr
                     key={r.id}
+                    onClick={rowClick(() => setDkRow(r))}
                     className={
                       needsInventorySetup(r) ? "row-needs-setup" : undefined
                     }

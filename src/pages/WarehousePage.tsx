@@ -25,6 +25,9 @@ import Loading from "../components/Loading.js";
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import { usePageSize } from "../lib/pageSize";
+import DataToolbar from "../components/data/DataToolbar";
+import AutoDetail, { rowClick } from "../components/data/AutoDetail";
+import { autoColumns } from "../lib/dataKit";
 
 
 
@@ -196,6 +199,7 @@ function formatDate(d: any) {
 export default function WarehousePage() {
   const PAGE_SIZE = usePageSize(DEFAULT_PAGE_SIZE);
   const { t } = useTranslation();
+  const [dkRow, setDkRow] = useState<any>(null);
   const navigate = useNavigate();
   const [nextId, setNextId] = useState(11);
   const [query, setQuery] = useState("");
@@ -411,6 +415,10 @@ export default function WarehousePage() {
           </div>
         </div>
 
+        <div className="dk-table-tools">
+          <DataToolbar rows={(filtered ?? [])} columns={autoColumns((filtered ?? []) as any[])} name={t("dataKit.names.warehouses")} importSpec={{ fields: [{ key: 'nama', label: 'Name', required: true, aliases: ['name', 'warehouse', 'gudang'], example: 'Gudang Bali 71' }, { key: 'lokasi', label: 'Location', aliases: ['location', 'alamat'], example: 'Bali' }, { key: 'pic', label: 'PIC', example: 'Anto' }], validate: (r: Record<string, string>, all: Array<Record<string, string>>) => (warehouses ?? []).some((c: any) => String(c.nama ?? '').trim().toLowerCase() === r.nama.toLowerCase()) ? t('dataKit.import.duplicate') : all.filter((x) => x.nama.toLowerCase() === r.nama.toLowerCase()).length > 1 ? t('dataKit.import.duplicateInFile') : '', create: (r: Record<string, string>) => InventoryService.addGudang({ nama: r.nama, lokasi: r.lokasi ?? '', pic: r.pic ?? '' }), onDone: () => refetchWarehouse() }} />
+          <AutoDetail row={dkRow} onClose={() => setDkRow(null)} actions={dkRow ? <a className="btn btn-primary" href={`/warehouse-detail?id=${dkRow.id}`}>{t('dataKit.detail.openFull')}</a> : undefined} />
+        </div>
         <div className="table-wrap">
           <table>
             <thead>
@@ -474,7 +482,7 @@ export default function WarehousePage() {
                 </tr>
               ) : (
                 pageData.map((r: any) => (
-                  <tr key={r.id}>
+                  <tr key={r.id} className="dk-clickable" onClick={rowClick(() => setDkRow(r))}>
                     <td className="name-cell">{r.nama}</td>
                     <td>
                       {r.lokasi || (

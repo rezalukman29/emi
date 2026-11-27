@@ -24,6 +24,9 @@ import TextArea from "../components/TextArea";
 import Loading from "../components/Loading";
 import { useTranslation } from "react-i18next";
 import { usePageSize } from "../lib/pageSize";
+import DataToolbar from "../components/data/DataToolbar";
+import AutoDetail, { rowClick } from "../components/data/AutoDetail";
+import { autoColumns } from "../lib/dataKit";
 
 const DEFAULT_PAGE_SIZE = 10;
 
@@ -51,6 +54,7 @@ function fmtDate(d) {
 export default function AreaPage() {
   const PAGE_SIZE = usePageSize(DEFAULT_PAGE_SIZE);
   const { t } = useTranslation();
+  const [dkRow, setDkRow] = useState(null);
   const navigate = useNavigate();
   const [areas, setAreas] = useState(initialAreas);
   const [nextId, setNextId] = useState(16);
@@ -286,6 +290,10 @@ export default function AreaPage() {
           </div>
         </div>
 
+        <div className="dk-table-tools">
+          <DataToolbar rows={(filtered ?? [])} columns={autoColumns((filtered ?? []))} name={t("dataKit.names.areas")} importSpec={{ fields: [{ key: 'name', label: 'Name', required: true, aliases: ['nama', 'area'], example: 'RECEPTION' }, { key: 'description', label: 'Description', aliases: ['deskripsi', 'keterangan'], example: '' }], validate: (r, all) => (areas ?? []).some((c) => String(c.name ?? '').trim().toLowerCase() === r.name.toLowerCase()) ? t('dataKit.import.duplicate') : all.filter((x) => x.name.toLowerCase() === r.name.toLowerCase()).length > 1 ? t('dataKit.import.duplicateInFile') : '', create: (r) => InventoryService.addArea({ name: r.name, description: r.description ?? '' }), onDone: () => window.location.reload() }} />
+          <AutoDetail row={dkRow} onClose={() => setDkRow(null)} actions={dkRow ? <a className="btn btn-primary" href={`/area-detail?id=${dkRow.id}`}>{t('dataKit.detail.openFull')}</a> : undefined} />
+        </div>
         <div className="table-wrap">
           <table>
             <thead>
@@ -339,7 +347,7 @@ export default function AreaPage() {
                 pageData.map((r) => {
                   const subCount = r.total_sub_area;
                   return (
-                    <tr key={r.id}>
+                    <tr key={r.id} className="dk-clickable" onClick={rowClick(() => setDkRow(r))}>
                       <td className="name-cell">{r.name}</td>
                       <td
                         style={{ color: "var(--text-2)", fontSize: "12.5px" }}

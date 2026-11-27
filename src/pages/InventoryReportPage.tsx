@@ -13,6 +13,10 @@ import SearchableSelect from "../components/SearchableSelect";
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import { usePageSize } from "../lib/pageSize";
+import { useClientSort } from "../lib/useClientSort";
+import DataToolbar from "../components/data/DataToolbar";
+import AutoDetail, { rowClick } from "../components/data/AutoDetail";
+import { autoColumns } from "../lib/dataKit";
 
 const DEFAULT_PAGE_SIZE = 10;
 const STATUS_OPTIONS: Array<{ labelKey: string; value: BarangGudangStatus }> = [
@@ -53,6 +57,7 @@ function EmptySummary({ children }: { children: string }) {
 export default function InventoryReportPage() {
   const PAGE_SIZE = usePageSize(DEFAULT_PAGE_SIZE);
   const { t } = useTranslation();
+  const [dkRow, setDkRow] = useState<any>(null);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
@@ -114,6 +119,9 @@ export default function InventoryReportPage() {
     isSummaryLoading ? "—" : (value ?? 0).toLocaleString("id-ID")
   );
 
+  const dkColumns = useMemo(() => autoColumns(inventoryRows as any[]), [inventoryRows]);
+  const dkGetters = useMemo(() => Object.fromEntries(dkColumns.map((c) => [c.key, c.value])), [dkColumns]);
+  const dkSort = useClientSort(inventoryRows as any[], dkGetters);
   return (
     <>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18, flexWrap: "wrap", gap: 10 }}>
@@ -222,6 +230,10 @@ export default function InventoryReportPage() {
           </div>
         </div>
 
+        <div className="dk-table-tools">
+          <DataToolbar rows={dkSort.sorted} columns={dkColumns} sort={{ key: dkSort.sortCol, asc: dkSort.sortAsc, onSort: dkSort.onSort }} name={t("dataKit.names.inventoryReport")} />
+          <AutoDetail row={dkRow} onClose={() => setDkRow(null)} />
+        </div>
         <div className="table-wrap">
           <table>
             <thead>
@@ -242,10 +254,10 @@ export default function InventoryReportPage() {
                 <tr><td colSpan={7} style={{ textAlign: "center", padding: 32, color: "var(--red)" }}>{t("wording.unableToLoadInventory")}</td></tr>
               ) : !inventoryRows.length ? (
                 <tr><td colSpan={7} style={{ textAlign: "center", padding: 32, color: "var(--text-muted)" }}>{t("wording.noItemsFound")}</td></tr>
-              ) : inventoryRows.map((item) => {
+              ) : (dkSort.sorted as typeof inventoryRows).map((item) => {
                 const status = normalizeStatus(item);
                 return (
-                  <tr key={item.barang_gudang_id}>
+                  <tr key={item.barang_gudang_id} className="dk-clickable" onClick={rowClick(() => setDkRow(item))}>
                     <td className="name-cell">{item.nama_barang || "-"}</td>
                     <td className="id-cell" style={{ fontFamily: "monospace" }}>{item.kode_barang || item.kode || "-"}</td>
                     <td>{item.nama_kategori || "-"}</td>

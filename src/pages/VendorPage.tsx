@@ -21,6 +21,10 @@ import {
 } from "../hooks/api/useVendors";
 import { useWarehouseController } from "./lib/useWarehouseController";
 import { usePageSize } from "../lib/pageSize";
+import { useClientSort } from "../lib/useClientSort";
+import { useMemo } from "react";
+import DataToolbar from "../components/data/DataToolbar";
+import { autoColumns } from "../lib/dataKit";
 
 const DEFAULT_PAGE_SIZE = 10;
 const EMPTY_FORM: VendorPayload = {
@@ -167,6 +171,9 @@ export default function VendorPage({ kind = 'production' }: { kind?: 'production
     },
   ];
 
+  const dkColumns = useMemo(() => autoColumns(vendors as any[]), [vendors]);
+  const dkGetters = useMemo(() => Object.fromEntries(dkColumns.map((c) => [c.key, c.value])), [dkColumns]);
+  const dkSort = useClientSort(vendors as any[], dkGetters);
   return (
     <>
       <div className="vendor-page-header">
@@ -252,6 +259,7 @@ export default function VendorPage({ kind = 'production' }: { kind?: 'production
           </div>
         </div>
 
+        <div className="dk-table-tools"><DataToolbar rows={dkSort.sorted} columns={dkColumns} sort={{ key: dkSort.sortCol, asc: dkSort.sortAsc, onSort: dkSort.onSort }} name={t("dataKit.names.vendors")} /></div>
         <div className="table-wrap">
           <table>
             <thead>
@@ -288,7 +296,7 @@ export default function VendorPage({ kind = 'production' }: { kind?: 'production
                   </td>
                 </tr>
               )}
-              {vendors.map(vendor => (
+              {(dkSort.sorted as typeof vendors).map(vendor => (
                 <tr
                   key={vendor.id}
                   className="row-clickable"

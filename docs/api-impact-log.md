@@ -9,6 +9,11 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-11-27 — Data kit: export, import, sort, search, row detail on every list module
+- Endpoints: none new. Import calls existing POSTs (`addItemcategory`, `addSatuan`, `addArea`, `addSubArea`, `addGudang`) once per valid row, only after the user confirms the preview.
+- Butuh API: bulk import (items, vendors, users) and export-all for server-paged lists — backend-notes F-18, F-19.
+- Local data: none new.
+
 ## 2026-11-27 — PRD refresh
 
 - **Endpoints touched:** none (docs + static page text).

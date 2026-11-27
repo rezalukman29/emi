@@ -13,6 +13,9 @@ import useGetEventStatus from "../hooks/api/useGetEventStatus";
 import useSearchEvents from "../hooks/api/useSearchEvents";
 import { useTranslation } from "react-i18next";
 import { usePageSize } from "../lib/pageSize";
+import DataToolbar from "../components/data/DataToolbar";
+import AutoDetail, { rowClick } from "../components/data/AutoDetail";
+import { autoColumns } from "../lib/dataKit";
 
 const DEFAULT_PAGE_SIZE = 20;
 
@@ -35,6 +38,7 @@ function getEventStatusId(item: EventInventoryItem) {
 export default function EventInventoryPage() {
   const PAGE_SIZE = usePageSize(DEFAULT_PAGE_SIZE);
   const { t } = useTranslation();
+  const [dkRow, setDkRow] = useState<any>(null);
   const navigate = useNavigate();
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -178,6 +182,10 @@ export default function EventInventoryPage() {
           </div>
         </div>
 
+        <div className="dk-table-tools">
+          <DataToolbar rows={rows} columns={autoColumns(rows as any[])} name={t("dataKit.names.eventInventory")} />
+          <AutoDetail row={dkRow} onClose={() => setDkRow(null)} />
+        </div>
         <div className="table-wrap">
           <table>
             <thead>
@@ -252,7 +260,7 @@ export default function EventInventoryPage() {
                   );
 
                   return (
-                    <tr key={row.id}>
+                    <tr key={row.id} className="dk-clickable" onClick={rowClick(() => setDkRow(row))}>
                       <td style={{ fontWeight: 600 }}>{row.event_name || "-"}</td>
                       <td>{row.event_location || "-"}</td>
                       <td>

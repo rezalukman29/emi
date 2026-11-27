@@ -6,6 +6,9 @@ import ax from '../service/axios';
 import { EMPTY_FINANCE, fetchAutoCosts, invoiceState, paidOf, rupiah, summarize, totalOf, useFinance } from '../lib/financeStore';
 import { isTenantAdminUser } from '../lib/tenantUser';
 import '../finance.css';
+import { useClientSort } from '../lib/useClientSort';
+import DataToolbar from "../components/data/DataToolbar";
+import { autoColumns } from "../lib/dataKit";
 
 // "Keuangan" (owner 2026-11-26) — PREVIEW overview of every project: contract, cost, margin, receivables.
 
@@ -41,6 +44,8 @@ export default function FinancePage() {
     filter === 'all' ? true : filter === 'receivable' ? r.sum.outstanding > 0 : filter === 'overdue' ? r.sum.overdue > 0 : !r.f.contract));
   const counts = { all: rows.length, receivable: rows.filter((r) => r.sum.outstanding > 0).length, overdue: rows.filter((r) => r.sum.overdue > 0).length, nocontract: rows.filter((r) => !r.f.contract).length };
 
+  const finColumns = autoColumns([{ event: '', date: '', status: '', contract: 0, cost: 0, margin: 0, billed: 0, paid: 0, outstanding: 0, overdue: 0 }]);
+  const finSort = useClientSort(shown, { event: (r) => r.ev.name, date: (r) => r.ev.start, status: (r) => r.ev.status, contract: (r) => r.f.contract, cost: (r) => r.sum.cost, margin: (r) => r.sum.margin, billed: (r) => r.sum.billed, paid: (r) => r.sum.paid, outstanding: (r) => r.sum.outstanding, overdue: (r) => r.sum.overdue });
   if (!isTenantAdminUser()) return <div className="card fin-denied"><h1 className="page-title">{t('fin.title')}</h1><p>{t('fin.adminOnly')}</p></div>;
 
   return (
@@ -62,13 +67,14 @@ export default function FinancePage() {
           {(['all', 'receivable', 'overdue', 'nocontract'] as Filter[]).map((k) => <button key={k} type="button" className={filter === k ? 'active' : ''} aria-pressed={filter === k} onClick={() => setFilter(k)}>{t(`fin.filter.${k}`)} <span className="ck-seg-count">{counts[k]}</span></button>)}
         </div>
         <div className="search-wrap"><input className="search-input" placeholder={t('fin.search')} value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <div className="dk-table-tools"><DataToolbar rows={finSort.sorted.map((r) => ({ event: r.ev.name, date: r.ev.start, status: r.ev.status, contract: r.f.contract, cost: r.sum.cost, margin: r.sum.margin, billed: r.sum.billed, paid: r.sum.paid, outstanding: r.sum.outstanding, overdue: r.sum.overdue }))} columns={finColumns} sort={{ key: finSort.sortCol, asc: finSort.sortAsc, onSort: finSort.onSort }} name={t("dataKit.names.finance")} /></div>
       </div>
 
       <section className="card fin-block">
         {events.isError ? <p className="fin-hint warn">{t('whHub.loadError')} <button type="button" className="btn btn-ghost" onClick={() => void events.refetch()}>{t('whHub.retry')}</button></p> : events.isLoading ? <p className="fin-hint">{t('wording.loading')}</p> : shown.length === 0 ? <p className="fin-hint">{t('fin.emptyList')}</p> : (
           <div className="fin-table"><table>
             <thead><tr><th>{t('fin.event')}</th><th>{t('fin.date')}</th><th className="num">{t('fin.contractValue')}</th><th className="num">{t('fin.cost')}</th><th className="num">{t('fin.margin')}</th><th>{t('fin.billing')}</th><th /></tr></thead>
-            <tbody>{shown.map(({ ev, f, sum }) => {
+            <tbody>{finSort.sorted.map(({ ev, f, sum }) => {
               const nextDue = f.invoices.filter((i) => ['sent', 'partial', 'overdue', 'draft'].includes(invoiceState(i, today))).sort((a, b) => a.due.localeCompare(b.due))[0];
               return (
                 <tr key={ev.id}>

@@ -18,6 +18,10 @@ import usePostStockOpname from "../hooks/api/usePostStockOpname";
 // import { saveStockOpnameLocalSubmission } from "../lib/stockOpnameSession";
 import { useWarehouseController } from "./lib/useWarehouseController";
 import { useTranslation } from "react-i18next";
+import { useClientSort } from "../lib/useClientSort";
+import DataToolbar from "../components/data/DataToolbar";
+import AutoDetail, { rowClick } from "../components/data/AutoDetail";
+import { autoColumns } from "../lib/dataKit";
 
 
 const GET_ALL_LIMIT = 99999;
@@ -31,6 +35,7 @@ function errorMessage(error: unknown, fallback: string) {
 
 export default function StockOpnamePage() {
   const { t } = useTranslation();
+  const [dkRow, setDkRow] = useState<any>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { warehouseOptions } = useWarehouseController();
@@ -315,6 +320,9 @@ export default function StockOpnamePage() {
     );
   }
 
+  const dkColumns = useMemo(() => autoColumns(visibleRows as any[]), [visibleRows]);
+  const dkGetters = useMemo(() => Object.fromEntries(dkColumns.map((c) => [c.key, c.value])), [dkColumns]);
+  const dkSort = useClientSort(visibleRows as any[], dkGetters);
   return (
     <>
       <h1 className="page-title">{t("wording.stockOpnameTitle")} {selectedWarehouseLabel}</h1>
@@ -358,6 +366,10 @@ export default function StockOpnamePage() {
           {t("wording.conditionAndConditionNotesAreRetainedForReview")}
         </p> */}
 
+        <div className="dk-table-tools">
+          <DataToolbar rows={dkSort.sorted} columns={dkColumns} sort={{ key: dkSort.sortCol, asc: dkSort.sortAsc, onSort: dkSort.onSort }} name={t("dataKit.names.stockCount")} />
+          <AutoDetail row={dkRow} onClose={() => setDkRow(null)} />
+        </div>
         <div className="table-wrap">
           <table>
             <thead>
@@ -377,11 +389,11 @@ export default function StockOpnamePage() {
                 <tr><td colSpan={6} style={{ color: "var(--red)", padding: 32, textAlign: "center" }}>{t("wording.unableToLoadWarehouseItems")}</td></tr>
               ) : !visibleRows.length ? (
                 <tr><td colSpan={6} style={{ color: "var(--text-muted)", padding: 32, textAlign: "center" }}>{t("wording.noItemsFound")}</td></tr>
-              ) : visibleRows.map((row) => {
+              ) : (dkSort.sorted as typeof visibleRows).map((row) => {
                 const difference = variance(row);
                 const rowCondition = getCondition(row);
                 return (
-                  <tr key={row.barang_gudang_id}>
+                  <tr key={row.barang_gudang_id} className="dk-clickable" onClick={rowClick(() => setDkRow(row))}>
                     <td className="name-cell">{row.nama_barang}</td>
                     <td style={{ textAlign: "right" }}>{fmtDisplayNumber(row.stok_gudang)}</td>
                     <td style={{ textAlign: "right" }}>

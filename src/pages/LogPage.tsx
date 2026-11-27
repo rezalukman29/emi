@@ -6,6 +6,10 @@ import SearchableSelect from '../components/SearchableSelect';
 import { useTranslation } from "react-i18next";
 import { useEventLifecycle } from '../lib/eventLifecycle';
 import { usePageSize } from "../lib/pageSize";
+import { useClientSort } from "../lib/useClientSort";
+import DataToolbar from "../components/data/DataToolbar";
+import AutoDetail, { rowClick } from "../components/data/AutoDetail";
+import { autoColumns } from "../lib/dataKit";
 
 const DEFAULT_PAGE_SIZE = 10;
 const ACTIONS = ['Login', 'Logout', 'Create', 'Update', 'Delete'];
@@ -24,6 +28,7 @@ export default function LogPage() {
   const activityLogs = useMemo(() => [...lifecycle.logs.map(log => ({ ...log, userName: log.user })), ...initialActivityLogs], [lifecycle.logs]);
   const modules = useMemo(() => [...new Set(activityLogs.map(log => log.module))].sort(), [activityLogs]);
   const { t } = useTranslation();
+  const [dkRow, setDkRow] = useState<any>(null);
   const [query, setQuery] = useState('');
   const [moduleFilter, setModuleFilter] = useState('');
   const [actionFilter, setActionFilter] = useState('');
@@ -40,7 +45,10 @@ export default function LogPage() {
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
-  const pageData = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const dkColumns = useMemo(() => autoColumns(filtered as any[]), [filtered]);
+  const dkGetters = useMemo(() => Object.fromEntries(dkColumns.map((c) => [c.key, c.value])), [dkColumns]);
+  const dkSort = useClientSort(filtered as any[], dkGetters);
+  const pageData = (dkSort.sorted as typeof filtered).slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const todayCount = activityLogs.filter(l => l.timestamp.startsWith(new Date().toISOString().slice(0, 10))).length;
   const activeUserCount = new Set(activityLogs.map(l => l.userName)).size;
@@ -99,6 +107,10 @@ export default function LogPage() {
           </div>
         </div>
 
+        <div className="dk-table-tools">
+          <DataToolbar rows={dkSort.sorted} columns={dkColumns} sort={{ key: dkSort.sortCol, asc: dkSort.sortAsc, onSort: dkSort.onSort }} name={t("dataKit.names.activityLog")} />
+          <AutoDetail row={dkRow} onClose={() => setDkRow(null)} />
+        </div>
         <div className="table-wrap">
           <table>
             <thead>
@@ -114,7 +126,7 @@ export default function LogPage() {
               {pageData.length === 0
                 ? <tr><td colSpan={5} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 32 }}>{t("wording.noLogsFound")}</td></tr>
                 : pageData.map(l => (
-                  <tr key={l.id}>
+                  <tr key={l.id} className="dk-clickable" onClick={rowClick(() => setDkRow(l))}>
                     <td style={{ color: 'var(--text-muted)', fontSize: '12.5px' }}>{l.timestamp}</td>
                     <td className="name-cell">{l.userName}</td>
                     <td><span className={`badge ${actionBadgeClass(l.action)}`}>{l.action}</span></td>

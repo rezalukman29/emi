@@ -16,6 +16,9 @@ import SearchableSelect from "../components/SearchableSelect";
 import { useTranslation } from "react-i18next";
 import { translateApiValue } from "../utils/function";
 import { usePageSize } from "../lib/pageSize";
+import DataToolbar from "../components/data/DataToolbar";
+import AutoDetail, { rowClick } from "../components/data/AutoDetail";
+import { autoColumns } from "../lib/dataKit";
 
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -81,6 +84,7 @@ function Avatar({ name }: { name: string }) {
 export default function UsersPage() {
   const PAGE_SIZE = usePageSize(DEFAULT_PAGE_SIZE);
   const { t } = useTranslation();
+  const [dkRow, setDkRow] = useState<any>(null);
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -277,6 +281,10 @@ export default function UsersPage() {
           </div>
         </div>
 
+        <div className="dk-table-tools">
+          <DataToolbar rows={users} columns={autoColumns(users as any[])} name={t("dataKit.names.users")} total={total} />
+          <AutoDetail row={dkRow} onClose={() => setDkRow(null)} />
+        </div>
         <div className="table-wrap">
           <table>
             <thead>
@@ -301,7 +309,7 @@ export default function UsersPage() {
                   const name = displayName(user);
                   const role = roleLabel(user.user_type);
                   return (
-                    <tr key={user.id}>
+                    <tr key={user.id} className="dk-clickable" onClick={rowClick(() => setDkRow(user))}>
                       <td>
                         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                           <Avatar name={name} />

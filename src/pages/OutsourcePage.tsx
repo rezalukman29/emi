@@ -24,6 +24,9 @@ import {
 } from "../hooks/api/useOutsource";
 import { fmtNum, formatIDR } from "../lib/format";
 import { usePageSize } from "../lib/pageSize";
+import DataToolbar from "../components/data/DataToolbar";
+import { useTranslation } from "react-i18next";
+import { autoColumns } from "../lib/dataKit";
 
 const EMPTY_VENDOR: OutsourceVendorPayload = { name: "", type: "External", description: "", phone: "", address: "" };
 const DEFAULT_PAGE_SIZE = 10;
@@ -32,6 +35,7 @@ function errorMessage(error: unknown, fallback: string) { return (error as { res
 function dateLabel(value?: string | null) { if (!value) return "—"; const date = new Date(`${value.slice(0, 10)}T00:00:00`); return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }); }
 
 export default function OutsourcePage() {
+  const { t } = useTranslation();
   const PAGE_SIZE = usePageSize(DEFAULT_PAGE_SIZE);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -95,6 +99,7 @@ export default function OutsourcePage() {
     <div className="vendor-page-header loan-page-header"><div><h1 className="page-title">Outsource</h1><p className="vendor-page-description">Manage vendors and items purchased or supplied externally for events.</p></div>{tab === "vendors" && <button className="btn-new" onClick={openCreate}><IconPlus /> New Outsource Vendor</button>}</div>
     <div className="wi-tabs loan-tabs"><button className={`wi-tab-btn${tab === "vendors" ? " active" : ""}`} onClick={() => { setPage(1); setParams({}); }}>Vendors</button><button className={`wi-tab-btn${tab === "items" ? " active" : ""}`} onClick={() => { setPage(1); setParams({ tab: "items" }); }}>Outsourced Items</button></div>
     <div className="stats-bar vendor-stats-bar">{summary.map(([label, value, color, background]) => <div className="stat-card" key={String(label)}><span className="stat-icon" style={{ background: String(background) }}><strong className="stat-value" style={{ color: String(color) }}>{fmtNum(Number(value))}</strong></span><span className="stat-label">{label}</span></div>)}</div>
+    <div className="dk-table-tools"><DataToolbar rows={(tab === "vendors" ? vendors : items)} columns={autoColumns((tab === "vendors" ? vendors : items) as any[])} name={t("dataKit.names.outsource")} /></div>
     <div className="card vendor-list-card loan-vendor-card">
       <div className="toolbar vendor-toolbar"><div className="toolbar-left"><div className="search-wrap"><IconSearch /><input className="search-input" placeholder={tab === "vendors" ? "Search vendor name..." : "Search item, vendor, or event..."} value={searchInput} onChange={event => { setSearchInput(event.target.value); setPage(1); }} /></div>{tab === "items" && <div className="vendor-origin-filter"><SearchableSelect value={status} onChange={value => { setStatus(value as OutsourceStatus | ""); setPage(1); }} options={[{ value: "", label: "All Status" }, ...(["REQUESTED", "RECEIVED", "COMPLETED"] as OutsourceStatus[]).map(value => ({ value, label: value }))]} /></div>}</div>{tab === "items" && <strong>Total cost: {formatIDR(itemStats.total_cost)}</strong>}</div>
       <div className="table-wrap">{tab === "vendors" ? <table className="loan-vendor-table"><thead><tr><th>Name</th><th>Description</th><th>Phone</th><th>Address</th><th className="number-cell">Orders</th><th>Action</th></tr></thead><tbody>

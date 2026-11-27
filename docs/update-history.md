@@ -11,6 +11,16 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-11-27 — Data kit: export, import, sort, search, row detail on every list module
+- Who: Claude (branch `daniel-staging-web`). Why: owner asked that every module has export, import, sort, filter, search and a detail view on row click.
+- New shared pieces: `src/lib/dataKit.ts`, `src/lib/useClientSort.ts`, `src/components/data/DataToolbar.tsx`, `AutoDetail.tsx`, `RecordDrawer.tsx`, `src/dataKit.css`; strings `dataKit.*` (en + id).
+- Export (Excel / CSV of the rows on screen, after search/filter/sort) on ~25 list pages. Server-paged lists export only the loaded page and say so ("partial").
+- Import (CSV with template, paste, preview, per-row checks, stop, failed-rows file) on Category, Unit, Area, Sub Area, Warehouse — uses each module's existing create endpoint, row by row. No new API.
+- Row click opens a detail drawer (with link to the full detail page when one exists) on Category, Unit, Area, Sub Area, Warehouse, Users, Item Loan, Event Status, Log, Stock Opname, Inventory/Overview/Event-inventory/Sync reports, Inventory. Modules that already had detail pages keep them.
+- "Sort by" picker on lists without sortable headers (Item Loan, Stock Opname, reports, Vendor, Loan, Log, Event Report, Finance).
+- Not done (needs API, see backend-notes F-18/F-19): import of items, vendors, users; export of all pages of server-paged lists.
+- Checked: tsc 0, build OK, lint 12/1 (same as before), tests 40/40; browser check on staging with writes blocked (Category import posted 1 valid row of 5, 4 rejected with reasons; export CSV 70 rows; detail drawer opens). Not tested on a phone.
+
 ## 2026-11-27 — PRD refresh
 
 PRD-2026-11-27 (replaces 23 Nov), in-app /prd sections, hand-off "Start here".

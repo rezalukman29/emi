@@ -22,6 +22,9 @@ import TextInput from "../components/TextInput";
 import TextArea from "../components/TextArea";
 import { useTranslation } from "react-i18next";
 import { usePageSize } from "../lib/pageSize";
+import DataToolbar from "../components/data/DataToolbar";
+import AutoDetail, { rowClick } from "../components/data/AutoDetail";
+import { autoColumns } from "../lib/dataKit";
 
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -106,6 +109,7 @@ const initialUnits = [
 export default function UnitPage() {
   const PAGE_SIZE = usePageSize(DEFAULT_PAGE_SIZE);
   const { t } = useTranslation();
+  const [dkRow, setDkRow] = useState<any>(null);
   const navigate = useNavigate();
   const { units, refetchUnit } = useUnitController();
   const [nextId, setNextId] = useState(initialUnits?.length + 1);
@@ -329,6 +333,10 @@ export default function UnitPage() {
           </div>
         </div>
 
+        <div className="dk-table-tools">
+          <DataToolbar rows={(filtered ?? [])} columns={autoColumns((filtered ?? []) as any[])} name={t("dataKit.names.units")} importSpec={{ fields: [{ key: 'name', label: 'Name', required: true, aliases: ['nama', 'unit', 'satuan'], example: 'pcs' }, { key: 'description', label: 'Description', aliases: ['deskripsi', 'keterangan'], example: 'pieces' }], validate: (r: Record<string, string>, all: Array<Record<string, string>>) => (units ?? []).some((c: any) => String(c.name ?? '').trim().toLowerCase() === r.name.toLowerCase()) ? t('dataKit.import.duplicate') : all.filter((x) => x.name.toLowerCase() === r.name.toLowerCase()).length > 1 ? t('dataKit.import.duplicateInFile') : '', create: (r: Record<string, string>) => InventoryService.addSatuan({ name: r.name, description: r.description ?? '' }), onDone: () => refetchUnit() }} />
+          <AutoDetail row={dkRow} onClose={() => setDkRow(null)} actions={dkRow ? <a className="btn btn-primary" href={`/unit-detail?id=${dkRow.id}`}>{t('dataKit.detail.openFull')}</a> : undefined} />
+        </div>
         <div className="table-wrap">
           <table>
             <thead>
@@ -384,7 +392,7 @@ export default function UnitPage() {
                 </tr>
               ) : (
                 pageData.map((r: any) => (
-                  <tr key={r.id}>
+                  <tr key={r.id} className="dk-clickable" onClick={rowClick(() => setDkRow(r))}>
                     <td className="name-cell">{r.name}</td>
                     {/* <td>
                       <span

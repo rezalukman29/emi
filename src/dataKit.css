@@ -1,0 +1,46 @@
+/* Data kit: export / import / detail (owner 2026-11-27). Tokens only. */
+.dk-bar-wrap { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.dk-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--white); color: var(--text-2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: border-color .15s, color .15s; }
+.dk-btn:hover:not(:disabled) { border-color: var(--brand); color: var(--brand); }
+.dk-btn:disabled { opacity: .5; cursor: default; }
+.dk-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dk-menu { position: relative; }
+.dk-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 210px; padding: 6px; border-radius: 12px; border: 1px solid var(--border); background: var(--white); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; animation: dk-pop .15s ease-out; }
+.dk-pop-head { padding: 6px 10px 8px; font-size: 11.5px; color: var(--text-muted); border-bottom: 1px solid var(--border-2); margin-bottom: 4px; }
+.dk-pop button { text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 8px; font: inherit; font-size: 13px; color: var(--text); cursor: pointer; }
+.dk-pop button:hover { background: var(--brand-bg); color: var(--brand); }
+.dk-import { display: flex; flex-direction: column; gap: 12px; }
+.dk-hint { margin: 0; font-size: 13px; color: var(--text-2); } .dk-note { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--orange-bg); color: var(--orange); font-size: 12.5px; }
+.dk-fields { display: flex; flex-wrap: wrap; gap: 6px; } .dk-fields span { padding: 3px 9px; border-radius: 99px; background: var(--bg); font-size: 12px; color: var(--text-2); } .dk-fields span.req { background: var(--brand-bg); color: var(--brand); font-weight: 600; }
+.dk-drop { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 28px 16px; border: 2px dashed var(--border); border-radius: 14px; background: var(--bg); cursor: pointer; text-align: center; transition: border-color .15s, background .15s; }
+.dk-drop:hover { border-color: var(--brand); background: var(--brand-bg); }
+.dk-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.dk-drop b { font-size: 14px; color: var(--text); } .dk-drop span { font-size: 12px; color: var(--text-muted); }
+.dk-import details summary { cursor: pointer; font-size: 12.5px; color: var(--brand); font-weight: 600; }
+.dk-import textarea { width: 100%; margin: 8px 0; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--white); color: var(--text); font: 12px ui-monospace, monospace; box-sizing: border-box; }
+.dk-preview { max-height: 46vh; overflow: auto; border: 1px solid var(--border-2); border-radius: 10px; }
+.dk-preview table { width: 100%; font-size: 12.5px; } .dk-preview th { position: sticky; top: 0; background: var(--bg); }
+.dk-preview tr.bad td { background: var(--red-bg); } .dk-preview tr.bad td:last-child { color: var(--red); font-weight: 600; }
+.dk-empty { color: var(--text-muted); }
+.dk-running { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 12px; background: var(--bg); }
+.dk-bar { height: 8px; border-radius: 99px; background: var(--border-2); overflow: hidden; } .dk-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--brand), var(--purple)); transition: width .2s; }
+.dk-result { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dk-result > div { padding: 14px; border-radius: 12px; background: var(--bg); display: flex; flex-direction: column; } .dk-result b { font-size: 26px; color: var(--text); }
+.dk-result .ok b { color: var(--green); } .dk-result .bad b { color: var(--red); } .dk-result span { font-size: 12px; color: var(--text-muted); }
+.dk-result ul { grid-column: 1 / -1; margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--text-2); display: flex; flex-direction: column; gap: 4px; }
+.dk-detail { display: flex; flex-direction: column; gap: 16px; }
+.dk-badge-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.dk-section h4 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+.dk-dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.dk-dl div { padding: 9px 11px; border-radius: 10px; background: var(--bg); min-width: 0; } .dk-dl div.wide { grid-column: 1 / -1; }
+.dk-dl dt { font-size: 11px; color: var(--text-muted); } .dk-dl dd { margin: 2px 0 0; font-size: 13.5px; color: var(--text); font-weight: 600; word-break: break-word; } .dk-dl dd.mono { font-family: ui-monospace, monospace; }
+.dk-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; } .dk-actions a.btn { text-decoration: none; }
+.dk-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.dk-list li { display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 8px; background: var(--bg); font-size: 12.5px; color: var(--text-2); }
+tr.dk-clickable { cursor: pointer; } tr.dk-clickable:hover td { background: var(--brand-bg); }
+@keyframes dk-pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (max-width: 560px) { .dk-dl { grid-template-columns: minmax(0, 1fr); } .dk-btn { padding: 0 9px; } }
+.dk-nested { display: flex; flex-direction: column; gap: 10px; } .dk-nest b { display: block; font-size: 12.5px; margin-bottom: 4px; color: var(--text); }
+.dk-table-tools { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+.dk-sort { display: inline-flex; gap: 4px; } .dk-sort select { height: 34px; padding: 0 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--white); color: var(--text-2); font: inherit; font-size: 12.5px; max-width: 170px; }
+.dk-dir { width: 34px; padding: 0; justify-content: center; font-size: 15px; }

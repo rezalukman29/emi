@@ -25,6 +25,10 @@ import { useGetLoanVendors } from "../hooks/api/useLoanVendors";
 import { fmtNum, formatIDR } from "../lib/format";
 import { translateApiValue } from "../utils/function";
 import { usePageSize } from "../lib/pageSize";
+import { useClientSort } from "../lib/useClientSort";
+import DataToolbar from "../components/data/DataToolbar";
+import AutoDetail, { rowClick } from "../components/data/AutoDetail";
+import { autoColumns } from "../lib/dataKit";
 
 const DEFAULT_PAGE_SIZE = 15;
 const STATUSES: LoanItemStatus[] = ["REQUESTED", "BORROWED", "OVERDUE", "RETURNED"];
@@ -91,6 +95,7 @@ function errorMessage(error: unknown, fallback: string) {
 export default function ItemLoanPage({ embedded = false, vendorId, allowCreate = true }: ItemLoanPageProps) {
   const PAGE_SIZE = usePageSize(DEFAULT_PAGE_SIZE);
   const { t } = useTranslation();
+  const [dkRow, setDkRow] = useState<any>(null);
   const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
   const search = useDeferredValue(query.trim());
@@ -282,6 +287,9 @@ export default function ItemLoanPage({ embedded = false, vendorId, allowCreate =
     ["borrowedItemsApi.waiting", summary?.waiting_to_arrive ?? 0, "var(--orange)", "var(--orange-bg)"],
   ] as const;
 
+  const dkColumns = useMemo(() => autoColumns(loans as any[]), [loans]);
+  const dkGetters = useMemo(() => Object.fromEntries(dkColumns.map((c) => [c.key, c.value])), [dkColumns]);
+  const dkSort = useClientSort(loans as any[], dkGetters);
   return <>
     {!embedded && <div className="vendor-page-header loan-page-header"><h1 className="page-title">{t("loanVendor.borrowedItems")}</h1>{allowCreate && <button className="btn-new" onClick={openCreate}><IconPlus /> {t("loanVendor.newRental")}</button>}</div>}
 
@@ -297,16 +305,20 @@ export default function ItemLoanPage({ embedded = false, vendorId, allowCreate =
         <div className="toolbar-right loan-items-toolbar-right"><span>{t("borrowedItemsApi.totalCost")} <strong>{formatIDR(totalCost)}</strong></span>{allowCreate && embedded && <button className="btn-new" onClick={openCreate}><IconPlus /> {t("loanVendor.newRental")}</button>}</div>
       </div>
       <p className="loan-borrowed-description">{t("borrowedItemsApi.description")}</p>
+      <div className="dk-table-tools">
+        <DataToolbar rows={dkSort.sorted} columns={dkColumns} sort={{ key: dkSort.sortCol, asc: dkSort.sortAsc, onSort: dkSort.onSort }} name={t("dataKit.names.rentals")} />
+        <AutoDetail row={dkRow} onClose={() => setDkRow(null)} />
+      </div>
       <div className="table-wrap"><table className="loan-items-table">
         <thead><tr><th>{t("borrowedItemsApi.item")}</th><th className="number-cell">{t("wording.qty")}</th>{!vendorId && <th>{t("borrowedItemsApi.vendor")}</th>}<th>{t("borrowedItemsApi.for")}</th><th>{t("borrowedItemsApi.period")}</th><th className="number-cell">{t("borrowedItemsApi.rentalCost")}</th><th>{t("wording.status")}</th><th className="loan-action-cell">{t("wording.action")}</th></tr></thead>
         <tbody>
           {listQuery.isLoading && !loans.length && <tr><td colSpan={vendorId ? 7 : 8} className="vendor-empty-cell">{t("wording.loading")}</td></tr>}
           {listQuery.isError && <tr><td colSpan={vendorId ? 7 : 8} className="vendor-empty-cell vendor-error-cell">{errorMessage(listQuery.error, t("borrowedItemsApi.loadError"))}</td></tr>}
           {!listQuery.isLoading && !listQuery.isError && loans.length === 0 && <tr><td colSpan={vendorId ? 7 : 8} className="vendor-empty-cell">{t("borrowedItemsApi.empty")}</td></tr>}
-          {loans.map(item => {
+          {(dkSort.sorted as typeof loans).map(item => {
             const isEvent = Boolean(item.event?.id || item.event_id);
             const canAdvance = item.status === "REQUESTED" || item.status === "BORROWED" || item.status === "OVERDUE";
-            return <tr key={item.id}>
+            return <tr key={item.id} className="dk-clickable" onClick={rowClick(() => setDkRow(item))}>
               <td className="name-cell">{item.item_name}<small>{item.notes || ""}</small></td>
               <td className="number-cell loan-nowrap">{fmtNum(item.qty)} <small>{item.unit}</small></td>
               {!vendorId && <td>{item.vendor?.id ? <Link to={`/loan-vendor-detail?id=${item.vendor.id}`}>{item.vendor.name}</Link> : "—"}</td>}

@@ -22,6 +22,9 @@ import { InventoryService } from "../service/InventoryService";
 import { useAreaController } from "./lib/useAreaController";
 import { useTranslation } from "react-i18next";
 import { usePageSize } from "../lib/pageSize";
+import DataToolbar from "../components/data/DataToolbar";
+import AutoDetail, { rowClick } from "../components/data/AutoDetail";
+import { autoColumns } from "../lib/dataKit";
 
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -65,6 +68,7 @@ function errorMessage(error: unknown, fallback: string) {
 export default function SubAreaPage() {
   const PAGE_SIZE = usePageSize(DEFAULT_PAGE_SIZE);
   const { t } = useTranslation();
+  const [dkRow, setDkRow] = useState<any>(null);
   const [subAreas, setSubAreas] = useState<SubAreaItem[]>([]);
   const [query, setQuery] = useState("");
   const [areaFilter, setAreaFilter] = useState("");
@@ -253,6 +257,10 @@ export default function SubAreaPage() {
           </div>
         </div>
 
+        <div className="dk-table-tools">
+          <DataToolbar rows={(filtered ?? [])} columns={autoColumns((filtered ?? []) as any[])} name={t("dataKit.names.subAreas")} importSpec={{ fields: [{ key: 'area', label: 'Area', required: true, aliases: ['area_name', 'parent'], example: 'RECEPTION' }, { key: 'sub_area_name', label: 'Sub area', required: true, aliases: ['name', 'nama', 'subarea'], example: 'RECEPTION FLOWER' }], validate: (r: Record<string, string>) => !areaOptions.some((o: any) => String(o.label).trim().toLowerCase() === r.area.toLowerCase()) ? t('dataKit.import.unknownRef', { what: 'Area', value: r.area }) : subAreas.some((s: any) => String(s.sub_area_name ?? '').trim().toLowerCase() === r.sub_area_name.toLowerCase()) ? t('dataKit.import.duplicate') : '', create: (r: Record<string, string>) => InventoryService.addSubArea({ area_id: Number(areaOptions.find((o: any) => String(o.label).trim().toLowerCase() === r.area.toLowerCase())?.value), sub_area_name: r.sub_area_name }), onDone: () => window.location.reload() }} />
+          <AutoDetail row={dkRow} onClose={() => setDkRow(null)} />
+        </div>
         <div className="table-wrap">
           <table>
             <thead>
@@ -268,7 +276,7 @@ export default function SubAreaPage() {
               {!pageData.length ? (
                 <tr><td colSpan={5} style={{ textAlign: "center", padding: 40, color: "var(--text-muted)" }}>{t("wording.noSubAreasFound")}</td></tr>
               ) : pageData.map((subArea) => (
-                <tr key={subArea.id}>
+                <tr key={subArea.id} className="dk-clickable" onClick={rowClick(() => setDkRow(subArea))}>
                   <td className="name-cell">{subArea.sub_area_name}</td>
                   <td><span className="badge badge-gray" style={{ fontSize: 11, fontWeight: 600 }}>{subArea.area_name}</span></td>
                   <td style={{ color: "var(--text-muted)", fontSize: 12.5 }}>{fmtDate(subArea.created_at)}</td>

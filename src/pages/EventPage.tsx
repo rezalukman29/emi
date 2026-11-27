@@ -1,3 +1,5 @@
+import DataToolbar from "../components/data/DataToolbar";
+import { autoColumns } from "../lib/dataKit";
 import { fmtNum as fmtDisplayNumber } from '../lib/format';
 import { isTenantAdminUser } from '../lib/tenantUser';
 import LoadError from '../components/LoadError';
@@ -1174,6 +1176,7 @@ export default function EventPage() {
                 onChange={(e) => { setUpQuery(e.target.value); setPastPage(1); }}
               />
             </div>
+            <DataToolbar rows={pastEvents} columns={autoColumns(pastEvents as any[])} name={t("dataKit.names.events")} total={totalRecords} />
             {renderFilterButton()}
             {threeStar.settings.enabled && Object.keys(threeStar.scores).length > 0 && (
               <button type="button" className={`btn btn-ghost event-star-filter${starOnly ? ' on' : ''}`} aria-pressed={starOnly} onClick={() => setStarOnly((v) => !v)}>

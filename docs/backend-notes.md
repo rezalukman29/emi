@@ -79,6 +79,9 @@ Details, fields and endpoints are in `docs/api-backlog.md` (section numbers in b
 | F-15 🟠 | **Data validation** (dates, no negative stock) [§15] | UI hides bad values ("—") | = B-01 and B-02 above |
 | F-16 🟠 | **Item history line** (Warehouse Inventory → History) | Built in the browser from every event's lines (≈12 s first open) | `GET /v1/barang-gudang/{id}/timeline?from&to` → events (dates, qty, scan out/in + dates, returned/transferred), moving orders, stock-count lines, manual edits, newest first. Also fix `/v1/barang-gudang-history/{id}` (always empty, B-14) |
 | F-17 🟠 | **Event timeline / agenda** (Event Detail → Timeline, Event Agenda menu, report tab) | Browser only; warehouse milestones real | `event_agenda` table: id, event_id, date, time, end_time, type, title, detail, pic (user id optional), location, status, created_by/at; `GET/POST/PATCH/DELETE /v1/events/{id}/agenda`; `GET /v1/agenda?from&to` (all events, for the menu); optional reminders. Fields mirror `AgendaItem` in `src/lib/eventTimeline.ts` |
+| F-18 🟠 | **Bulk import** for items (barang), vendors, users | Web imports master data row by row via existing POSTs; items/vendors/users skipped (need many fields, photos, roles) | `POST /v1/{module}/import` taking an array (or CSV), returning per-row result `{row, ok, id?, error?}`; dry-run flag for validation; idempotent on code/name |
+| F-19 🟠 | **Export all pages** of server-paged lists (Users, Events, Warehouse inventory, Log) | Web exports only the loaded page and labels it "partial" | `GET …?export=csv` or `limit=all` with the same filters, or a streamed file endpoint |
+
 
 ## D. Decisions still open (owner / backend)
 

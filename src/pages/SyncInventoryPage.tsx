@@ -13,6 +13,9 @@ import useUpdateSyncInventory from "../hooks/api/useUpdateSyncInventory";
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import { usePageSize } from "../lib/pageSize";
+import DataToolbar from "../components/data/DataToolbar";
+import AutoDetail, { rowClick } from "../components/data/AutoDetail";
+import { autoColumns } from "../lib/dataKit";
 
 
 
@@ -60,6 +63,7 @@ function DiffBadge({ diff }: { diff: number }) {
 export default function SyncInventoryPage() {
   const PAGE_SIZE = usePageSize(DEFAULT_PAGE_SIZE);
   const { t } = useTranslation();
+  const [dkRow, setDkRow] = useState<any>(null);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -223,6 +227,10 @@ export default function SyncInventoryPage() {
           </div>
         </div>
 
+        <div className="dk-table-tools">
+          <DataToolbar rows={rows} columns={autoColumns(rows as any[])} name={t("dataKit.names.syncInventory")} />
+          <AutoDetail row={dkRow} onClose={() => setDkRow(null)} />
+        </div>
         <div className="table-wrap">
           <table>
             <thead>
@@ -283,7 +291,7 @@ export default function SyncInventoryPage() {
                   const isSyncing = syncingIds.has(item.id_barang);
 
                   return (
-                    <tr key={item.id_barang}>
+                    <tr key={item.id_barang} className="dk-clickable" onClick={rowClick(() => setDkRow(item))}>
                       <td className="name-cell">{item.nama_barang}</td>
                       <td className="id-cell">-</td>
                       <td

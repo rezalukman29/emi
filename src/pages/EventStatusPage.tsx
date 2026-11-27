@@ -24,6 +24,9 @@ import { eventStatusFeatures } from '../lib/eventStatusFeatures';
 import { hasExclusiveFlagConflict } from '../lib/eventStageRules';
 import "../eventUpgrade.css";
 import { usePageSize } from "../lib/pageSize";
+import DataToolbar from "../components/data/DataToolbar";
+import AutoDetail, { rowClick } from "../components/data/AutoDetail";
+import { autoColumns } from "../lib/dataKit";
 
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -199,6 +202,7 @@ export default function EventStatusPage() {
   const PAGE_SIZE = usePageSize(DEFAULT_PAGE_SIZE);
   const queryClient = useQueryClient();
   const { t } = useTranslation();
+  const [dkRow, setDkRow] = useState<any>(null);
   const [statuses, setStatuses] = useState<EventStatusRow[]>([]);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -612,6 +616,10 @@ export default function EventStatusPage() {
           </p>
         )}
 
+        <div className="dk-table-tools">
+          <DataToolbar rows={displayedStatuses} columns={autoColumns(displayedStatuses as any[])} name={t("dataKit.names.eventStatuses")} />
+          <AutoDetail row={dkRow} onClose={() => setDkRow(null)} />
+        </div>
         <div className="table-wrap">
           <table className="es-table event-status-table">
             <thead>
@@ -635,7 +643,7 @@ export default function EventStatusPage() {
                 displayedStatuses.map((row) => {
                   const orderedIndex = displayedStatuses.findIndex((status) => status.id === row.id);
                   return (
-                  <tr key={row.id}>
+                  <tr key={row.id} className="dk-clickable" onClick={rowClick(() => setDkRow(row))}>
                     <td>
                       <div className="es-order">
                         <span className="es-order-num">{row.order}</span>

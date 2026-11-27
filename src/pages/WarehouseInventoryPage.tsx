@@ -61,6 +61,8 @@ import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import { usePageSize } from "../lib/pageSize";
 import ItemHistoryDrawer, { type HistoryItem } from "../components/warehouse/ItemHistoryDrawer";
+import DataToolbar from "../components/data/DataToolbar";
+import { autoColumns } from "../lib/dataKit";
 
 const DEFAULT_PAGE_SIZE = 10;
 const GET_ALL_LIMIT = 99999;
@@ -1149,6 +1151,7 @@ export default function WarehouseInventoryPage() {
               </label>
             </div>
           )}
+          <div className="dk-table-tools"><DataToolbar rows={setupRows} columns={autoColumns(setupRows as any[])} name={t("dataKit.names.warehouseInventory")} total={total} /></div>
           <div className="table-wrap">
             <table>
               <thead>
