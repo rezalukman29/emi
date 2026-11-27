@@ -96,6 +96,11 @@ checked at 390 px and tablets at 768 px.
 
 ## UI change log (newest first)
 
+### 2026-11-27 — Landing polish
+- Before: static headline, formal copy, no image slots.
+- After: animated headline, progress bar, auto-hiding nav, casual copy (en/id), dashed placeholder boxes for 3 photos, 6 logos and a testimonial avatar.
+- Why: owner wants tidy motion, casual tone and slots to drop real images in.
+
 ### 2026-11-27 — Data kit on list pages
 - Before: export only on a few pages, no import, rows not clickable on most lists.
 - After: above each list table a small bar (Sort by · Import · Export). Export menu: Excel / CSV, tells when only part of the list is loaded. Import opens a dialog: template → choose/paste file → preview with ✓ or reason per row → run with progress/stop → result + failed-rows file. Clicking a row opens a right-side detail drawer (main fields, related, system fields, link to full page).

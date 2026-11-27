@@ -63,6 +63,12 @@ Real-data screens that are slow until an API exists:
 
 ---
 
+## 2026-11-27 — Landing polish + feature review
+- Who: Claude. Why: owner asked for tidier motion, casual copy and empty image slots to fill later; and a review of what to build next.
+- Landing (`/welcome`): headline rises in line by line, scroll progress bar, nav hides on scroll down / returns on scroll up, smoother easing, hover lift on tiles and buttons, scroll cue. Copy rewritten casual (en + id). New placeholder slots: 3 photos (after intro), 6 client logos, 1 testimonial with avatar — dashed boxes labelled "Image coming soon". Reduced-motion respected.
+- Feature review: `docs/feature-review-2026-11-27.md` (12 ideas, top 3 recommended).
+- API: none. Checked: build OK, no horizontal scroll at 390 px, no console errors.
+
 ## 2026-11-27 — Data kit: export, import, sort, search, row detail on every list module
 - Who: Claude (branch `daniel-staging-web`). Why: owner asked that every module has export, import, sort, filter, search and a detail view on row click.
 - New shared pieces: `src/lib/dataKit.ts`, `src/lib/useClientSort.ts`, `src/components/data/DataToolbar.tsx`, `AutoDetail.tsx`, `RecordDrawer.tsx`, `src/dataKit.css`; strings `dataKit.*` (en + id).

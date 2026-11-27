@@ -28,11 +28,23 @@ function useReveal() {
     const root = ref.current; if (!root) return;
     const els = [...root.querySelectorAll<HTMLElement>('[data-reveal]')];
     if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { els.forEach((e) => e.classList.add('in')); return; }
-    const io = new IntersectionObserver((entries) => entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { threshold: 0.15 });
+    const io = new IntersectionObserver((entries) => entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
     els.forEach((e) => io.observe(e));
-    return () => io.disconnect();
+    const onScroll = () => { const h = document.documentElement; root.style.setProperty('--lp-progress', String(h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight))); };
+    onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { io.disconnect(); window.removeEventListener('scroll', onScroll); };
   }, []);
   return ref;
+}
+
+/** Empty image slot: owner fills in real photos later (keep the aspect ratio). */
+function Ph({ label, hint, ratio = '4 / 3', className = '' }: { label: string; hint: string; ratio?: string; className?: string }) {
+  return (
+    <figure className={`lp-ph ${className}`} style={{ aspectRatio: ratio }} data-reveal>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-9 9" /></svg>
+      <figcaption>{label}<small>{hint}</small></figcaption>
+    </figure>
+  );
 }
 
 function Marquee({ words, reverse }: { words: string[]; reverse?: boolean }) {
@@ -89,15 +101,17 @@ export default function LandingPage() {
   const { t, i18n } = useTranslation();
   const ref = useReveal();
   const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const [menu, setMenu] = useState(false);
-  useEffect(() => { const on = () => setScrolled(window.scrollY > 12); on(); window.addEventListener('scroll', on, { passive: true }); return () => window.removeEventListener('scroll', on); }, []);
+  useEffect(() => { let last = window.scrollY; const on = () => { const y = window.scrollY; setScrolled(y > 12); if (y > 240 && y > last + 4) setHidden(true); else if (y < last - 4) setHidden(false); last = y; }; on(); window.addEventListener('scroll', on, { passive: true }); return () => window.removeEventListener('scroll', on); }, []);
   useEffect(() => { document.title = t('landing.metaTitle'); }, [t]);
   const lang = i18n.language === 'id' ? 'id' : 'en';
   const arts = [<TimelineArt key="tl" t={t} />, <StockArt key="st" t={t} />, <MapArt key="map" />, <ReturnArt key="ret" t={t} />];
 
   return (
     <div className="lp" ref={ref}>
-      <header className={`lp-nav${scrolled ? ' scrolled' : ''}`}>
+      <div className="lp-progress" aria-hidden="true" />
+      <header className={`lp-nav${scrolled ? ' scrolled' : ''}${hidden && !menu ? ' hide' : ''}`}>
         <a href="#top" className="lp-logo" aria-label="EMI"><span className="lp-logo-mark">E</span>EMI<small>{t('landing.nav.tag')}</small></a>
         <nav className={menu ? 'open' : ''} aria-label={t('landing.nav.aria')}>
           <a href="#how" onClick={() => setMenu(false)}>{t('landing.nav.how')}</a>
@@ -119,7 +133,7 @@ export default function LandingPage() {
         <section className="lp-hero">
           <div className="lp-hero-text" data-reveal>
             <span className="lp-eyebrow">{t('landing.hero.eyebrow')}</span>
-            <h1>{t('landing.hero.h1a')}<br /><em>{t('landing.hero.h1b')}</em></h1>
+            <h1><span className="lp-line"><span>{t('landing.hero.h1a')}</span></span><span className="lp-line"><em>{t('landing.hero.h1b')}</em></span></h1>
             <p>{t('landing.hero.lead')}</p>
             <div className="lp-ctas">
               <Link to="/register" className="lp-pill big">{t('landing.cta.start')}</Link>
@@ -137,12 +151,22 @@ export default function LandingPage() {
           </div>
         </section>
 
+        <a href="#intro" className="lp-scroll" aria-label={t('landing.scrollHint')}><span />{t('landing.scrollHint')}</a>
+
         <Marquee words={t('landing.marquee1', { returnObjects: true }) as string[]} />
 
-        <section className="lp-intro" data-reveal>
+        <section className="lp-intro" id="intro" data-reveal>
           <span className="lp-eyebrow">{t('landing.intro.eyebrow')}</span>
           <h2>{t('landing.intro.h2a')}<br />{t('landing.intro.h2b')}</h2>
           <p>{t('landing.intro.body')}</p>
+        </section>
+
+        <section className="lp-photos" aria-label={t('landing.photos.eyebrow')}>
+          <Ph label={t('landing.photos.a')} hint={t('landing.photos.hint')} ratio="3 / 4" className="tall" />
+          <div className="lp-photos-side">
+            <Ph label={t('landing.photos.b')} hint={t('landing.photos.hint')} ratio="16 / 10" />
+            <Ph label={t('landing.photos.c')} hint={t('landing.photos.hint')} ratio="16 / 10" />
+          </div>
         </section>
 
         <section className="lp-steps" id="how">
@@ -184,13 +208,23 @@ export default function LandingPage() {
           </div>
           <div className="lp-team-grid">
             {(['planner', 'crew', 'owner'] as const).map((r, i) => (
-              <article key={r} className={`lp-team r${i}`} data-reveal>
+              <article key={r} className={`lp-team r${i}`} data-reveal style={{ transitionDelay: `${i * 90}ms` }}>
                 <span className="lp-team-tag">{t(`landing.teams.${r}.tag`)}</span>
                 <h3>{t(`landing.teams.${r}.title`)}</h3>
                 <p>{t(`landing.teams.${r}.body`)}</p>
               </article>
             ))}
           </div>
+        </section>
+
+        <section className="lp-logos" data-reveal>
+          <p>{t('landing.logos.title')}</p>
+          <div>{Array.from({ length: 6 }, (_, i) => <span key={i} className="lp-logo-slot">{t('landing.logos.slot')} {i + 1}</span>)}</div>
+        </section>
+
+        <section className="lp-quote" data-reveal>
+          <blockquote>{t('landing.quote.text')}</blockquote>
+          <div className="lp-quote-who"><span className="lp-avatar" aria-hidden="true">{t('landing.quote.avatar')}</span><div><b>{t('landing.quote.name')}</b><small>{t('landing.quote.role')}</small></div></div>
         </section>
 
         <section className="lp-values" id="values">

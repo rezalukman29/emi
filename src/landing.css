@@ -166,3 +166,36 @@
   .lp-float.f1 { left: 8px; bottom: -18px; } .lp-float.f2 { right: 8px; top: -14px; } .lp-float.f3 { display: none; }
   .lp-tiles { grid-template-columns: minmax(0, 1fr); } .lp-footer { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ── 2026-11-27 polish: motion, placeholders, casual sections ── */
+.lp { --lp-ease: cubic-bezier(.16, 1, .3, 1); }
+.lp-progress { position: fixed; inset: 0 0 auto 0; height: 2px; z-index: 30; background: var(--lp-accent); transform-origin: left; transform: scaleX(var(--lp-progress, 0)); }
+.lp-nav { transition: background .25s, box-shadow .25s, padding .25s, transform .35s var(--lp-ease); }
+.lp-nav.hide { transform: translateY(-110%); }
+[data-reveal] { transition-duration: .9s; transition-timing-function: var(--lp-ease); will-change: opacity, transform; }
+.lp-hero h1 .lp-line { display: block; overflow: hidden; padding-bottom: .06em; }
+.lp-hero h1 .lp-line > * { display: inline-block; transform: translateY(105%); animation: lp-rise .9s var(--lp-ease) forwards; }
+.lp-hero h1 .lp-line:nth-child(2) > * { animation-delay: .12s; }
+@keyframes lp-rise { to { transform: none; } }
+.lp-scroll { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 8px auto 28px; width: max-content; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .6; }
+.lp-scroll span { width: 1.5px; height: 34px; background: linear-gradient(currentColor, transparent); animation: lp-scroll 2s var(--lp-ease) infinite; transform-origin: top; }
+@keyframes lp-scroll { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+.lp-tile { transition: background .25s, transform .35s var(--lp-ease); } .lp-tile:hover { transform: translateY(-4px); }
+.lp-pill { transition: transform .3s var(--lp-ease), box-shadow .3s, background .2s; } .lp-pill:hover { transform: translateY(-2px); }
+
+.lp-ph { margin: 0; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; border-radius: 22px; border: 1.5px dashed color-mix(in srgb, var(--lp-ink) 22%, transparent); background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--lp-ink) 4%, transparent) 0 10px, transparent 10px 20px), var(--lp-paper); color: color-mix(in srgb, var(--lp-ink) 60%, transparent); text-align: center; padding: 16px; overflow: hidden; }
+.lp-ph svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.3; }
+.lp-ph figcaption { font-size: 14px; font-weight: 600; display: flex; flex-direction: column; gap: 2px; } .lp-ph small { font-weight: 400; font-size: 12px; opacity: .7; }
+.lp-photos { display: grid; grid-template-columns: 1fr 1.25fr; gap: 18px; padding: 0 clamp(16px, 4vw, 56px); max-width: 1080px; margin: 0 auto 90px; }
+.lp-photos-side { display: grid; gap: 18px; } .lp-photos .tall { height: 100%; aspect-ratio: auto !important; min-height: 320px; }
+.lp-photos-side .lp-ph:nth-child(2) { transition-delay: .12s; }
+.lp-logos { max-width: 1240px; margin: 0 auto 80px; padding: 0 clamp(16px, 4vw, 56px); text-align: center; }
+.lp-logos p { font-size: 14px; opacity: .65; margin-bottom: 18px; }
+.lp-logos > div { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+.lp-logo-slot { height: 56px; display: grid; place-items: center; border-radius: 12px; border: 1.5px dashed color-mix(in srgb, var(--lp-ink) 20%, transparent); font-size: 12px; opacity: .6; }
+.lp-quote { max-width: 860px; margin: 0 auto 110px; padding: 0 clamp(16px, 4vw, 56px); text-align: center; }
+.lp-quote blockquote { margin: 0 0 24px; font-family: 'Instrument Serif', Georgia, serif; font-size: clamp(26px, 3.6vw, 42px); line-height: 1.2; }
+.lp-quote-who { display: inline-flex; align-items: center; gap: 12px; text-align: left; } .lp-quote-who small { display: block; opacity: .65; }
+.lp-avatar { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; border: 1.5px dashed color-mix(in srgb, var(--lp-ink) 25%, transparent); opacity: .7; }
+@media (max-width: 760px) { .lp-photos { grid-template-columns: 1fr; } .lp-photos .tall { min-height: 260px; } .lp-logos > div { grid-template-columns: repeat(3, 1fr); } .lp-float { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .lp-hero h1 .lp-line > * { transform: none; animation: none; } .lp-nav.hide { transform: none; } .lp-progress { display: none; } }
