@@ -9,6 +9,11 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-11-27 — Event timeline (agenda), Event Agenda menu, timeline in the event report
+
+- **Endpoints touched:** none. Reads `/v1/event/{id}` (dates) and `/v3/fix-list-item-event` (scan dates).
+- **Needs API — waiting for backend:** agenda storage per event (backend-notes F-17).
+
 ## 2026-11-27 — Item history line (Warehouse Inventory)
 
 - **Endpoints touched:** none changed. Reads `/v2/event-filter` (all lifecycles), `/v3/fix-list-item-event` per event (≈56

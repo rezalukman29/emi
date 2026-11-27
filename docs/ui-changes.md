@@ -96,6 +96,12 @@ checked at 390 px and tablets at 768 px.
 
 ## UI change log (newest first)
 
+### 2026-11-27 — Event timeline + Event Agenda
+- Event Detail: new tab **Timeline**: agenda per date (several per date), list or calendar, kinds (client, vendor,
+  internal, site visit, deadline, payment), done check, preparation plan template, warehouse milestones shown read-only.
+- Event report (`/event-summary`): new tab **Timeline** with two lanes, Event and Warehouse, printable.
+- Sidebar → Events: new menu **Event Agenda**: every event's agenda in one calendar + "this week" and "overdue".
+
 ### 2026-11-27 — Item history (Warehouse Inventory)
 - New clock button **History** on each Warehouse Inventory row → side panel with the item's history line: which events
   used it (dates, qty, scanned out/back, late / not scanned / part back), stock counts and stock changes, upcoming bookings

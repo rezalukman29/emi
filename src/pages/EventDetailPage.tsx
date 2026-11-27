@@ -96,6 +96,7 @@ import i18n from "../i18n";
 import "../eventUpgrade.css";
 import Drawer from "../components/Drawer";
 import EventLayoutPanel from "../components/event/EventLayoutPanel";
+import EventTimelinePanel from "../components/event/EventTimelinePanel";
 import EventItemEditor, { type EventItemDraft } from "../components/EventItemEditor";
 import { IconEdit } from "../components/icons";
 import { type ProductionRequest, type ConvertRequest, updateLifecycle } from "../lib/eventLifecycle";
@@ -1304,8 +1305,8 @@ export default function EventDetailPage() {
   // the Event Checklist page, kept in this browser by src/lib/checklistStore.ts. ?view=checklist opens it.
   // ?view=stars opens 3 Star Protection (owner 2026-11-24).
   const viewParam = searchParams.get('view');
-  const detailView: 'items' | 'checklist' | 'stars' | 'finance' | 'layout' = viewParam === 'checklist' ? 'checklist' : viewParam === 'stars' ? 'stars' : viewParam === 'finance' ? 'finance' : viewParam === 'layout' ? 'layout' : 'items';
-  const setDetailView = (view: 'items' | 'checklist' | 'stars' | 'finance' | 'layout') =>
+  const detailView: 'items' | 'checklist' | 'stars' | 'finance' | 'layout' | 'timeline' = viewParam === 'checklist' ? 'checklist' : viewParam === 'stars' ? 'stars' : viewParam === 'finance' ? 'finance' : viewParam === 'layout' ? 'layout' : viewParam === 'timeline' ? 'timeline' : 'items';
+  const setDetailView = (view: 'items' | 'checklist' | 'stars' | 'finance' | 'layout' | 'timeline') =>
     setSearchParams((params) => {
       if (view === 'items') params.delete('view'); else params.set('view', view);
       return params;
@@ -2860,11 +2861,14 @@ export default function EventDetailPage() {
           {showStars && <button type="button" role="tab" aria-selected={detailView === 'stars'} className={`ed-view-stars${detailView === 'stars' ? ' active' : ''}`} onClick={() => setDetailView('stars')}>
             {t('threeStar.tab')} {!threeStar.settings.enabled ? <span className="stage-tab-count">{t('threeStar.off')}</span> : starEarned < 0 ? <span className="badge badge-purple">{t('threeStar.tabSetup')}</span> : <StarRow earned={starEarned} size="sm" />}
           </button>}
+          <button type="button" role="tab" aria-selected={detailView === 'timeline'} className={detailView === 'timeline' ? 'active' : ''} onClick={() => setDetailView('timeline')}>{t('timeline.tab')}</button>
           <button type="button" role="tab" aria-selected={detailView === 'layout'} className={detailView === 'layout' ? 'active' : ''} onClick={() => setDetailView('layout')}>{t('evLayout.tab')}</button>
           {isTenantAdminForStars() && <button type="button" role="tab" aria-selected={detailView === 'finance'} className={detailView === 'finance' ? 'active' : ''} onClick={() => setDetailView('finance')}>{t('fin.tab')}</button>}
         </div>
 
-        {detailView === 'layout' ? (
+        {detailView === 'timeline' ? (
+          eventDetail ? <EventTimelinePanel key={eventId} event={{ id: eventId, name: eventDetail.name ?? `#${eventId}`, date_event: eventDetail.date_event, event_start: eventDetail.event_start, event_end: eventDetail.event_end }} /> : <p className="no-data">{t('wording.loading')}</p>
+        ) : detailView === 'layout' ? (
           eventDetail ? <EventLayoutPanel key={eventId} eventId={eventId} eventName={eventDetail.name ?? `#${eventId}`} /> : <p className="no-data">{t('wording.loading')}</p>
         ) : detailView === 'finance' && isTenantAdminForStars() ? (
           eventDetail ? <EventFinancePanel key={eventId} event={{ id: eventId, name: eventDetail.name ?? '', start: String(eventDetail.event_start ?? '').slice(0, 10), end: String(eventDetail.event_end ?? '').slice(0, 10), address: eventDetail.address ?? '' }} /> : <p className="no-data">{t('wording.loading')}</p>

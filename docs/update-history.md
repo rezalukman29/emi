@@ -11,6 +11,12 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-11-27 — Event timeline, Event Agenda, report timeline
+
+Agenda per event (list + calendar), cross-event agenda menu, two-lane timeline in the event report. Preview (F-17).
+
+---
+
 ## 2026-11-27 — Item history line
 
 Warehouse Inventory → History per item (events, counts, changes). Built from existing APIs; backend endpoint requested.

@@ -6,6 +6,30 @@ Each entry: what changed, files, why, state left behind, open items.
 
 ---
 
+## 2026-11-27 — Event timeline (agenda), Event Agenda menu, timeline in the event report
+
+- Owner: a menu to set up an event timeline (state, date, details; several items per date; list or calendar), and show
+  the timeline in the event report from both the event side and the warehouse side.
+- Roast: the report already exists (`/event-report` list → `/event-summary?id=` per event). An agenda per event belongs in
+  Event Detail (where the event is managed); a cross-event view is useful for planners ("what is on this week") → a
+  separate menu. Warehouse dates must come from real data, not typed again. A preparation template saves typing, but
+  must skip steps already in the past.
+- Store `src/lib/eventTimeline.ts` (localStorage `emi.eventTimeline.v1`): `AgendaItem { eventId, eventName, date, time,
+  endTime, type client|vendor|internal|site|deadline|payment|other, title, detail, pic, location, status planned|done|
+  cancelled }`; `PREP_TEMPLATE` (H-90 … H+1, 11 steps, only future ones are added); `warehouseMilestones(event, lines)`:
+  load-in (`date_event`), start/end, first scan out, all out, first back, all back, return due (end + 1 day, "late" when
+  passed with items still out) from `/v3/fix-list-item-event` scan dates.
+- UI `src/components/event/EventTimelinePanel.tsx` (+ `AgendaForm`, `AgendaCalendar`), `src/eventTimeline.css`:
+  Event Detail tab **Timeline** (`?view=timeline`): list grouped by date with H-n / D-day, "Next" banner, type filters,
+  warehouse milestones toggle, done check, click to edit, "+" per date; Calendar view (Monday first, event days shaded,
+  click a day to add). Report: `/event-summary` new tab **Timeline** (two lanes Event | Warehouse, printable).
+  Menu **Event Agenda** (`/event-agenda`, `src/pages/EventAgendaPage.tsx`, sidebar under Events): KPIs (this week,
+  overdue, upcoming, events), calendar of all events' agenda, overdue + this-week lists; items link to the event.
+- Verified on staging (writes blocked), event 65 "261205 | BIMA + CLARA" (5 Dec): template → 4 future steps (7 skipped),
+  two agendas + the template's step on 28 Nov (3 on one date), calendar, report lanes, agenda page KPIs; 390 px no
+  sideways scroll; no console errors.
+- Needs API: backend-notes F-17.
+
 ## 2026-11-27 — Item history line (Warehouse Inventory)
 
 - Owner: in Warehouse Inventory, see an item's history: which events used it and when, as a history line.

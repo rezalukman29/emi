@@ -9,6 +9,7 @@ import Pagination from '../components/Pagination';
 import SearchableSelect from '../components/SearchableSelect';
 import { IconSearch, IconPrint, IconChevronLeft } from '../components/icons';
 import useGetEventDetail from '../hooks/api/useGetEventDetail';
+import EventTimelinePanel from '../components/event/EventTimelinePanel';
 import useGetEventSummary, {
   type EventSummaryItemDetail,
 } from '../hooks/api/useGetEventSummary';
@@ -316,7 +317,7 @@ export default function EventSummaryPage() {
         </div>
       </div>
 
-      <div className="wi-tabs no-print">{['overview', 'items', 'supply', 'issues'].map(tab => <button key={tab} className={`wi-tab-btn${reportTab === tab ? ' active' : ''}`} onClick={() => setReportTab(tab)}>{t(`october.${tab}`)}</button>)}</div>
+      <div className="wi-tabs no-print">{['overview', 'timeline', 'items', 'supply', 'issues'].map(tab => <button key={tab} className={`wi-tab-btn${reportTab === tab ? ' active' : ''}`} onClick={() => setReportTab(tab)}>{tab === 'timeline' ? t('timeline.tab') : t(`october.${tab}`)}</button>)}</div>
       <div hidden={reportTab !== 'overview'}>
       {/* KPIs */}
       <div className="kpi-grid" style={{ marginBottom:22 }}>
@@ -388,6 +389,7 @@ export default function EventSummaryPage() {
       </div>
 
       </div>
+      {reportTab === 'timeline' && eventDetail && <EventTimelinePanel mode="report" event={{ id: eventId, name: eventDetail.name ?? `#${eventId}`, date_event: eventDetail.date_event, event_start: eventDetail.event_start, event_end: eventDetail.event_end }} />}
       {reportTab === 'supply' && <><RentalLogTab eventId={eventId} canCreate={false} />{productions.isLoading ? <p>{t('wording.loading')}</p> : productions.isError ? <p>{t('october.loadError')}</p> : <div className="table-wrap"><table><thead><tr><th>{t('october.item')}</th><th>{t('october.qty')}</th><th>{t('october.status')}</th></tr></thead><tbody>{productions.data?.data.map(row => <tr key={`${row.type}-${row.id}`}><td>{row.item_name || row.new_item?.nama}</td><td>{fmtNum(row.qty ?? row.new_item?.qty)}</td><td>{row.status}</td></tr>)}</tbody></table></div>}</>}
       {reportTab === 'issues' && <div className="card"><p>{t('wording.missing', { defaultValue: 'Missing' })}: {fmtNum(missing)}</p><p>{t('wording.damaged', { defaultValue: 'Damaged' })}: {fmtNum(damaged)}</p><p>{t('wording.checking')}: {fmtNum(Math.max(0, total - checked))} / {fmtNum(total)}</p></div>}
       <div hidden={reportTab !== 'items'}>

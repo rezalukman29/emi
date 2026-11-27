@@ -20,6 +20,7 @@ import AiToolsPage from "./pages/AiToolsPage";
 import ThreeStarSettingsPage from "./pages/ThreeStarSettingsPage";
 import WarehouseHubPage from "./pages/WarehouseHubPage";
 import WarehouseLayoutPage from "./pages/WarehouseLayoutPage";
+import EventAgendaPage from "./pages/EventAgendaPage";
 import WarehouseLayoutsPage, { LegacyLayoutRedirect } from "./pages/WarehouseLayoutsPage";
 import FinancePage from "./pages/FinancePage";
 import AreaDetailPage from "./pages/AreaDetailPage.jsx";
@@ -153,6 +154,7 @@ export default function App() {
               <Route path="sub-area" element={<SubAreaPage />} />
               <Route path="event-status" element={<RequireTenantAdmin><EventStatusPage /></RequireTenantAdmin>} />
               <Route path="event-checklist" element={<EventChecklistPage />} />
+              <Route path="event-agenda" element={<EventAgendaPage />} />
               <Route path="event-history" element={<EventHistoryPage />} />
               <Route path="event-checklist-settings" element={<RequireTenantAdmin><EventChecklistSettingsPage /></RequireTenantAdmin>} />
               <Route path="category" element={<CategoryPage />} />
