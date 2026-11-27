@@ -6,6 +6,22 @@ Each entry: what changed, files, why, state left behind, open items.
 
 ---
 
+## 2026-11-27 — Warehouse Hub design review (tidy layout)
+
+- Owner (as head of design): review Warehouse Hub again, tidy the layout.
+- Problems found: two headers (page title + "Live warehouse monitor"); five equal-weight buttons, some underlined;
+  map card at the top with 13 warehouse chips (labels, duplicates); "Coming up" repeated "Out & back"; "Stock to fix"
+  40 rows tall (an old `flex: 1 1 160px` on the name made each row ~160 px high); 16 warehouse cards with 3 buttons
+  each. Page 4,508 px desktop / 8,019 px mobile.
+- New order: one header (`HubMonitor` parts `hero` + `tiles`: title, subtitle, Live/updated/refresh, warehouse picker,
+  primary Move stock + Receive / Stock count / Layout setup, "Classic warehouse menu →" as a text link) → KPI tiles →
+  work grid 2 columns (Out & back with range toggle in the header | Stock to fix, 8 rows + "Show all N", one-line rows,
+  text actions) → insights (`HubMonitor` part `panels`: health, 14-day chart, stock per warehouse full width; "Coming
+  up" removed) → floor map only when one warehouse is selected → compact warehouse list in 2 columns (duplicate badge,
+  "Move from here" disabled when empty, labels folded into one line) → "Data to tidy" callout.
+- Result: desktop 2,090 px (−54%), mobile 4,573 px (−43%). build OK, tsc 0, lint 12/1 (pre-existing), tests 40/40.
+  Checked at 1440 and 390 on staging (writes blocked). Not checked on a real phone.
+
 ## 2026-11-27 — Layout polish, empty warehouse handling, backend notes
 
 - Owner: (1) perfect the event stage setup and warehouse mapping, (2) handle the empty-warehouse case, (3) write

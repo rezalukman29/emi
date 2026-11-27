@@ -185,6 +185,13 @@ export default function HubMonitor(props: {
   onNavigate: (href: string) => void;
   onShowSchedule: () => void;
   whName: (id: number) => string;
+  /** page header content (owner 2026-11-27 design review: one header instead of page title + monitor title) */
+  title?: string;
+  subtitle?: string;
+  controls?: React.ReactNode;
+  actions?: React.ReactNode;
+  /** which parts to render, so the page can place the insights lower down */
+  parts?: Array<'hero' | 'tiles' | 'panels'>;
 }) {
   const { t, i18n } = useTranslation();
   const rows = [...props.stockByWarehouse.values()].flat();
@@ -200,47 +207,53 @@ export default function HubMonitor(props: {
   const locale = i18n.language === 'id' ? 'id-ID' : 'en-GB';
   const time = props.updatedAt ? new Date(props.updatedAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) : '—';
 
+  const parts = props.parts ?? ['hero', 'tiles', 'panels'];
+  void Timeline; void next; // "Coming up" removed from the monitor: the same list is in "Out & back" below (design review)
   return (
-    <section className="whm" aria-label={t('whHub.monitor.title')}>
-      <div className="whm-hero">
-        <div className="whm-hero-text">
-          <span className="whm-live"><i aria-hidden="true" />{t('whHub.monitor.live')}</span>
-          <h2>{t('whHub.monitor.title')}</h2>
-          <p>{props.scopeName}</p>
+    <section className={`whm${parts.includes('panels') && !parts.includes('hero') ? ' whm-insights' : ''}`} aria-label={t('whHub.monitor.title')}>
+      {parts.includes('hero') && (
+        <div className="whm-hero">
+          <div className="whm-hero-text">
+            <div className="whm-hero-line">
+              <span className="whm-live"><i aria-hidden="true" />{t('whHub.monitor.live')}</span>
+              <span className="whm-updated">{t('whHub.monitor.updated', { time })}</span>
+              <button type="button" className={`whm-refresh${props.refreshing ? ' spinning' : ''}`} onClick={props.onRefresh} aria-label={t('whHub.monitor.refresh')} title={t('whHub.monitor.refresh')}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 3v6h-6" /></svg>
+              </button>
+            </div>
+            <h1>{props.title ?? t('whHub.monitor.title')}</h1>
+            <p>{props.subtitle ?? props.scopeName}</p>
+          </div>
+          {props.controls && <div className="whm-hero-controls">{props.controls}</div>}
+          {props.actions && <div className="whm-hero-actions">{props.actions}</div>}
+          <div className="whm-scan" aria-hidden="true" />
         </div>
-        <div className="whm-hero-meta">
-          <span>{t('whHub.monitor.updated', { time })}</span>
-          <button type="button" className={`whm-refresh${props.refreshing ? ' spinning' : ''}`} onClick={props.onRefresh} aria-label={t('whHub.monitor.refresh')} title={t('whHub.monitor.refresh')}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 3v6h-6" /></svg>
-          </button>
+      )}
+
+      {parts.includes('tiles') && (
+        <div className="whm-tiles">
+          {props.tiles.map((tile, i) => <Tile key={tile.key} tile={tile} index={i} onNavigate={props.onNavigate} />)}
         </div>
-        <div className="whm-scan" aria-hidden="true" />
-      </div>
+      )}
 
-      <div className="whm-tiles">
-        {props.tiles.map((tile, i) => <Tile key={tile.key} tile={tile} index={i} onNavigate={props.onNavigate} />)}
-      </div>
-
-      <div className="whm-panels">
-        <article className="whm-panel">
-          <header><h3>{t('whHub.monitor.healthTitle')}</h3><span>{t('whHub.monitor.healthSub', { count: rows.length })}</span></header>
-          <HealthRing ok={ok} low={low} critical={critical} loading={props.stockLoading} />
-        </article>
-        <article className="whm-panel wide">
-          <header><h3>{t('whHub.monitor.flowTitle')}</h3><span>{t('whHub.monitor.flowSub')}</span></header>
-          <FlowChart movements={props.movements} loading={props.scheduleLoading} onDay={props.onShowSchedule} />
-        </article>
-        <article className="whm-panel">
-          <header><h3>{t('whHub.monitor.nextTitle')}</h3><span>{t('whHub.monitor.nextSub')}</span></header>
-          {props.scheduleLoading ? <div className="whm-flow-skel short" /> : <Timeline movements={next} whName={props.whName} showWarehouse={!props.selected} />}
-        </article>
-        {!props.selected && (
-          <article className="whm-panel wide">
-            <header><h3>{t('whHub.monitor.loadTitleHead')}</h3><span>{t('whHub.monitor.loadSub')}</span></header>
-            {props.stockLoading ? <div className="whm-flow-skel short" /> : loadRows.length ? <LoadBars rows={loadRows} selected={props.selected} onPick={props.onPick} /> : <p className="whm-calm">{t('whHub.monitor.noStock')}</p>}
+      {parts.includes('panels') && (
+        <div className="whm-panels">
+          <article className="whm-panel">
+            <header><h3>{t('whHub.monitor.healthTitle')}</h3><span>{t('whHub.monitor.healthSub', { count: rows.length })}</span></header>
+            <HealthRing ok={ok} low={low} critical={critical} loading={props.stockLoading} />
           </article>
-        )}
-      </div>
+          <article className="whm-panel wide">
+            <header><h3>{t('whHub.monitor.flowTitle')}</h3><span>{t('whHub.monitor.flowSub')}</span></header>
+            <FlowChart movements={props.movements} loading={props.scheduleLoading} onDay={props.onShowSchedule} />
+          </article>
+          {!props.selected && (
+            <article className="whm-panel full">
+              <header><h3>{t('whHub.monitor.loadTitleHead')}</h3><span>{t('whHub.monitor.loadSub')}</span></header>
+              {props.stockLoading ? <div className="whm-flow-skel short" /> : loadRows.length ? <LoadBars rows={loadRows} selected={props.selected} onPick={props.onPick} /> : <p className="whm-calm">{t('whHub.monitor.noStock')}</p>}
+            </article>
+          )}
+        </div>
+      )}
     </section>
   );
 }

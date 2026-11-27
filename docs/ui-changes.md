@@ -96,6 +96,12 @@ checked at 390 px and tablets at 768 px.
 
 ## UI change log (newest first)
 
+### 2026-11-27 — Warehouse Hub tidy-up (design review)
+- Before: page title + separate "Live warehouse monitor" banner, 5 loose buttons, map chips on top, long stock list,
+  16 warehouse cards. After: one header with the warehouse picker and actions (Move stock first), KPI tiles, then the
+  two work lists side by side ("Stock to fix" shows 8 with "Show all"), then the charts, the floor map only for one
+  warehouse, a compact warehouse list (labels folded), and the data-to-tidy note.
+
 ### 2026-11-27 — Empty warehouse + layout polish
 - Empty warehouse: Warehouse Detail shows "This warehouse has no items yet" with Move stock here / Receive stock;
   Warehouse Hub shows a card for an empty selected warehouse; the Move Stock form says when the source is empty.

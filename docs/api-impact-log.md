@@ -9,6 +9,10 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-11-27 — Warehouse Hub design review (tidy layout)
+
+- **Endpoints touched:** none (layout only).
+
 ## 2026-11-27 — Layout polish, empty warehouse handling, backend notes
 
 - **Endpoints touched:** none. `GET /v1/barang-gudang/gudang/{id}` 400 is now treated as an empty list in

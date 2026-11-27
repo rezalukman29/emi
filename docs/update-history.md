@@ -11,6 +11,12 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-11-27 — Warehouse Hub tidy-up
+
+One header, work lists first, charts after, compact lists. Page height −54% on desktop. See ai-handoff.md.
+
+---
+
 ## 2026-11-27 — Layout polish, empty warehouse, backend notes
 
 See ai-handoff.md and the new docs/backend-notes.md.

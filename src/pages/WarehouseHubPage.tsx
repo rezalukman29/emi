@@ -25,12 +25,13 @@ import '../warehouseLayout.css';
 // warehouse menus stay as they are. Data: existing endpoints (see src/lib/warehouseHub.ts).
 
 const KEY = 'emi.whHub.warehouse.v1';
+const STOCK_PREVIEW = 8;
 const readSaved = () => { try { return Number(localStorage.getItem(KEY)) || 0; } catch { return 0; } };
 
-function Section({ title, sub, children, id }: { title: string; sub?: string; children: React.ReactNode; id?: string }) {
+function Section({ title, sub, children, id, aside }: { title: string; sub?: string; children: React.ReactNode; id?: string; aside?: React.ReactNode }) {
   return (
     <section className="card wh-section" id={id}>
-      <header><h2>{title}</h2>{sub && <p>{sub}</p>}</header>
+      <header><div><h2>{title}</h2>{sub && <p>{sub}</p>}</div>{aside}</header>
       {children}
     </section>
   );
@@ -66,6 +67,7 @@ export default function WarehouseHubPage() {
   const [openPick, setOpenPick] = useState<string | null>(null);
   const [openOther, setOpenOther] = useState<number | null>(null);
   const [stockTab, setStockTab] = useState<'critical' | 'low'>('critical');
+  const [showAllStock, setShowAllStock] = useState(false);
   const today = isoToday();
   const locale = i18n.language === 'id' ? 'id-ID' : 'en-GB';
   const fmt = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -116,6 +118,13 @@ export default function WarehouseHubPage() {
   const refreshing = scheduleQuery.isFetching || stockQueries.some((q) => q.isFetching);
   const refreshAll = () => { void scheduleQuery.refetch(); void opnameQuery.refetch(); stockQueries.forEach((q) => void q.refetch()); };
 
+  const monitorProps = {
+    scopeName: selected ? whName(selected) : t('whHub.allPhysical'), selected, physical, stockByWarehouse,
+    stockLoading: stockLoading || whQuery.isLoading, movements, scheduleLoading: scheduleQuery.isLoading, tiles, updatedAt, refreshing,
+    onRefresh: refreshAll, onPick: choose, onNavigate: (href: string) => navigate(href),
+    onShowSchedule: () => { setRange(14); scrollTo('wh-schedule'); }, whName,
+  };
+
   const renderMovement = (m: Movement) => {
     const qty = m.lines.reduce((sum, l) => sum + l.qty, 0);
     const open = openPick === m.key;
@@ -147,28 +156,31 @@ export default function WarehouseHubPage() {
 
   return (
     <div className="wh-hub">
-      <header className="wh-head">
-        <div>
-          <h1 className="page-title" style={{ margin: 0 }}>{t('whHub.title')}</h1>
-          <p className="wh-sub">{t('whHub.subtitle')}</p>
-        </div>
-        <label className="wh-picker">
-          <span>{t('whHub.activeWarehouse')}</span>
-          <select id="wh-active" value={selected} onChange={(e) => choose(Number(e.target.value))}>
-            <option value={0}>{t('whHub.allPhysical')}</option>
-            <optgroup label={t('whHub.physical')}>{physical.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</optgroup>
-            {virtual.length > 0 && <optgroup label={t('whHub.virtualGroup')}>{virtual.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</optgroup>}
-          </select>
-        </label>
-      </header>
-
-      <div className="wh-quick">
-        <button type="button" className="btn btn-primary" onClick={() => setOpenMove({ fromId: selected || undefined })}>{t('whHub.actions.move')}</button>
-        {isTenantAdminUser() && <Link className="btn btn-ghost" to={`/warehouse-hub/layout${selected ? `?wh=${selected}` : ''}`}>{t('whLayout.setup')}</Link>}
-        <Link className="btn btn-ghost" to="/stock-opname">{t('whHub.actions.opname')}</Link>
-        <Link className="btn btn-ghost" to="/warehouse-inventory">{t('whHub.actions.receive')}</Link>
-        <Link className="btn btn-ghost" to="/warehouse">{t('whHub.actions.oldMenu')}</Link>
-      </div>
+      {whQuery.isError ? <LoadError onRetry={() => void whQuery.refetch()} /> : (
+        <HubMonitor {...monitorProps} parts={['hero', 'tiles']}
+          title={t('whHub.title')}
+          subtitle={selected ? whName(selected) : t('whHub.subtitle')}
+          controls={(
+            <label className="wh-picker">
+              <span>{t('whHub.activeWarehouse')}</span>
+              <select id="wh-active" value={selected} onChange={(e) => choose(Number(e.target.value))}>
+                <option value={0}>{t('whHub.allPhysical')}</option>
+                <optgroup label={t('whHub.physical')}>{physical.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</optgroup>
+                {virtual.length > 0 && <optgroup label={t('whHub.virtualGroup')}>{virtual.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</optgroup>}
+              </select>
+            </label>
+          )}
+          actions={(
+            <>
+              <button type="button" className="btn btn-primary" onClick={() => setOpenMove({ fromId: selected || undefined })}>{t('whHub.actions.move')}</button>
+              <Link className="btn btn-ghost" to="/warehouse-inventory">{t('whHub.actions.receive')}</Link>
+              <Link className="btn btn-ghost" to="/stock-opname">{t('whHub.actions.opname')}</Link>
+              {isTenantAdminUser() && <Link className="btn btn-ghost" to={`/warehouse-hub/layout${selected ? `?wh=${selected}` : ''}`}>{t('whLayout.setup')}</Link>}
+              <Link className="wh-text-link" to="/warehouse">{t('whHub.actions.oldMenu')} →</Link>
+            </>
+          )}
+        />
+      )}
 
       {selected > 0 && !stockLoading && !stockError && (stockByWarehouse.get(selected) ?? []).length === 0 && (
         <section className="card wh-empty-card" role="status">
@@ -185,43 +197,12 @@ export default function WarehouseHubPage() {
         </section>
       )}
 
-      {!whQuery.isError && (
-        <WarehouseMap
-          warehouse={selected ? warehouses.find((w) => w.id === selected) ?? null : null}
-          physical={physical}
-          rows={selected ? stockByWarehouse.get(selected) ?? [] : []}
-          movements={movements}
-          loading={stockLoading}
-          onPick={choose}
-          canEdit={isTenantAdminUser()}
-        />
-      )}
-
-      {whQuery.isError ? <LoadError onRetry={() => void whQuery.refetch()} /> : (
-        <HubMonitor
-          scopeName={selected ? whName(selected) : t('whHub.allPhysical')}
-          selected={selected}
-          physical={physical}
-          stockByWarehouse={stockByWarehouse}
-          stockLoading={stockLoading || whQuery.isLoading}
-          movements={movements}
-          scheduleLoading={scheduleQuery.isLoading}
-          tiles={tiles}
-          updatedAt={updatedAt}
-          refreshing={refreshing}
-          onRefresh={refreshAll}
-          onPick={choose}
-          onNavigate={(href) => navigate(href)}
-          onShowSchedule={() => { setRange(14); scrollTo('wh-schedule'); }}
-          whName={whName}
-        />
-      )}
-
       <div className="wh-grid">
-        <Section id="wh-schedule" title={t('whHub.scheduleTitle')} sub={t('whHub.scheduleSub')}>
+        <Section id="wh-schedule" title={t('whHub.scheduleTitle')} sub={t('whHub.scheduleSub')} aside={(
           <div className="wh-range ck-segment" role="group">
             {([2, 14] as const).map((r) => <button key={r} type="button" className={range === r ? 'active' : ''} aria-pressed={range === r} onClick={() => setRange(r)}>{r === 2 ? t('whHub.todayTomorrow') : t('whHub.next14')}</button>)}
           </div>
+        )}>
           {scheduleQuery.isError ? <LoadError onRetry={() => void scheduleQuery.refetch()} /> : scheduleQuery.isLoading ? <p className="wh-muted">{t('whHub.loadingSchedule')}</p> : (
             <>
               {overdue.length > 0 && <ul className="wh-moves">{overdue.map(renderMovement)}</ul>}
@@ -230,59 +211,102 @@ export default function WarehouseHubPage() {
           )}
         </Section>
 
-        <Section id="wh-stock" title={t('whHub.stockTitle')} sub={selected ? whName(selected) : t('whHub.allPhysical')}>
+        <Section id="wh-stock" title={t('whHub.stockTitle')} sub={selected ? whName(selected) : t('whHub.allPhysical')} aside={(
           <div className="ck-segment" role="group">
-            <button type="button" className={stockTab === 'critical' ? 'active' : ''} aria-pressed={stockTab === 'critical'} onClick={() => setStockTab('critical')}>{t('whHub.cards.critical')} <span className="ck-seg-count">{critical.length}</span></button>
-            <button type="button" className={stockTab === 'low' ? 'active' : ''} aria-pressed={stockTab === 'low'} onClick={() => setStockTab('low')}>{t('whHub.cards.low')} <span className="ck-seg-count">{low.length}</span></button>
+            <button type="button" className={stockTab === 'critical' ? 'active' : ''} aria-pressed={stockTab === 'critical'} onClick={() => { setStockTab('critical'); setShowAllStock(false); }}>{t('whHub.cards.critical')} <span className="ck-seg-count">{critical.length}</span></button>
+            <button type="button" className={stockTab === 'low' ? 'active' : ''} aria-pressed={stockTab === 'low'} onClick={() => { setStockTab('low'); setShowAllStock(false); }}>{t('whHub.cards.low')} <span className="ck-seg-count">{low.length}</span></button>
           </div>
+        )}>
           {stockError ? <LoadError onRetry={() => stockQueries.forEach((q) => void q.refetch())} /> : stockLoading ? <p className="wh-muted">{t('wording.loading')}</p> : (
             (stockTab === 'critical' ? critical : low).length === 0 ? <p className="wh-empty">{stockTab === 'critical' ? t('whHub.noCritical') : t('whHub.noLow')}</p> : (
-              <ul className="wh-stock-list">
-                {(stockTab === 'critical' ? critical : low).slice(0, 40).map((r) => (
-                  <li key={`${r.warehouse.id}-${r.bgId}`}>
-                    <div className="wh-stock-main">
-                      <span className="wh-stock-name">{r.name}</span>
-                      {!selected && <span className="wh-muted">{r.warehouse.name}</span>}
-                      <span className={`wh-level ${r.level}`}>{r.level === 'critical' ? t('whHub.empty') : t('whHub.stockOfMin', { stock: r.stock, min: r.min })}</span>
-                      <button type="button" className="btn btn-ghost" aria-expanded={openOther === r.bgId} onClick={() => setOpenOther(openOther === r.bgId ? null : r.bgId)}>{t('whHub.findElsewhere')}</button>
-                      <Link className="btn btn-ghost" to={`/inventory-detail?id=${r.barangId}`}>{t('whHub.openItem')}</Link>
-                    </div>
-                    {openOther === r.bgId && <OtherWarehouses row={r} warehouseId={r.warehouse.id} onMove={(p) => setOpenMove(p)} />}
-                  </li>
-                ))}
-              </ul>
+              <>
+                <ul className="wh-stock-list">
+                  {(stockTab === 'critical' ? critical : low).slice(0, showAllStock ? 200 : STOCK_PREVIEW).map((r) => (
+                    <li key={`${r.warehouse.id}-${r.bgId}`}>
+                      <div className="wh-stock-main">
+                        <div className="wh-stock-text">
+                          <span className="wh-stock-name" title={r.name}>{r.name}</span>
+                          {!selected && <span className="wh-muted">{r.warehouse.name}</span>}
+                        </div>
+                        <span className={`wh-level ${r.level}`}>{r.level === 'critical' ? t('whHub.empty') : t('whHub.stockOfMin', { stock: r.stock, min: r.min })}</span>
+                        <div className="wh-stock-actions">
+                          <button type="button" className="wh-mini" aria-expanded={openOther === r.bgId} onClick={() => setOpenOther(openOther === r.bgId ? null : r.bgId)}>{t('whHub.findElsewhere')}</button>
+                          <Link className="wh-mini" to={`/inventory-detail?id=${r.barangId}`}>{t('whHub.openItem')}</Link>
+                        </div>
+                      </div>
+                      {openOther === r.bgId && <OtherWarehouses row={r} warehouseId={r.warehouse.id} onMove={(p) => setOpenMove(p)} />}
+                    </li>
+                  ))}
+                </ul>
+                {(stockTab === 'critical' ? critical : low).length > STOCK_PREVIEW && (
+                  <button type="button" className="wh-show-all" onClick={() => setShowAllStock((v) => !v)}>
+                    {showAllStock ? t('whHub.showLess') : t('whHub.showAll', { count: (stockTab === 'critical' ? critical : low).length })}
+                  </button>
+                )}
+              </>
             )
           )}
         </Section>
       </div>
 
-      <Section title={t('whHub.warehousesTitle')} sub={t('whHub.warehousesSub')}>
+      {!whQuery.isError && <HubMonitor {...monitorProps} parts={['panels']} />}
+
+      {!whQuery.isError && selected > 0 && (
+        <WarehouseMap
+          warehouse={warehouses.find((w) => w.id === selected) ?? null}
+          physical={physical}
+          rows={stockByWarehouse.get(selected) ?? []}
+          movements={movements}
+          loading={stockLoading}
+          onPick={choose}
+          canEdit={isTenantAdminUser()}
+        />
+      )}
+
+      <Section title={t('whHub.warehousesTitle')} sub={t('whHub.warehousesSub2', { count: physical.length })}>
         {whQuery.isLoading ? <p className="wh-muted">{t('wording.loading')}</p> : (
-          <div className="wh-wh-grid">
-            {[...physical, ...virtual].map((w) => (
-              <article key={w.id} className={`wh-wh${w.id === selected ? ' active' : ''}${w.virtual ? ' virtual' : ''}`}>
-                <div className="wh-wh-top"><b>{w.name}</b>{w.virtual && <span className="wh-badge">{t('whHub.virtual')}</span>}</div>
-                <span className="wh-muted">{[w.location, w.pic && `PIC ${w.pic}`].filter(Boolean).join(' · ') || '—'}</span>
-                <span>{t('whHub.itemTypes', { count: w.totalItems })}</span>
-                <div className="wh-wh-actions">
-                  <button type="button" className="btn btn-ghost" onClick={() => choose(w.id)} disabled={w.id === selected}>{w.id === selected ? t('whHub.selected') : t('whHub.choose')}</button>
-                  <Link className="btn btn-ghost" to={`/warehouse-detail?id=${w.id}`}>{t('whHub.open')}</Link>
-                  <button type="button" className="btn btn-ghost" onClick={() => setOpenMove({ fromId: w.id })}>{t('whHub.moveFrom')}</button>
-                </div>
-              </article>
-            ))}
-          </div>
+          <>
+            <ul className="wh-wh-list">
+              {physical.map((w) => (
+                <li key={w.id} className={w.id === selected ? 'active' : ''}>
+                  <button type="button" className="wh-wh-name" onClick={() => choose(w.id)} title={t('whHub.choose')}>
+                    <b>{w.name}{dupNames.includes(w.name.toLowerCase()) && <span className="wh-badge warn">{t('whHub.dupBadge')}</span>}</b>
+                    <span className="wh-muted">{[w.location, w.pic && `PIC ${w.pic}`].filter(Boolean).join(' · ') || '—'}</span>
+                  </button>
+                  <span className={`wh-wh-count${w.totalItems ? '' : ' zero'}`}>{t('whHub.itemTypes', { count: w.totalItems })}</span>
+                  <div className="wh-wh-actions">
+                    <Link className="wh-mini" to={`/warehouse-detail?id=${w.id}`}>{t('whHub.open')}</Link>
+                    <button type="button" className="wh-mini" disabled={!w.totalItems} onClick={() => setOpenMove({ fromId: w.id })}>{t('whHub.moveFrom')}</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {virtual.length > 0 && (
+              <details className="wh-labels">
+                <summary>{t('whHub.labelsSummary', { count: virtual.length, names: virtual.map((w) => w.name).join(', ') })}</summary>
+                <ul className="wh-wh-list">
+                  {virtual.map((w) => (
+                    <li key={w.id} className={`virtual${w.id === selected ? ' active' : ''}`}>
+                      <button type="button" className="wh-wh-name" onClick={() => choose(w.id)}><b>{w.name}<span className="wh-badge">{t('whHub.virtual')}</span></b><span className="wh-muted">{[w.location, w.pic && `PIC ${w.pic}`].filter(Boolean).join(' · ') || '—'}</span></button>
+                      <span className={`wh-wh-count${w.totalItems ? '' : ' zero'}`}>{t('whHub.itemTypes', { count: w.totalItems })}</span>
+                      <div className="wh-wh-actions"><Link className="wh-mini" to={`/warehouse-detail?id=${w.id}`}>{t('whHub.open')}</Link></div>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </>
         )}
       </Section>
 
-      {(dupNames.length > 0 || emptyWarehouses.length > 0 || virtual.length > 0) && (
-        <Section title={t('whHub.healthTitle')} sub={t('whHub.healthSub')}>
+      {(dupNames.length > 0 || emptyWarehouses.length > 0) && (
+        <section className="wh-health-callout">
+          <h2>{t('whHub.healthTitle')}</h2>
           <ul className="wh-health">
             {dupNames.length > 0 && <li className="warn">{t('whHub.health.dup', { names: dupNames.join(', ') })}</li>}
             {emptyWarehouses.length > 0 && <li>{t('whHub.health.empty', { count: emptyWarehouses.length, names: [...new Set(emptyWarehouses.map((w) => w.name))].slice(0, 5).join(', ') })}</li>}
-            {virtual.length > 0 && <li>{t('whHub.health.virtual', { names: virtual.map((w) => w.name).join(', ') })}</li>}
           </ul>
-        </Section>
+        </section>
       )}
 
       {openMove && <MoveStockModal warehouses={warehouses} preset={openMove} onClose={() => setOpenMove(null)} />}
