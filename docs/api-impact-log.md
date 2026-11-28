@@ -9,6 +9,9 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-11-28 — QA round + fixes
+- Endpoints: none. Local data: none.
+
 ## 2026-11-27 — Landing polish + feature review
 - Endpoints: none. Local data: none.
 

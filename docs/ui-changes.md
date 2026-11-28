@@ -96,6 +96,10 @@ checked at 390 px and tablets at 768 px.
 
 ## UI change log (newest first)
 
+### 2026-11-28 — QA fixes
+- Warehouse Inventory: clicking a row opens the detail drawer (before: nothing). Inventory rows show a hand cursor.
+- Import result: after Stop, a third count "not tried (stopped)" with a hint.
+
 ### 2026-11-27 — Landing polish
 - Before: static headline, formal copy, no image slots.
 - After: animated headline, progress bar, auto-hiding nav, casual copy (en/id), dashed placeholder boxes for 3 photos, 6 logos and a testimonial avatar.

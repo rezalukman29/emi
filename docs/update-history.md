@@ -11,6 +11,11 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-11-28 — QA round + fixes (data kit)
+- Who: Claude. Why: owner asked for retesting, complex cases and a report → `docs/qa-report-2026-11-28.md`.
+- Fixes: Warehouse Inventory rows open a detail drawer; Inventory rows show a pointer; import result shows rows "not tried" after Stop (`dataKit.import.notTried`, en + id); new unit tests `tests/dataKit.test.cjs` (10).
+- API: none. Checks: tsc 0, build OK, lint 12/1 (unchanged), tests 50/50.
+
 ## 2026-11-27 — Landing polish + feature review
 - Who: Claude. Why: owner asked for tidier motion, casual copy and empty image slots to fill later; and a review of what to build next.
 - Landing (`/welcome`): headline rises in line by line, scroll progress bar, nav hides on scroll down / returns on scroll up, smoother easing, hover lift on tiles and buttons, scroll cue. Copy rewritten casual (en + id). New placeholder slots: 3 photos (after intro), 6 client logos, 1 testimonial with avatar — dashed boxes labelled "Image coming soon". Reduced-motion respected.

@@ -1117,9 +1117,7 @@ export default function InventoryPage() {
                   <tr
                     key={r.id}
                     onClick={rowClick(() => setDkRow(r))}
-                    className={
-                      needsInventorySetup(r) ? "row-needs-setup" : undefined
-                    }
+                    className={`dk-clickable${needsInventorySetup(r) ? " row-needs-setup" : ""}`}
                   >
                     <td className="name-cell">
                       {r.nama}

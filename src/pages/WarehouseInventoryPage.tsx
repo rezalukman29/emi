@@ -62,6 +62,7 @@ import i18n from "../i18n";
 import { usePageSize } from "../lib/pageSize";
 import ItemHistoryDrawer, { type HistoryItem } from "../components/warehouse/ItemHistoryDrawer";
 import DataToolbar from "../components/data/DataToolbar";
+import AutoDetail, { rowClick } from "../components/data/AutoDetail";
 import { autoColumns } from "../lib/dataKit";
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -380,6 +381,7 @@ function ImageViewerModal({ open, name, src, onClose }: any) {
 }
 
 export default function WarehouseInventoryPage() {
+  const [dkRow, setDkRow] = useState<any>(null);
   const [historyItem, setHistoryItem] = useState<HistoryItem | null>(null);
   const PAGE_SIZE = usePageSize(DEFAULT_PAGE_SIZE);
   const { t } = useTranslation();
@@ -1151,7 +1153,7 @@ export default function WarehouseInventoryPage() {
               </label>
             </div>
           )}
-          <div className="dk-table-tools"><DataToolbar rows={setupRows} columns={autoColumns(setupRows as any[])} name={t("dataKit.names.warehouseInventory")} total={total} /></div>
+          <div className="dk-table-tools"><DataToolbar rows={setupRows} columns={autoColumns(setupRows as any[])} name={t("dataKit.names.warehouseInventory")} total={total} /><AutoDetail row={dkRow} title={dkRow?.nama_barang} onClose={() => setDkRow(null)} /></div>
           <div className="table-wrap">
             <table>
               <thead>
@@ -1327,9 +1329,8 @@ export default function WarehouseInventoryPage() {
                   setupRows.map((r: any) => (
                     <tr
                       key={r.barang_gudang_id}
-                      className={
-                        needsInventorySetup(r) ? "row-needs-setup" : undefined
-                      }
+                      onClick={rowClick(() => setDkRow(r))}
+                      className={`dk-clickable${needsInventorySetup(r) ? " row-needs-setup" : ""}`}
                     >
                       <td className="name-cell">
                         {r.nama_barang}

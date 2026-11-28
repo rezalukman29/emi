@@ -30,6 +30,7 @@ function ImportDialog({ spec, name, onClose }: { spec: ImportSpec; name: string;
   const [progress, setProgress] = useState(0);
   const [failed, setFailed] = useState<Array<{ row: Record<string, string>; error: string }>>([]);
   const [created, setCreated] = useState(0);
+  const [skipped, setSkipped] = useState(0);
   const cancel = useRef(false);
 
   const load = (text: string) => {
@@ -59,6 +60,7 @@ function ImportDialog({ spec, name, onClose }: { spec: ImportSpec; name: string;
       catch (e) { fails.push({ row: okRows[i], error: (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? (e as Error).message ?? 'failed' }); }
       setProgress(i + 1);
     }
+    setSkipped(cancel.current ? okRows.length - okN - fails.length : 0);
     rows.forEach((r, i) => { if (errors[i]) fails.push({ row: r, error: errors[i] }); });
     setCreated(okN); setFailed(fails); setPhase('done'); spec.onDone?.();
   };
@@ -104,6 +106,7 @@ function ImportDialog({ spec, name, onClose }: { spec: ImportSpec; name: string;
           <div className="dk-result">
             <div className="ok"><b>{created}</b><span>{t('dataKit.import.created')}</span></div>
             <div className={failed.length ? 'bad' : ''}><b>{failed.length}</b><span>{t('dataKit.import.notCreated')}</span></div>
+            {skipped > 0 && <div className="bad"><b>{skipped}</b><span>{t('dataKit.import.notTried')}</span></div>}
             {failed.length > 0 && <ul>{failed.slice(0, 8).map((f, i) => <li key={i}><b>{spec.fields.map((x) => f.row[x.key]).filter(Boolean).slice(0, 2).join(' · ') || '—'}</b> — {f.error}</li>)}</ul>}
           </div>
         )}
