@@ -296,6 +296,8 @@ interface CartItem {
   barangId?: number;
   warehouseId: number | null;
   warehouseName: string | null;
+  /** warehouse stock when added (QA 2026-11-29: cart qty may not exceed it) */
+  stockCap?: number;
   photo: string;
   name: string;
   status: string;
@@ -2339,16 +2341,24 @@ export default function EventDetailPage() {
     const selectedWarehouse = getSelectedItemWarehouse(item);
     if (!selectedWarehouse) return;
     const qty = pickerQty[item.barang_id] ?? 1;
+    // QA 2026-11-29: adding the same item twice used to stack past the warehouse stock. Cap the cart total.
+    const stockCap = Math.max(0, selectedWarehouse.stok_gudang ?? 0);
+    const inCart = cart.filter((cartItem) => cartItem.barangGudangId === selectedWarehouse.barang_gudang_id).reduce((sum, cartItem) => sum + cartItem.qty, 0);
+    if (inCart + qty > stockCap) {
+      toast.warn(t("qaFix.cartCapped", { count: stockCap, item: item.nama_barang }));
+      if (inCart >= stockCap) return;
+    }
     setCart((currentCart) => {
       const existing = currentCart.find(
         (cartItem) =>
           cartItem.barangGudangId === selectedWarehouse.barang_gudang_id &&
           cartItem.areaId === null,
       );
+      const otherLines = currentCart.filter((cartItem) => cartItem.barangGudangId === selectedWarehouse.barang_gudang_id && cartItem.cartId !== existing?.cartId).reduce((sum, cartItem) => sum + cartItem.qty, 0);
       if (existing) {
         return currentCart.map((cartItem) =>
           cartItem.cartId === existing.cartId
-            ? { ...cartItem, qty: cartItem.qty + qty }
+            ? { ...cartItem, qty: Math.min(cartItem.qty + qty, Math.max(1, stockCap - otherLines)) }
             : cartItem,
         );
       }
@@ -2361,6 +2371,7 @@ export default function EventDetailPage() {
           barangId: item.barang_id,
           warehouseId: selectedWarehouse.gudang_id,
           warehouseName: selectedWarehouse.gudang_name,
+          stockCap,
           photo: getPhotoUrl(item.photo),
           name: item.nama_barang,
           status: eventStatus,
@@ -2368,7 +2379,7 @@ export default function EventDetailPage() {
           area: "",
           subAreaId: null,
           subArea: "",
-          qty,
+          qty: Math.max(1, Math.min(qty, stockCap - otherLines)),
           note: "",
           memo: "",
           ownerships: { ...EMPTY_OWNERSHIPS },
@@ -2384,7 +2395,7 @@ export default function EventDetailPage() {
   function updateInventoryCartQty(cartId: string, qty: number) {
     setCart((currentCart) =>
       currentCart.map((item) =>
-        item.cartId === cartId ? { ...item, qty: Math.max(1, qty) } : item,
+        item.cartId === cartId ? { ...item, qty: Math.max(1, item.stockCap !== undefined && qty > item.stockCap ? (toast.warn(t("qaFix.cartCapped", { count: item.stockCap, item: item.name }), { toastId: `cap-${cartId}` }), item.stockCap) : qty) } : item,
       ),
     );
   }

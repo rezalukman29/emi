@@ -11,6 +11,13 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-11-29 — QA: event booking + inventory
+- Who: Claude. Why: owner asked to check booking and inventory → `docs/qa-report-2026-11-29-booking-inventory.md`.
+- Fixes: Add Items cart can no longer exceed warehouse stock (Add pressed repeatedly, or qty typed in the cart) — message `qaFix.cartCapped` (en + id); Item history + Warehouse Hub read every page of events (`src/lib/fetchAllPages.ts`).
+- Backend data findings B-20 … B-25 added to `backend-notes.md` (paging loses 28 stock rows, 500 cap on event lines, impossible scans, over-booking).
+- API: none changed. Assumption to confirm: booking more than stock is NOT allowed (the + button already stopped at stock; Borrow/Production cover the rest).
+- Checks: tsc 0, build OK, lint 12/1 (unchanged), tests 50/50. Not tested on a phone.
+
 ## 2026-11-28 — QA round + fixes (data kit)
 - Who: Claude. Why: owner asked for retesting, complex cases and a report → `docs/qa-report-2026-11-28.md`.
 - Fixes: Warehouse Inventory rows open a detail drawer; Inventory rows show a pointer; import result shows rows "not tried" after Stop (`dataKit.import.notTried`, en + id); new unit tests `tests/dataKit.test.cjs` (10).

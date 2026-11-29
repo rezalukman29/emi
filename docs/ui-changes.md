@@ -96,6 +96,11 @@ checked at 390 px and tablets at 768 px.
 
 ## UI change log (newest first)
 
+### 2026-11-29 — Add Items cart capped at stock
+- Before: Add pressed again stacked qty past stock; cart qty accepted any number.
+- After: cart qty stops at the warehouse stock with a yellow message suggesting Borrow / Production.
+- Why: QA found an event could be booked with more items than the warehouse has.
+
 ### 2026-11-28 — QA fixes
 - Warehouse Inventory: clicking a row opens the detail drawer (before: nothing). Inventory rows show a hand cursor.
 - Import result: after Stop, a third count "not tried (stopped)" with a hint.

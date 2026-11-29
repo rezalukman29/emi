@@ -9,6 +9,10 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-11-29 — QA: booking + inventory
+- Endpoints: none changed. Item history / hub now read all pages of `GET /v2/event-filter` (more GETs when >100 events per status). Cart item gets local field `stockCap` (not sent to API).
+- Butuh API: server-side over-booking check (B-25), paging fix (B-20).
+
 ## 2026-11-28 — QA round + fixes
 - Endpoints: none. Local data: none.
 

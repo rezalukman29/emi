@@ -1,4 +1,5 @@
 import ax from '../service/axios';
+import { fetchAllPages } from './fetchAllPages';
 
 // Item history line (owner 2026-11-27: "in Warehouse Inventory I want to see an item's history: which events used it
 // and when"). Built from EXISTING endpoints, in the browser:
@@ -32,7 +33,7 @@ async function pool<T>(items: T[], size: number, run: (item: T) => Promise<void>
 
 /** barang_gudang_id → every event line that used it (newest event first). */
 export async function buildEventIndex(): Promise<Record<number, EventUsage[]>> {
-  const lists = await Promise.all(LIFECYCLES.map((status) => ax.get('/v2/event-filter', { params: { page: 1, limit: 100, status } }).then((r) => ({ status, rows: (r.data?.data?.data ?? []) as Array<Record<string, unknown>> })).catch(() => ({ status, rows: [] }))));
+  const lists = await Promise.all(LIFECYCLES.map((status) => fetchAllPages('/v2/event-filter', { limit: 100, status }).then((rows) => ({ status, rows }))));
   const events = new Map<number, { id: number; name: string; lifecycle: string; loadIn: string; start: string; end: string; n: number }>();
   for (const { status, rows } of lists) for (const e of rows) {
     const id = Number(e.id); if (events.has(id)) continue;

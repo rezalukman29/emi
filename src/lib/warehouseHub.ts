@@ -1,4 +1,5 @@
 import ax from '../service/axios';
+import { fetchAllPages } from './fetchAllPages';
 
 // Warehouse Hub (owner 2026-11-26): a task-first home for warehouse work. Reuses existing endpoints only:
 // GET /v1/gudang, GET /v1/barang-gudang/gudang/{id}, GET /v2/event-filter, GET /v3/fix-list-item-event,
@@ -73,7 +74,7 @@ const CLOSED_FOR_RETURN = ['checking-inventory'];
 export async function fetchSchedule(daysAhead: number): Promise<Movement[]> {
   const today = isoToday();
   const until = addIsoDays(today, daysAhead);
-  const lists = await Promise.all(ACTIVE.map((status) => ax.get('/v2/event-filter', { params: { page: 1, limit: 100, status } }).then((r) => ({ status, rows: (r.data?.data?.data ?? []) as Array<Record<string, unknown>> })).catch(() => ({ status, rows: [] }))));
+  const lists = await Promise.all(ACTIVE.map((status) => fetchAllPages('/v2/event-filter', { limit: 100, status }).then((rows) => ({ status, rows }))));
   const events = new Map<number, { id: number; name: string; out: string; back: string; lifecycle: string; total: number }>();
   for (const { status, rows } of lists) {
     for (const row of rows) {
