@@ -9,6 +9,10 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-11-29 — E2E test on staging
+- Endpoints: none changed. Modify item now calls `GET /v1/barang-gudang/{id}` before `PUT /v3/fix-list-item` when qty goes up. Writes made during the test were QA- data only, all deleted.
+- Backend bugs E-1 … E-9 in backend-notes (stock integrity).
+
 ## 2026-11-29 — Logic audit
 - Endpoints: none changed. Item history reads all pages of `GET /v1/stock-opname`. Local data: finance summary gains `overpaid` (computed, not stored).
 

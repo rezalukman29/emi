@@ -266,6 +266,12 @@ export default function EventLifecycleModal({ eventId, eventName, items, stages,
           <span>{fmtDisplayNumber(unresolved.length)} to resolve</span>
         </div>
       </div>
+      {(() => {
+        // QA 2026-11-29 (E2E): "Return" puts the BOOKED qty back even when fewer units were scanned back
+        // (4 booked, 3 scanned back → stock +4). Warn until the backend returns only what came back.
+        const short = items.filter((item) => Number(item.scan_out) > 0 && Number(item.scan_out) < Number(item.qty)).map((item) => ({ name: item.nama_barang, missing: Number(item.qty) - Number(item.scan_out) }));
+        return short.length > 0 && <div className="lifecycle-short-warning" role="alert"><b>{t('qaFix.shortTitle', { count: short.reduce((a, x) => a + x.missing, 0) })}</b><span>{short.map((x) => `${x.name}: ${t('qaFix.shortItem', { count: x.missing })}`).join(' · ')}</span><small>{t('qaFix.shortHint')}</small></div>;
+      })()}
     </>}
     <div className={mode === 'return' ? 'lifecycle-return-table' : undefined}>
       {mode === 'return' && <div className="lifecycle-return-table-head"><span>Item</span><span>Qty</span><span>Ownership</span><span>Action</span></div>}

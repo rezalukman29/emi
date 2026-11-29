@@ -96,6 +96,10 @@ checked at 390 px and tablets at 768 px.
 
 ## UI change log (newest first)
 
+### 2026-11-29 — E2E fixes
+- Modify item: raising qty above the free warehouse stock shows a red message and does not save.
+- For Return dialog: orange warning listing items with units not scanned back ("2 pcs were not scanned back").
+
 ### 2026-11-29 — Logic fixes visible on screen
 - Finance receivable card: shows "Client overpaid Rp…" instead of a negative receivable.
 - Warehouse Hub: "overdue" list no longer shows events whose items are all back.

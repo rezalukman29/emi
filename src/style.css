@@ -2574,3 +2574,7 @@ th.sortable.sorted { color: var(--brand); }
 .inv-table td:nth-child(9) img, .inv-table td:nth-child(9) > * { margin: 0 auto; }
 .inv-table th:last-child, .inv-table td:last-child { position: sticky; right: 0; background: var(--white); box-shadow: -8px 0 8px -8px rgba(0,0,0,.12); white-space: nowrap; }
 .inv-table thead th:last-child { z-index: 1; }
+
+/* QA 2026-11-29: return dialog warning when fewer units came back than were booked */
+.lifecycle-short-warning { display: flex; flex-direction: column; gap: 4px; margin: 12px 0 4px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--orange, #f59e0b); background: color-mix(in srgb, var(--orange, #f59e0b) 12%, transparent); color: var(--text-1, inherit); font-size: 13px; }
+.lifecycle-short-warning small { color: var(--text-2, inherit); }

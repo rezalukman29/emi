@@ -2578,6 +2578,19 @@ export default function EventDetailPage() {
       setModifyItem(null); toast.success(t('eventUpgrade.previewSaved')); return;
     }
     if (!value.areaId || !value.subAreaId) return;
+    // QA 2026-11-29 (E2E): the server accepts any new qty without a stock check, and deleting the line later puts the
+    // whole new qty "back" (stock 6 → 55 in the test). Until the backend checks it, block increases above free stock.
+    const bgId = Number((modifyItem as { barangGudangId?: number }).barangGudangId);
+    if (nextQty > modifyItem.qty && bgId > 0) {
+      try {
+        const fresh = await InventoryService.getDetailBarangGudang(bgId);
+        const free = Number(fresh?.data?.barang_gudang?.stok ?? fresh?.data?.stok ?? fresh?.data?.stok_gudang);
+        if (Number.isFinite(free) && nextQty - modifyItem.qty > free) {
+          toast.error(t("qaFix.editCapped", { free, max: modifyItem.qty + free }));
+          return;
+        }
+      } catch { /* if the check fails, let the server decide */ }
+    }
     try {
       const response = await putEventItem({
         id: modifyItem.id,

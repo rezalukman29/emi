@@ -11,6 +11,14 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-11-29 — End-to-end test with real QA data on staging
+- Who: Claude, approved by the owner ("tidak ada masalah kalau harus simpan data baru di staging"). Full cycle through the web screens: new item → warehouse stock → new event → booking → stages → scan in/out → close → check → For Return; plus API edge cases. All QA data deleted afterwards (5 events, 1 item, 1 stock row, lines).
+- Backend bugs found (backend-notes E-1 … E-9): qty edit skips stock check + reservation (stock 6 → 55), Return puts back booked qty not scanned-back qty, line delete after return doubles stock (9 → 18), event delete keeps stock reserved, over-scan / qty ≤ 0 / end < start accepted.
+- Web fixes: Modify item checks free warehouse stock before saving a higher qty (`qaFix.editCapped`); For Return dialog warns when fewer units were scanned back than booked (`qaFix.shortTitle/shortItem/shortHint`, `.lifecycle-short-warning`). Both verified in the browser with QA data.
+- Report: `docs/qa/EMI-Laporan-Bug-2026-11-29.pdf` v2 (sections 6–7).
+- API: none changed. Checks: tsc 0, build OK, lint 12/1 (unchanged), tests 62/62.
+- Open PM questions: 1 scan = 1 unit or 1 line? stock cut at booking or at "on preparing items"? must every event pass the "Postphone…" stage?
+
 ## 2026-11-29 — Logic audit + bug report PDF
 - Who: Claude. Why: owner asked for deeper testing, "is the logic right", bugs written in a PDF → `docs/qa/EMI-Laporan-Bug-2026-11-29.pdf`.
 - New tests `tests/logicAudit.test.cjs` (12): item state per event, finance (invoice state, DP + tax, margin), stage rules, timeline milestones, booking window, clash finder.
