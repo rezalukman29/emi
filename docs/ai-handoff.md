@@ -63,6 +63,14 @@ Real-data screens that are slow until an API exists:
 
 ---
 
+## 2026-11-29 — Logic audit + bug report PDF
+- Who: Claude. Why: owner asked for deeper testing, "is the logic right", bugs written in a PDF → `docs/qa/EMI-Laporan-Bug-2026-11-29.pdf`.
+- New tests `tests/logicAudit.test.cjs` (12): item state per event, finance (invoice state, DP + tax, margin), stage rules, timeline milestones, booking window, clash finder.
+- Fixes: L-1 "today" now the local date (was UTC → wrong day in Indonesia before 07:00) in Hub, item history, timeline, agenda, finance, export file names; L-2 partly-returned after the end = late; L-3 Hub "overdue" only when something is still out; L-4 stock-count history reads all opname pages; L-5 timeline "late" rule same as Hub/history (day after end); L-6 overpayment shown as "overpaid" (`qaFix.overpaid`), receivable never negative.
+- Not changed: L-7 clash finder ignores stock (function unused; fix when the clash feature is built).
+- API: none. Checks: tsc 0, build OK, lint 12/1 (unchanged), tests 62/62; browser smoke 22 pages OK.
+- Open PM questions: over-booking not allowed? contract value incl. or excl. PPN (code assumes excl.)? late from the day after the event?
+
 ## 2026-11-29 — QA: event booking + inventory
 - Who: Claude. Why: owner asked to check booking and inventory → `docs/qa-report-2026-11-29-booking-inventory.md`.
 - Fixes: Add Items cart can no longer exceed warehouse stock (Add pressed repeatedly, or qty typed in the cart) — message `qaFix.cartCapped` (en + id); Item history + Warehouse Hub read every page of events (`src/lib/fetchAllPages.ts`).

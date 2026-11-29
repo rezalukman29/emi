@@ -14,7 +14,7 @@ import '../../eventTimeline.css';
 
 export interface TimelineEvent { id: number; name: string; date_event?: unknown; event_start?: unknown; event_end?: unknown }
 type Draft = Omit<AgendaItem, 'id' | 'createdAt' | 'updatedAt'> & { id?: string };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => new Date().toLocaleDateString('en-CA');
 const isoDay = (v: unknown) => { const s = String(v ?? '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; };
 
 export function AgendaForm({ draft, onClose }: { draft: Draft; onClose: () => void }) {

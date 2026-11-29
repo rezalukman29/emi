@@ -21,7 +21,7 @@ export interface Movement {
 
 const LABEL_NAME = /^(outsource.*|rent|buy|ihp|printing|venue)$/i;
 const day = (value: unknown) => String(value ?? '').slice(0, 10);
-export const isoToday = () => new Date().toISOString().slice(0, 10);
+export const isoToday = () => new Date().toLocaleDateString('en-CA'); // local date (QA L-1)
 export const addIsoDays = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 
 export async function fetchWarehouses(): Promise<Warehouse[]> {
@@ -107,7 +107,7 @@ export async function fetchSchedule(daysAhead: number): Promise<Movement[]> {
       const base = { eventId: ev.id, eventName: ev.name, warehouseId, lines: list };
       if (ev.out >= today && ev.out <= until) movements.push({ ...base, key: `out-${ev.id}-${warehouseId}`, type: 'out', date: ev.out });
       if (ev.back >= today && ev.back <= until) movements.push({ ...base, key: `ret-${ev.id}-${warehouseId}`, type: 'return', date: ev.back });
-      if (ev.back < today && !CLOSED_FOR_RETURN.includes(ev.lifecycle)) movements.push({ ...base, key: `late-${ev.id}-${warehouseId}`, type: 'overdue', date: ev.back });
+      if (ev.back < today && !CLOSED_FOR_RETURN.includes(ev.lifecycle) && list.some((l) => l.scannedOut > l.scannedIn)) movements.push({ ...base, key: `late-${ev.id}-${warehouseId}`, type: 'overdue', date: ev.back });
     }
   }));
   return movements.sort((a, b) => (a.type === 'overdue' ? -1 : 0) - (b.type === 'overdue' ? -1 : 0) || a.date.localeCompare(b.date));

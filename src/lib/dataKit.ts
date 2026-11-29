@@ -28,7 +28,7 @@ function download(content: BlobPart, name: string, type: string) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
-const stamp = () => new Date().toISOString().slice(0, 10);
+const stamp = () => new Date().toLocaleDateString('en-CA');
 const safe = (s: string) => s.replace(/[^\w-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'export';
 
 /** CSV with a UTF-8 BOM so Excel shows Indonesian characters correctly. */

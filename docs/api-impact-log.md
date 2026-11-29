@@ -9,6 +9,9 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-11-29 — Logic audit
+- Endpoints: none changed. Item history reads all pages of `GET /v1/stock-opname`. Local data: finance summary gains `overpaid` (computed, not stored).
+
 ## 2026-11-29 — QA: booking + inventory
 - Endpoints: none changed. Item history / hub now read all pages of `GET /v2/event-filter` (more GETs when >100 events per status). Cart item gets local field `stockCap` (not sent to API).
 - Butuh API: server-side over-booking check (B-25), paging fix (B-20).

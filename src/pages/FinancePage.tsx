@@ -29,7 +29,7 @@ export default function FinancePage() {
   const [q, setQ] = useState('');
   const events = useQuery(['financeEvents'], fetchEvents, { staleTime: 60_000 });
   const auto = useQuery(['financeAutoCosts'], fetchAutoCosts, { staleTime: 60_000 });
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString('en-CA');
   const locale = i18n.language === 'id' ? 'id-ID' : 'en-GB';
   const fmt = (iso: string) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 

@@ -82,6 +82,6 @@ export function warehouseMilestones(event: { date_event?: unknown; event_start?:
   if (outs.length && qty > 0 && outQty >= qty) out.push({ kind: 'allOut', date: outs[outs.length - 1].slice(0, 10), time: outs[outs.length - 1].slice(11, 16), detail: `${qty}` });
   if (backs.length) out.push({ kind: 'firstBack', date: backs[0].slice(0, 10), time: backs[0].slice(11, 16), detail: `${backQty}/${outQty || qty}` });
   if (backs.length && outQty > 0 && backQty >= outQty) out.push({ kind: 'allBack', date: backs[backs.length - 1].slice(0, 10), time: backs[backs.length - 1].slice(11, 16), detail: `${backQty}` });
-  else if (end) out.push({ kind: 'returnDue', date: addDaysIso(end, 1), time: '', detail: `${outQty > 0 ? outQty - backQty : qty}`, late: addDaysIso(end, 1) < today && outQty > backQty });
+  else if (end) out.push({ kind: 'returnDue', date: addDaysIso(end, 1), time: '', detail: `${outQty > 0 ? outQty - backQty : qty}`, late: end < today && outQty > backQty /* QA L-5: same rule as Hub and item history */ });
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
 }

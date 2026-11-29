@@ -96,6 +96,12 @@ checked at 390 px and tablets at 768 px.
 
 ## UI change log (newest first)
 
+### 2026-11-29 — Logic fixes visible on screen
+- Finance receivable card: shows "Client overpaid Rp…" instead of a negative receivable.
+- Warehouse Hub: "overdue" list no longer shows events whose items are all back.
+- Item history: partly returned after the event end shows "late" (was "partial").
+- Dates for "today" follow the local clock (before 07:00 WIB they showed yesterday).
+
 ### 2026-11-29 — Add Items cart capped at stock
 - Before: Add pressed again stacked qty past stock; cart qty accepted any number.
 - After: cart qty stops at the warehouse stock with a yellow message suggesting Borrow / Production.

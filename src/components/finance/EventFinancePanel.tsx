@@ -25,7 +25,7 @@ import '../../finance.css';
 
 // "Keuangan" tab of one event (owner 2026-11-26) — PREVIEW. Vendor costs are real; the rest is in this browser.
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => new Date().toLocaleDateString('en-CA');
 const COST_CATS: ManualCost['category'][] = ['transport', 'crew', 'production', 'consumption', 'other'];
 const EXTRA_TYPES: ExtraCharge['type'][] = ['broken', 'lost', 'late', 'other'];
 
@@ -142,7 +142,7 @@ export default function EventFinancePanel({ event }: { event: { id: number; name
         <div className="fin-card"><span>{t('fin.revenue')}</span><b>{rupiah(sum.revenue)}</b>{sum.extras > 0 && <small>{t('fin.inclExtras', { amount: rupiah(sum.extras) })}</small>}</div>
         <div className="fin-card"><span>{t('fin.cost')}</span><b>{rupiah(sum.cost)}</b><small>{t('fin.costSplit', { vendor: rupiah(sum.vendor), manual: rupiah(sum.manual) })}</small></div>
         <div className={`fin-card ${sum.margin < 0 ? 'neg' : 'pos'}`}><span>{t('fin.margin')}</span><b>{rupiah(sum.margin)}</b><small>{sum.marginPct === null ? t('fin.noContract') : `${sum.marginPct}%`}</small></div>
-        <div className={`fin-card${sum.overdue > 0 ? ' neg' : ''}`}><span>{t('fin.receivable')}</span><b>{rupiah(sum.outstanding)}</b><small>{sum.overdue > 0 ? t('fin.overdueAmount', { amount: rupiah(sum.overdue) }) : t('fin.paidOf', { paid: rupiah(sum.paid), billed: rupiah(sum.billed) })}</small></div>
+        <div className={`fin-card${sum.overdue > 0 ? ' neg' : ''}`}><span>{t('fin.receivable')}</span><b>{rupiah(sum.outstanding)}</b><small>{sum.overpaid > 0 ? t('qaFix.overpaid', { amount: rupiah(sum.overpaid) }) : sum.overdue > 0 ? t('fin.overdueAmount', { amount: rupiah(sum.overdue) }) : t('fin.paidOf', { paid: rupiah(sum.paid), billed: rupiah(sum.billed) })}</small></div>
       </div>
 
       <div className="fin-grid">

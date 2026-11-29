@@ -86,7 +86,7 @@ export function summarize(f: EventFinance, auto: AutoCosts | undefined, today: s
   const states = f.invoices.map((i) => invoiceState(i, today));
   const overdue = f.invoices.filter((i) => invoiceState(i, today) === 'overdue').reduce((s, i) => s + totalOf(i) - paidOf(i), 0);
   const dueSoon = f.invoices.filter((i) => ['sent', 'partial'].includes(invoiceState(i, today)) && i.due && i.due <= addDays(today, 7)).reduce((s, i) => s + totalOf(i) - paidOf(i), 0);
-  return { vendor, manual, cost, extras, revenue, margin, marginPct: revenue > 0 ? Math.round((margin / revenue) * 100) : null, billed, paid, outstanding: billed - paid, overdue, dueSoon, states };
+  return { vendor, manual, cost, extras, revenue, margin, marginPct: revenue > 0 ? Math.round((margin / revenue) * 100) : null, billed, paid, outstanding: f.invoices.reduce((s, i) => s + Math.max(0, totalOf(i) - paidOf(i)), 0), overpaid: f.invoices.reduce((s, i) => s + Math.max(0, paidOf(i) - totalOf(i)), 0), overdue, dueSoon, states };
 }
 
 export function addDays(iso: string, n: number) { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }

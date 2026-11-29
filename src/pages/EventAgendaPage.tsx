@@ -13,7 +13,7 @@ export default function EventAgendaPage() {
   const navigate = useNavigate();
   const locale = i18n.language === 'id' ? 'id-ID' : 'en-GB';
   const all = useAgenda();
-  const tday = new Date().toISOString().slice(0, 10);
+  const tday = new Date().toLocaleDateString('en-CA');
   const [month, setMonth] = useState(tday.slice(0, 7));
   const [types, setTypes] = useState<Set<AgendaType>>(new Set());
   const [onlyOpen, setOnlyOpen] = useState(false);

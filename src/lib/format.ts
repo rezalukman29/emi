@@ -8,3 +8,6 @@ export function fmtNum(value: number | string | null | undefined, maximumFractio
 export function formatIDR(value: number | string | null | undefined): string {
   return value === null || value === undefined || value === '' ? '—' : `Rp${fmtNum(value)}`;
 }
+
+/** Today as yyyy-mm-dd in the user's own time zone (toISOString() gives the UTC date: yesterday in Indonesia before 07:00). */
+export const localToday = () => new Date().toLocaleDateString('en-CA');

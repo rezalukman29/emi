@@ -72,8 +72,8 @@ export function usageState(u: EventUsage, today: string): UsageState {
   if (u.transferredOut) return 'transferred';
   if (u.scanOut > 0) {
     if (u.returned || u.scanIn >= u.scanOut) return 'back'; // everything that left came back
-    if (u.scanIn > 0) return 'partial';
-    return u.end && u.end < today && !closed ? 'late' : 'out';
+    if (u.end && u.end < today && !closed) return 'late'; // QA L-2: partly back after the end date is still late
+    return u.scanIn > 0 ? 'partial' : 'out';
   }
   // never scanned out
   if ((u.start || u.loadIn) > today || !(u.start || u.loadIn)) return 'planned';
@@ -85,10 +85,10 @@ export const stillOut = (u: EventUsage) => Math.max(0, u.scanOut - u.scanIn);
 export interface CountEntry { id: number; period: string; flag: string; at: string; before: number; after: number; condition: string; notes: string }
 /** Stock counts that touched this item (matched by name + warehouse, the opname lines have no stock-row id). */
 export async function fetchCounts(name: string, gudangId: number): Promise<CountEntry[]> {
-  const { data } = await ax.get('/v1/stock-opname', { params: { page: 1, limit: 100 } });
+  const sessions = await fetchAllPages<Record<string, any>>('/v1/stock-opname', { limit: 100 }); // QA L-4: every page
   const out: CountEntry[] = [];
   const key = name.trim().toLowerCase();
-  for (const s of (data?.data?.data ?? []) as Array<Record<string, any>>) {
+  for (const s of sessions) {
     for (const line of (s.data ?? []) as Array<Record<string, any>>) {
       if (String(line.barang?.nama ?? '').trim().toLowerCase() === key && Number(line.barang?.gudang_id) === gudangId) {
         out.push({ id: Number(line.id), period: String(s.period ?? ''), flag: String(s.flag ?? ''), at: String(s.created_at ?? '').slice(0, 10), before: Number(line.stock_old) || 0, after: Number(line.stock_new) || 0, condition: String(line.condition ?? ''), notes: String(line.notes ?? '') });

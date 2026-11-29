@@ -25,7 +25,7 @@ export default function ItemHistoryDrawer({ item, onClose }: { item: HistoryItem
   const index = useQuery(['itemHistoryIndex'], buildEventIndex, { enabled: Boolean(item), staleTime: 10 * 60_000, cacheTime: 30 * 60_000, refetchOnWindowFocus: false });
   const counts = useQuery(['itemHistoryCounts', item?.name, item?.gudangId], () => fetchCounts(item!.name, item!.gudangId), { enabled: Boolean(item), staleTime: 5 * 60_000 });
   const changes = useQuery(['itemHistoryChanges', item?.bgId], () => fetchChanges(item!.bgId), { enabled: Boolean(item), staleTime: 5 * 60_000 });
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString('en-CA');
   const locale = i18n.language === 'id' ? 'id-ID' : 'en-GB';
   const fmt = (iso: string) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
   const fmtShort = (iso: string) => (iso ? new Date(iso.length > 10 ? iso : `${iso}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short' }) : '');
