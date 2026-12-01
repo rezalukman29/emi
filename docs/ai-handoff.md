@@ -63,6 +63,12 @@ Real-data screens that are slow until an API exists:
 
 ---
 
+## 2026-12-01 — Bug report v3: how to reproduce each backend bug
+- Who: Claude. Why: owner asked that the PDF explains in detail how to reproduce the complex-workflow backend bugs.
+- `docs/qa/EMI-Laporan-Bug-2026-11-29.pdf` v3 (11 pages): new section 6 with shared setup and, per bug E-1 … E-9: starting state, UI steps, exact API calls (curl with placeholder ids/headers, no secrets), expected vs actual values, direction of fix.
+- Same content as text for copy-paste: `docs/qa/reproduce-backend-bugs-2026-11-29.md`. Also linked from `docs/backend-notes.md`.
+- Code: none. API: none.
+
 ## 2026-11-29 — End-to-end test with real QA data on staging
 - Who: Claude, approved by the owner ("tidak ada masalah kalau harus simpan data baru di staging"). Full cycle through the web screens: new item → warehouse stock → new event → booking → stages → scan in/out → close → check → For Return; plus API edge cases. All QA data deleted afterwards (5 events, 1 item, 1 stock row, lines).
 - Backend bugs found (backend-notes E-1 … E-9): qty edit skips stock check + reservation (stock 6 → 55), Return puts back booked qty not scanned-back qty, line delete after return doubles stock (9 → 18), event delete keeps stock reserved, over-scan / qty ≤ 0 / end < start accepted.

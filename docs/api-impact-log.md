@@ -9,6 +9,9 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-12-01 — Bug report v3 (reproduction steps)
+- Endpoints: none changed (docs only).
+
 ## 2026-11-29 — E2E test on staging
 - Endpoints: none changed. Modify item now calls `GET /v1/barang-gudang/{id}` before `PUT /v3/fix-list-item` when qty goes up. Writes made during the test were QA- data only, all deleted.
 - Backend bugs E-1 … E-9 in backend-notes (stock integrity).

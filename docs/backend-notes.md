@@ -27,6 +27,8 @@ Last staging check: **2026-11-27**, read-only. "Still" means the item was still 
 
 ## A. Bugs and data problems found on staging
 
+> How to reproduce E-1 … E-9 step by step (UI + curl): `docs/qa/reproduce-backend-bugs-2026-11-29.md` and section 6 of `docs/qa/EMI-Laporan-Bug-2026-11-29.pdf`.
+
 | ID | Problem (what we saw) | What backend should do | Check (how we verify) |
 |---|---|---|---|
 | B-01 🔴 | **Negative stock** is stored (re-check 2026-11-29: **none found** in the 1,912 readable rows — looks fixed, confirm after B-20). Still: "kerang tipis place card" −97 (Gudang Bali 70), "Isolasi Kecil" −19 (Gudang Bali 66). | Refuse any write that makes `barang_gudang.stok` < 0: event scan out, `POST /v1/moving-order`, stock-opname apply, manual edit. Return 422 with a message such as "only N in stock". Fix the 2 rows, and send a list of any others. | `GET /v1/barang-gudang/gudang/{id}` for every warehouse shows no `stok < 0`. A QA- test that moves more than the stock gets 422. |
