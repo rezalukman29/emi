@@ -94,7 +94,29 @@ checked at 390 px and tablets at 768 px.
 
 ---
 
+### Warehouse Layout editor (`/warehouse-layout/edit?wh=`) — preview, browser only (updated 2026-12-01)
+- Toolbar: Select/Pan, Undo/Redo, zoom, floor-plan photo, Export / Import, **Location list (CSV)** (every slot code for shelf labels).
+- Left: Add — rack row generator, Rack, **Shelving 1.0 × 0.5 m / Long-span 2.0 × 0.6 m / Pallet rack 2.7 × 1.1 m** presets, Bulk, Aisle, Wall, Column, Entrance/dock, **Photo / note pin**; zones; Layers / Checks tabs (checks include "Aisle too narrow for the equipment").
+- Right, nothing selected: Overview KPIs, **Real-world standards** (Equipment in the aisles → aisle minimum; Location prefix with a live example code), "Attached more than available" list, floor size.
+- Right, one block selected: properties, rack front view, items in rack/slot, then **Photos (n)** (grid of thumbnails, + Add photos, × remove, click = lightbox with caption, ←/→, Esc) and **Items needed (n)** (search this warehouse's stock, qty field, unit, orange row + text when more than in stock).
+- Map: pins are a brand-coloured map pin; blocks with attachments show a small pill "▣ photos ◫ items" at the bottom-left.
+
+### Warehouse Hub map (Warehouse Hub → Floor map)
+- Tapping a block shows its detail with × close; blocks/pins with attachments show the read-only Photos / Items panel. On phones (≤ 560 px) the detail is a **bottom sheet**.
+
+### Event Detail → Layout (`/event-detail?id=` → Layout tab) — preview, browser only (updated 2026-12-01)
+- View: modes Areas & items / Setup progress / Return progress / Load-in route, search, Print, Edit layout. Right panel (nothing selected): areas in this space, **Not on the map yet (n)** (booked lines with no zone link and not attached, "x of y" when partly attached; friendly text when all placed or no bookings), "Attached more than available".
+- Selected block (view): name, seats, items linked by area, **Photos** / **Items needed** read-only; on phones a bottom sheet with a × close.
+- Edit: elements now include **Buffet line**, **Photo booth**, **Photo / note pin**; round table 1.8 m, long table 2.4 × 0.75 m; table generator has **Table size** presets (Ø150 cm 8 pax, Ø180 cm 10 pax, banquet 180/240 × 75 cm, cocktail Ø80). Checks add "Tables too close (chairs can't pass)", "Not enough guest exits", "More seats than the floor fits". Status bar adds "1320 m² · fits ~1100 seated / ~2030 standing".
+
 ## UI change log (newest first)
+
+### 2026-12-01 — Realistic layouts + photo / item attachments
+- Before: aisle warning was a fixed "narrower than 2 m"; racks and tables had made-up sizes (2.2 m round tables); no capacity, exits or table spacing; no way to keep a reference photo or the items a spot needs.
+- After: see the three map entries above (presets, standards panel, CSV location list, new checks, capacity line, pins, Photos / Items panels, lightbox, bottom sheet, unplaced list). Templates: ballroom gets an emergency exit, garden a side exit, tables Ø1.8 / Ø1.5 m.
+- Why: owner — "match real-world conditions"; attachments so crews see how a spot should look and what goes there. Research: `docs/layout-research-2026-12-01.md`.
+- Tokens only (`--brand`, `--orange(-bg)`, `--border`, `--text*`, `--bg`); lightbox overlay is always dark with white text. Checked at 1440 px and 390 px (no horizontal scroll). Dark mode not screenshotted.
+
 
 ### 2026-11-29 — E2E fixes
 - Modify item: raising qty above the free warehouse stock shows a red message and does not save.

@@ -226,6 +226,7 @@ _(Nothing yet. Move rows here with the date and the backend version when an API 
   rack `bays`, `locked`, `note`, kinds `aisle | wall | column`. Item placement can be a slot:
   `{ barang_gudang_id, shape_code, bay, level }` (slot code `A01-03-2`). The export file
   (`format: "emi-warehouse-layout", version: 1`) can be the API payload as-is.
+- **v3 (2026-12-01), Butuh API:** layout also has `equipment` (manual | handPallet | reach | forklift — sets the aisle rule), `locZone` (location prefix, codes `GD1-A01-03-2`), kind `pin`, and `shape.attach = { images: [{ id, caption }], items: [{ key: 'bg:<barang_gudang_id>', name, qty }] }`. Images need an upload endpoint; store file ids/URLs, not base64. See backend-notes F-20.
 - **Bug to fix:** `GET /v1/barang-gudang/gudang/{id}` returns 400 for an empty warehouse; should be 200 with `[]`.
 
 ## 17. Event layout map (owner 2026-11-27)
@@ -241,3 +242,4 @@ _(Nothing yet. Move rows here with the date and the backend version when an API 
 - **v2 (2026-11-27):** payload is a plan `{ spaces: [{ id, name, layout }] }`; shapes may carry `form`, `points`,
   `rot`, and a layout may carry `outline` (venue polygon). Suggest one row per space (`event_layout_spaces`) with the
   layout as JSON, so crews can open one room on a phone.
+- **v3 (2026-12-01), Butuh API:** shapes may carry `attach = { images: [{ id, caption }], items: [{ key: 'ev:<event_item_id>', name, qty }] }`, kind `pin`, banquet tables (`w`/`h` in metres, `seats`). Photo upload as for §16. Optional: venue capacity + number of exits per venue so the web can check against official figures.

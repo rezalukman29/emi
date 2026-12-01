@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { StockRow } from './warehouseHub';
+import { normalizeShapes, type ShapeAttach } from './layoutAttachments';
+import { AISLE_MIN, equipmentOf, tightAisles, type Equipment } from './layoutStandards';
 
 // Warehouse layout (owner 2026-11-27: layout setup, then "much more advanced and detailed").
 // PREVIEW: layouts are stored in THIS browser (localStorage `emi.whLayout.v1`) until the layout API exists
@@ -11,7 +13,8 @@ import type { StockRow } from './warehouseHub';
 // rack code or a full slot code.
 
 // 'stage' | 'table' | 'decor' are used by event layouts (src/lib/eventLayout.ts), which share this model and canvas.
-export type ShapeKind = 'rack' | 'bulk' | 'zone' | 'aisle' | 'wall' | 'column' | 'dock' | 'stage' | 'table' | 'decor';
+// 'pin': a point marker that only carries attachments (photos / items); never blocks walking.
+export type ShapeKind = 'rack' | 'bulk' | 'zone' | 'aisle' | 'wall' | 'column' | 'dock' | 'stage' | 'table' | 'decor' | 'pin';
 export type ZoneRole = 'receiving' | 'shipping' | 'staging' | 'qa' | 'returns' | 'office' | 'charging' | 'other'
   | 'ceremony' | 'reception' | 'foyer' | 'photo' | 'buffet' | 'vip' | 'backstage' | 'loading';
 export interface Shape {
@@ -31,16 +34,23 @@ export interface Shape {
   points?: Array<[number, number]>; // form 'poly': points relative to the box, 0..1
   rot?: number; // rotation in degrees around the centre
   seats?: number; // event tables
+  attach?: ShapeAttach; // photos + items attached to this block / pin (src/lib/layoutAttachments.ts)
 }
 export type ShapeForm = 'rect' | 'ellipse' | 'semi' | 'arc' | 'L' | 'U' | 'hex' | 'oct' | 'tri' | 'poly';
 export interface LayoutBackground { src: string; opacity: number }
 /** `outline`: venue / building walls as an absolute polygon (metres). Empty = the whole rectangle. */
-export interface Layout { warehouseId: number; cols: number; rows: number; shapes: Shape[]; assign: Record<number, string>; bg?: LayoutBackground | null; outline?: Array<[number, number]> | null; updatedAt: string }
+export interface Layout { warehouseId: number; cols: number; rows: number; shapes: Shape[]; assign: Record<number, string>; bg?: LayoutBackground | null; outline?: Array<[number, number]> | null; equipment?: Equipment; locZone?: string; updatedAt: string }
 interface State { version: 1; layouts: Record<number, Layout> }
 
 const KEY = 'emi.whLayout.v1';
 const EMPTY: State = { version: 1, layouts: {} };
-function load(): State { try { const p = JSON.parse(localStorage.getItem(KEY) || 'null') as State | null; return p?.version === 1 ? p : EMPTY; } catch { return EMPTY; } }
+function load(): State {
+  try {
+    const p = JSON.parse(localStorage.getItem(KEY) || 'null') as State | null;
+    if (p?.version !== 1) return EMPTY;
+    return { version: 1, layouts: Object.fromEntries(Object.entries(p.layouts ?? {}).map(([id, l]) => [id, { ...l, shapes: normalizeShapes(l.shapes ?? []) }])) };
+  } catch { return EMPTY; }
+}
 let state = load();
 const listeners = new Set<() => void>();
 function emit(): boolean {
@@ -84,6 +94,7 @@ export const KIND_DEFAULTS: Record<ShapeKind, Pick<Shape, 'w' | 'h' | 'levels' |
   stage: { w: 8, h: 4, levels: 1, capacity: 0 },
   table: { w: 2, h: 2, levels: 1, capacity: 0 },
   decor: { w: 2, h: 1, levels: 1, capacity: 0 },
+  pin: { w: 1, h: 1, levels: 1, capacity: 0 },
 };
 
 export function blankLayout(warehouseId: number): Layout {
@@ -122,7 +133,7 @@ export function templateLayout(warehouseId: number): Layout {
   aisle('Main aisle', 1, 15, 46, 3); aisle('Cross aisle', 27, 1, 3, 14); aisle('Side aisle', 1, 1, 2, 14);
   shapes.push(...generateRow({ prefix: 'G', start: 1, count: 6, x: 3, y: 19, w: 1, h: 7, gap: 2, direction: 'right', bays: 7, levels: 3, backToBack: false, aisle: 2 }).map((s) => ({ ...s, w: 1, h: 7 })));
   shapes.push({ id: newId(), kind: 'bulk', code: 'BULK-1', name: 'Bulk 1', x: 31, y: 2, w: 3, h: 12, levels: 1, capacity: 0 });
-  shapes.push({ id: newId(), kind: 'bulk', code: 'BULK-2', name: 'Bulk 2', x: 35, y: 2, w: 3, h: 12, levels: 1, capacity: 0 });
+  shapes.push({ id: newId(), kind: 'bulk', code: 'BULK-2', name: 'Bulk 2', x: 36, y: 2, w: 2.5, h: 12, levels: 1, capacity: 0 });
   zone('shipping', 'SHIP', 'Shipping', 39, 1, 8, 7);
   zone('qa', 'QA', 'QA', 39, 9, 4, 3);
   zone('returns', 'RET', 'Returns', 43, 9, 4, 3);
@@ -133,7 +144,7 @@ export function templateLayout(warehouseId: number): Layout {
   shapes.push({ id: newId(), kind: 'wall', code: 'WALL-1', name: 'Wall', x: 22, y: 19, w: 1, h: 6, levels: 1, capacity: 0 });
   shapes.push({ id: newId(), kind: 'dock', code: 'DOOR-1', name: 'Entrance', x: 26, y: 29, w: 4, h: 1, levels: 1, capacity: 0 });
   shapes.push({ id: newId(), kind: 'dock', code: 'DOCK-1', name: 'Loading dock', x: 47, y: 3, w: 1, h: 4, levels: 1, capacity: 0 });
-  return { warehouseId, cols: 48, rows: 30, shapes, assign: {}, bg: null, updatedAt: '' };
+  return { warehouseId, cols: 48, rows: 30, shapes, assign: {}, bg: null, equipment: 'handPallet', updatedAt: '' };
 }
 
 // ── Slots ──
@@ -204,7 +215,7 @@ export function metrics(layout: Layout) {
   return { area, storage, aisles, zones, slots, capacity, storagePct: area ? Math.round((storage / area) * 100) : 0, racks: layout.shapes.filter((s) => s.kind === 'rack').length };
 }
 
-export type IssueType = 'overlap' | 'outside' | 'dupCode' | 'unreachable' | 'noEntrance' | 'narrowAisle' | 'inAisle';
+export type IssueType = 'overlap' | 'outside' | 'dupCode' | 'unreachable' | 'noEntrance' | 'narrowAisle' | 'inAisle' | 'tightAisle';
 export interface LayoutIssue { type: IssueType; ids: string[]; label: string }
 export function validate(layout: Layout): LayoutIssue[] {
   const issues: LayoutIssue[] = [];
@@ -218,7 +229,10 @@ export function validate(layout: Layout): LayoutIssue[] {
   for (const [code, list] of byCode) if (list.length > 1) issues.push({ type: 'dupCode', ids: list.map((s) => s.id), label: code.toUpperCase() });
   const aisles = layout.shapes.filter((x) => x.kind === 'aisle');
   for (const s of blocking) { const a = aisles.find((x) => overlap(x, s)); if (a) issues.push({ type: 'inAisle', ids: [s.id], label: `${s.name} → ${a.name}` }); }
-  for (const s of layout.shapes.filter((x) => x.kind === 'aisle')) if (Math.min(s.w, s.h) < 2) issues.push({ type: 'narrowAisle', ids: [s.id], label: s.name });
+  const aisleMin = AISLE_MIN[equipmentOf(layout)];
+  for (const s of layout.shapes.filter((x) => x.kind === 'aisle')) if (Math.min(s.w, s.h) + 1e-6 < aisleMin) issues.push({ type: 'narrowAisle', ids: [s.id], label: `${s.name} (${Math.min(s.w, s.h)} m < ${aisleMin} m)` });
+  const byId = new Map(layout.shapes.map((s) => [s.id, s]));
+  for (const ta of tightAisles(layout)) issues.push({ type: 'tightAisle', ids: ta.ids, label: `${byId.get(ta.ids[0])?.code} ↔ ${byId.get(ta.ids[1])?.code}: ${ta.gap} m < ${ta.min} m` });
   const doors = layout.shapes.filter((s) => s.kind === 'dock');
   if (!doors.length) issues.push({ type: 'noEntrance', ids: [], label: '' });
   else {
@@ -356,7 +370,7 @@ export async function importLayout(file: File, warehouseId: number): Promise<Lay
   const data = JSON.parse(await file.text());
   const l = data?.layout ?? data;
   if (!l || !Array.isArray(l.shapes) || !Number(l.cols) || !Number(l.rows)) throw new Error('invalid');
-  return { warehouseId, cols: Number(l.cols), rows: Number(l.rows), shapes: l.shapes.map((s: Shape) => ({ ...s, id: s.id || newId() })), assign: l.warehouseId === warehouseId ? l.assign ?? {} : {}, bg: l.bg ?? null, updatedAt: '' };
+  return { warehouseId, cols: Number(l.cols), rows: Number(l.rows), shapes: normalizeShapes(l.shapes.map((s: Shape) => ({ ...s, id: s.id || newId() }))), assign: l.warehouseId === warehouseId ? l.assign ?? {} : {}, bg: l.bg ?? null, outline: l.outline ?? null, equipment: l.equipment, locZone: l.locZone, updatedAt: '' };
 }
 
 // ── Free-form shapes (owner 2026-11-27: "not always square — can be round too") ──

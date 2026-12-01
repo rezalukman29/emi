@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { normalizeShapes } from './layoutAttachments';
 import { bbox, isPlainRect, newId, outlinePreset, pointInPolygon, shapePolygon, type Layout, type Shape, type ShapeForm, type ShapeKind, type ZoneRole } from './warehouseLayout';
 
 // Event layout map (owner 2026-11-27). Same model + canvas as the warehouse layout. PREVIEW: stored in THIS browser
@@ -27,7 +28,7 @@ const EMPTY: State = { version: 2, plans: {} };
 function load(): State {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) || 'null') as State | null;
-    if (p?.version === 2) return p;
+    if (p?.version === 2) return { version: 2, plans: Object.fromEntries(Object.entries(p.plans ?? {}).map(([id, pl]) => [id, { ...pl, spaces: pl.spaces.map((sp) => ({ ...sp, layout: { ...sp.layout, shapes: normalizeShapes(sp.layout.shapes ?? []) } })) }])) };
     const old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null') as StateV1 | null; // one-space layouts from v1
     if (old?.version === 1) return { version: 2, plans: Object.fromEntries(Object.entries(old.layouts).map(([id, l]) => [id, { spaces: [{ id: newId(), name: 'Main venue', layout: l }], updatedAt: l.updatedAt }])) };
   } catch { /* corrupt → start empty */ }
@@ -68,7 +69,7 @@ export function eventAreas(items: EventLayoutItem[]) {
   return [...map.values()].sort((a, b) => b.lines - a.lines);
 }
 
-const linkable = (s: Shape) => s.kind !== 'wall' && s.kind !== 'column' && s.kind !== 'dock' && s.kind !== 'aisle';
+const linkable = (s: Shape) => s.kind !== 'wall' && s.kind !== 'column' && s.kind !== 'dock' && s.kind !== 'aisle' && s.kind !== 'pin';
 /** Where an item sits: space + zone. Zones first, then stage / decor / tables, across every space. */
 export function zoneForItem(plan: EventPlan, item: EventLayoutItem): { space: EventSpace; zone: Shape } | null {
   for (const space of plan.spaces) {
@@ -111,12 +112,12 @@ const zone = (role: ZoneRole, name: string, x: number, y: number, w: number, h: 
 const thing = (kind: ShapeKind, name: string, x: number, y: number, w: number, h: number, extra: Partial<Shape> = {}): Shape => ({ id: newId(), kind, code: name.toUpperCase().replace(/\s+/g, '-'), name, x, y, w, h, levels: 1, capacity: 0, ...extra });
 
 export type TableArrangement = 'grid' | 'staggered' | 'circle' | 'arc' | 'theater';
-export interface TableSpec { arrangement: TableArrangement; x: number; y: number; rows: number; cols: number; count: number; radius: number; size: number; gap: number; seats: number; start: number; form: ShapeForm; facing: boolean }
+export interface TableSpec { arrangement: TableArrangement; x: number; y: number; rows: number; cols: number; count: number; radius: number; size: number; gap: number; seats: number; start: number; form: ShapeForm; facing: boolean; length?: number }
 /** Tables (or chairs) in a grid, staggered grid, ring, half ring facing a stage, or curved theatre rows. */
 export function tableLayout(spec: TableSpec): Shape[] {
   const out: Shape[] = [];
   let n = spec.start;
-  const w = spec.form === 'rect' ? spec.size * 1.6 : spec.size; const h = spec.size;
+  const w = spec.form === 'rect' ? spec.length ?? spec.size * 1.6 : spec.size; const h = spec.size;
   const mk = (cx: number, cy: number, rot = 0) => { out.push(thing('table', `T${n}`, Math.round((cx - w / 2) * 4) / 4, Math.round((cy - h / 2) * 4) / 4, w, h, { form: spec.form === 'rect' ? undefined : spec.form, round: spec.form === 'ellipse', seats: spec.seats, code: `T${n}`, rot: spec.facing ? Math.round(rot) : 0 })); n += 1; };
   const step = spec.size + spec.gap;
   if (spec.arrangement === 'grid' || spec.arrangement === 'staggered') {
@@ -152,28 +153,31 @@ export function spaceTemplate(kind: SpaceTemplate, name: string): EventSpace {
     shapes.push(thing('stage', 'Stage', 14, 1.5, 16, 4, { form: 'semi', rot: 180 }));
     shapes.push(thing('decor', 'Backdrop', 15, 0.6, 14, 0.6));
     shapes.push(thing('aisle', 'Main walkway', 20, 6, 4, 18));
-    shapes.push(...tableLayout({ arrangement: 'staggered', x: 2, y: 7, rows: 4, cols: 4, count: 0, radius: 0, size: 2, gap: 2, seats: 10, start: 1, form: 'ellipse', facing: false }));
-    shapes.push(...tableLayout({ arrangement: 'staggered', x: 25, y: 7, rows: 4, cols: 4, count: 0, radius: 0, size: 2, gap: 2, seats: 10, start: 17, form: 'ellipse', facing: false }));
+    shapes.push(...tableLayout({ arrangement: 'staggered', x: 2, y: 7, rows: 4, cols: 4, count: 0, radius: 0, size: 1.8, gap: 2.2, seats: 10, start: 1, form: 'ellipse', facing: false }));
+    shapes.push(...tableLayout({ arrangement: 'staggered', x: 25, y: 7, rows: 4, cols: 4, count: 0, radius: 0, size: 1.8, gap: 2.2, seats: 10, start: 17, form: 'ellipse', facing: false }));
     shapes.push(thing('decor', 'Dance floor', 17, 24, 10, 4, { form: 'ellipse' }));
     shapes.push(thing('dock', 'Guest entrance', 19, 29, 6, 1));
+    shapes.push(thing('dock', 'Emergency exit', 0, 14, 1, 3));
     shapes.push(thing('dock', 'Loading door', 43, 2, 1, 4));
     [[13, 6], [30, 6], [13, 22], [30, 22]].forEach(([x, y], i) => shapes.push(thing('column', `Pillar ${i + 1}`, x, y, 1, 1, { form: 'ellipse' })));
   } else if (kind === 'roundBallroom') {
     cols = 40; rows = 40; outline = outlinePreset('round', cols, rows);
     shapes.push(thing('stage', 'Stage', 13, 3, 14, 5, { form: 'semi', rot: 180 }));
     shapes.push(thing('decor', 'Dance floor', 15, 15, 10, 10, { form: 'ellipse' }));
-    shapes.push(...tableLayout({ arrangement: 'circle', x: 20, y: 20, rows: 0, cols: 0, count: 12, radius: 9, size: 2.2, gap: 0, seats: 10, start: 1, form: 'ellipse', facing: false }));
-    shapes.push(...tableLayout({ arrangement: 'circle', x: 20, y: 20, rows: 0, cols: 0, count: 18, radius: 14, size: 2.2, gap: 0, seats: 10, start: 13, form: 'ellipse', facing: false }).filter((t) => t.y > 8));
+    shapes.push(...tableLayout({ arrangement: 'circle', x: 20, y: 20, rows: 0, cols: 0, count: 12, radius: 9, size: 1.8, gap: 0, seats: 10, start: 1, form: 'ellipse', facing: false }));
+    shapes.push(...tableLayout({ arrangement: 'circle', x: 20, y: 20, rows: 0, cols: 0, count: 18, radius: 14, size: 1.8, gap: 0, seats: 10, start: 13, form: 'ellipse', facing: false }).filter((t) => t.y > 8));
     shapes.push(thing('dock', 'Guest entrance', 17, 39, 6, 1));
+    shapes.push(thing('dock', 'Emergency exit', 1.5, 18, 1, 3));
     shapes.push(thing('dock', 'Loading door', 36, 12, 1, 4, { rot: 0 }));
   } else if (kind === 'garden') {
     cols = 60; rows = 40; outline = outlinePreset('oval', cols, rows);
     shapes.push(thing('stage', 'Altar', 25, 4, 10, 4, { form: 'arc' }));
     shapes.push(thing('aisle', 'Aisle', 29, 9, 2, 12));
     shapes.push(...tableLayout({ arrangement: 'theater', x: 30, y: 8, rows: 4, cols: 0, count: 0, radius: 4, size: 0.8, gap: 0.6, seats: 1, start: 1, form: 'ellipse', facing: true }).map((s) => ({ ...s, name: s.name.replace('T', 'C'), code: s.code.replace('T', 'C') })));
-    shapes.push(...tableLayout({ arrangement: 'circle', x: 30, y: 30, rows: 0, cols: 0, count: 10, radius: 7, size: 2, gap: 0, seats: 8, start: 1, form: 'ellipse', facing: false }));
+    shapes.push(...tableLayout({ arrangement: 'circle', x: 30, y: 30, rows: 0, cols: 0, count: 10, radius: 7, size: 1.5, gap: 0, seats: 8, start: 1, form: 'ellipse', facing: false }));
     shapes.push(thing('decor', 'Gazebo', 27, 27, 6, 6, { form: 'hex' }));
     shapes.push(thing('dock', 'Welcome gate', 27, 39, 6, 1));
+    shapes.push(thing('dock', 'Side exit', 59, 18, 1, 4));
     shapes.push(thing('dock', 'Loading', 0, 18, 1, 5));
   } else if (kind === 'ceremony') {
     cols = 24; rows = 18;

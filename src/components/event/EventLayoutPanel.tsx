@@ -11,6 +11,9 @@ import {
   EVENT_BLOCKING, EVENT_ROLES, areaIsPlaced, buildPlan, deleteEventPlan, eventAreas, guessRole, saveEventPlan, spaceTemplate, statsByZone, tableLayout,
   useEventPlan, useEventPlans, zoneForItem, type EventLayoutItem, type EventPlan, type SpaceTemplate, type TableArrangement, type TableSpec,
 } from '../../lib/eventLayout';
+import { TABLE_CLEARANCE, TABLE_PRESETS, capacity, exitsNeeded, tightTables, type TablePreset } from '../../lib/layoutStandards';
+import AttachPanel, { type CatalogItem } from '../warehouse/AttachPanel';
+import { attachedTotals, overAttached, unplacedLines } from '../../lib/layoutAttachments';
 import '../../warehouseHub.css';
 import '../../warehouseLayout.css';
 
@@ -23,7 +26,8 @@ import '../../warehouseLayout.css';
 type ViewMode = 'areas' | 'setup' | 'return' | 'route';
 const ELEMENTS: Array<{ kind: ShapeKind; form?: ShapeForm; key: string; w?: number; h?: number }> = [
   { kind: 'stage', key: 'stage' }, { kind: 'stage', form: 'semi', key: 'stageSemi', w: 10, h: 4 }, { kind: 'decor', key: 'decor' },
-  { kind: 'decor', form: 'ellipse', key: 'danceFloor', w: 8, h: 8 }, { kind: 'table', form: 'ellipse', key: 'roundTable' }, { kind: 'table', key: 'longTable', w: 3.2, h: 1 },
+  { kind: 'decor', form: 'ellipse', key: 'danceFloor', w: 8, h: 8 }, { kind: 'table', form: 'ellipse', key: 'roundTable', w: 1.8, h: 1.8 }, { kind: 'table', key: 'longTable', w: 2.4, h: 0.75 },
+  { kind: 'decor', key: 'buffet', w: 6, h: 0.75 }, { kind: 'decor', key: 'photoBooth', w: 3, h: 3 }, { kind: 'pin', key: 'pin', w: 1, h: 1 },
   { kind: 'aisle', key: 'walkway' }, { kind: 'dock', key: 'entrance' }, { kind: 'wall', key: 'wall' }, { kind: 'column', form: 'ellipse', key: 'pillar' },
 ];
 const FORMS: ShapeForm[] = ['rect', 'ellipse', 'semi', 'arc', 'L', 'U', 'hex', 'oct', 'tri'];
@@ -47,7 +51,7 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
   const [drawTarget, setDrawTarget] = useState<'zone' | 'stage' | 'decor' | 'wall' | 'outline'>('zone');
   const [q, setQ] = useState('');
   const [itemQ, setItemQ] = useState('');
-  const [tables, setTables] = useState<Omit<TableSpec, 'x' | 'y' | 'start'>>({ arrangement: 'grid', rows: 3, cols: 4, count: 10, radius: 6, size: 2, gap: 2, seats: 10, form: 'ellipse', facing: false });
+  const [tables, setTables] = useState<Omit<TableSpec, 'x' | 'y' | 'start'>>({ arrangement: 'grid', rows: 3, cols: 4, count: 10, radius: 6, size: 1.8, gap: 2.2, seats: 10, form: 'ellipse', facing: false });
   const [picked, setPicked] = useState<SpaceTemplate[]>([]);
   const dragBase = useRef<EventPlan | null>(null);
   const clipboard = useRef<Shape[]>([]);
@@ -182,8 +186,13 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
     for (const s of layout.shapes) if (isOutside(layout, s)) list.push({ type: 'outside', ids: [s.id], label: s.name });
     if (!layout.shapes.some((s) => s.kind === 'dock')) list.push({ type: 'noEntrance', ids: [], label: '' });
     for (const a of areas) if (!areaIsPlaced(plan, a.name)) list.push({ type: 'areaMissing', ids: [], label: a.name });
+    const byId = new Map(layout.shapes.map((s) => [s.id, s]));
+    for (const tt of tightTables(layout)) list.push({ type: 'tightTables', ids: tt.ids, label: `${byId.get(tt.ids[0])?.name} ↔ ${byId.get(tt.ids[1])?.name}: ${tt.gap} m < ${TABLE_CLEARANCE} m` });
+    const cap = capacity(layout);
+    if (cap.seats > 0 && cap.exits < exitsNeeded(cap.seats)) list.push({ type: 'fewExits', ids: [], label: t('evLayout.std.exitsLabel', { seats: cap.seats, have: cap.exits, need: exitsNeeded(cap.seats) }) });
+    if (cap.seats > cap.banquet) list.push({ type: 'crowded', ids: [], label: t('evLayout.std.crowdedLabel', { seats: cap.seats, max: cap.banquet, area: cap.area }) });
     return list;
-  }, [layout, plan, areas]);
+  }, [layout, plan, areas, t]);
   const badIds = useMemo(() => new Set(issues.flatMap((i) => i.ids)), [issues]);
 
   const spaceShapeIds = useMemo(() => new Set(layout?.shapes.map((s) => s.id) ?? []), [layout]);
@@ -207,6 +216,12 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
     const isChair = (s: Shape) => s.kind === 'table' && (s.seats ?? 0) <= 1;
     return { qty, out, back, seats: shapes.reduce((a, s) => a + (s.kind === 'table' ? s.seats ?? 0 : 0), 0), tablesN: shapes.filter((s) => s.kind === 'table' && !isChair(s)).length, chairsN: shapes.filter(isChair).length };
   }, [items, plan]);
+  const spaceCap = useMemo(() => (layout ? capacity(layout) : { area: 0, banquet: 0, standing: 0, theater: 0, seats: 0, exits: 0 }), [layout]);
+  const catalog = useMemo<CatalogItem[]>(() => items.map((it) => ({ key: `ev:${it.id}`, name: it.name, available: it.qty, photo: it.photo || undefined, hint: [it.area, it.subArea].filter(Boolean).join(' · ') || undefined })), [items]);
+  const allShapes = useMemo(() => plan?.spaces.flatMap((sp) => sp.layout.shapes) ?? [], [plan]);
+  const attTotals = useMemo(() => attachedTotals(allShapes), [allShapes]);
+  const overList = useMemo(() => (items.length ? overAttached(allShapes, new Map(catalog.map((c) => [c.key, c.available]))) : []), [allShapes, catalog, items.length]);
+  const unplacedList = useMemo(() => (plan ? unplacedLines(items.map((it) => ({ ...it, key: `ev:${it.id}` })), attTotals, (it) => Boolean(zoneForItem(plan, it))) : []), [plan, items, attTotals]);
   const others = Object.entries(all).filter(([id]) => Number(id) !== eventId);
   const placed = items.length - (stats?.unplaced ?? items.length);
 
@@ -366,6 +381,7 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
             {EVENT_ROLES.map((r) => <button key={r} type="button" onClick={() => add('zone', { role: r })}><i className={`sw r-${r}`} />{t(`evLayout.roles.${r}`)}</button>)}
 
             <h3>{t('evLayout.tablesTitle')}</h3>
+            <label>{t('evLayout.std.tablePreset')}<select value="" onChange={(e) => { const p = TABLE_PRESETS[e.target.value as TablePreset]; if (p) setTables({ ...tables, size: p.h === p.w ? p.w : p.h, form: p.form, seats: Math.max(1, p.seats), gap: p.form === 'rect' ? 1.5 : 2.2, length: p.form === 'rect' ? p.w : undefined }); }}><option value="">{t('evLayout.std.choose')}</option>{(Object.keys(TABLE_PRESETS) as TablePreset[]).map((k) => <option key={k} value={k}>{t(`evLayout.std.preset.${k}`)}</option>)}</select></label>
             <label>{t('evLayout.arr.label')}<select value={tables.arrangement} onChange={(e) => setTables({ ...tables, arrangement: e.target.value as TableArrangement, facing: e.target.value === 'theater' || e.target.value === 'arc' })}>{(['grid', 'staggered', 'circle', 'arc', 'theater'] as TableArrangement[]).map((a) => <option key={a} value={a}>{t(`evLayout.arr.${a}`)}</option>)}</select></label>
             <div className="wl-xywh two">
               {(tables.arrangement === 'grid' || tables.arrangement === 'staggered') ? <>
@@ -377,7 +393,7 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
                 <label>{t('evLayout.arr.radius')}<input type="number" min={2} max={60} step={0.5} value={tables.radius} onChange={(e) => setTables({ ...tables, radius: Math.max(1, Number(e.target.value) || 1) })} /></label>
               </>}
               <label>{t('evLayout.tSeats')}<input type="number" min={1} max={30} value={tables.seats} onChange={(e) => setTables({ ...tables, seats: Math.max(1, Number(e.target.value) || 1) })} /></label>
-              <label>{t('evLayout.arr.size')}<input type="number" min={0.5} max={6} step={0.25} value={tables.size} onChange={(e) => setTables({ ...tables, size: Math.max(0.5, Number(e.target.value) || 0.5) })} /></label>
+              <label>{t('evLayout.arr.size')}<input type="number" min={0.5} max={6} step={0.25} value={tables.size} onChange={(e) => setTables({ ...tables, size: Math.max(0.5, Number(e.target.value) || 0.5), length: undefined })} /></label>
             </div>
             <label>{t('evLayout.arr.form')}<select value={tables.form} onChange={(e) => setTables({ ...tables, form: e.target.value as ShapeForm })}>{(['ellipse', 'rect', 'hex', 'oct'] as ShapeForm[]).map((f) => <option key={f} value={f}>{t(`evLayout.form.${f}`)}</option>)}</select></label>
             <button type="button" className="primary" onClick={() => {
@@ -391,7 +407,7 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
             <div className="wl-tabs"><button type="button" className="on">{t('whLayout.checks.title')}{issues.length > 0 && <span className="wl-count">{issues.length}</span>}</button></div>
             <ul className="wl-checks">
               {issues.length === 0 ? <li className="ok">{t('whLayout.checks.allGood')}</li> : issues.slice(0, 20).map((iss, i) => (
-                <li key={i} className={iss.type === 'areaMissing' || iss.type === 'noEntrance' ? 'narrowAisle' : ''}><button type="button" onClick={() => iss.ids.length && setSel(new Set(iss.ids))}><b>{t(`evLayout.checks.${iss.type}`)}</b>{iss.label && <span>{iss.label}</span>}</button></li>
+                <li key={i} className={['areaMissing', 'noEntrance', 'tightTables', 'crowded'].includes(iss.type) ? 'narrowAisle' : ''}><button type="button" onClick={() => iss.ids.length && setSel(new Set(iss.ids))}><b>{t(`evLayout.checks.${iss.type}`)}</b>{iss.label && <span>{iss.label}</span>}</button></li>
               ))}
             </ul>
             <button type="button" className="danger" onClick={() => { if (window.confirm(t('evLayout.deleteConfirm'))) { deleteEventPlan(eventId); setEditing(false); setDraft(null); } }}>{t('evLayout.delete')}</button>
@@ -415,6 +431,7 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
           <div className="wl-status">
             <span>{t('evLayout.stat.spaces', { count: plan.spaces.length })}</span>
             <span>{t('evLayout.stat.tables', { tables: totals.tablesN, seats: totals.seats })}{totals.chairsN ? ` · ${t('evLayout.stat.chairs', { count: totals.chairsN })}` : ''}</span>
+            <span title={t('evLayout.std.capHint')}>{t('evLayout.std.cap', { area: spaceCap.area, banquet: spaceCap.banquet, standing: spaceCap.standing })}</span>
             <span>{t('evLayout.stat.placed', { placed, total: items.length })}</span>
             <span>{t('evLayout.stat.out', { pct: totals.qty ? Math.round((totals.out / totals.qty) * 100) : 0 })}</span>
             <span>{t('evLayout.stat.back', { pct: totals.qty ? Math.round((totals.back / totals.qty) * 100) : 0 })}</span>
@@ -423,7 +440,7 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
           </div>
         </div>
 
-        <aside className={editing ? 'wl-props' : 'wl-detail'}>
+        <aside className={editing ? 'wl-props' : `wl-detail${one ? ' sheet' : ''}`}>
           {!one ? (
             editing ? (selected.length > 1 ? (
               <>
@@ -444,7 +461,16 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
                   })}
                   {!areaRows.length && <li className="wl-tip">{t('evLayout.noAreasHere')}</li>}
                 </ul>
-                {(stats?.unplaced ?? 0) > 0 && <p className="wl-note">{t('evLayout.unplaced', { count: stats?.unplaced ?? 0 })}</p>}
+                <h3>{t('layoutAttach.unplacedTitle', { count: unplacedList.length })}</h3>
+                {unplacedList.length ? <>
+                  <p className="wl-tip">{t('layoutAttach.unplacedHint')}</p>
+                  <ul className="wl-unplaced">{unplacedList.slice(0, 12).map((u) => <li key={u.line.key}><span>{u.line.name}{u.line.area ? <small> · {u.line.area}</small> : null}</span><b>{u.placed ? t('layoutAttach.partPlaced', { placed: u.placed, qty: u.line.qty }) : `× ${u.line.qty}`}</b></li>)}</ul>
+                  {unplacedList.length > 12 && <p className="wl-tip">{t('whLayout.more', { count: unplacedList.length - 12 })}</p>}
+                </> : <p className="wl-att-empty">{items.length ? t('layoutAttach.allPlaced') : t('layoutAttach.noBooked')}</p>}
+                {overList.length > 0 && <>
+                  <h3>{t('layoutAttach.overTitle')}</h3>
+                  <ul className="wl-unplaced">{overList.slice(0, 8).map((o) => <li key={o.key}><span>{o.name}</span><b>{t('layoutAttach.overShort', { total: o.attached, avail: o.available })}</b></li>)}</ul>
+                </>}
               </>
             )
           ) : (
@@ -499,6 +525,7 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
                   </>}
                 </div>
               )}
+              <AttachPanel shape={one} editable={editing} onChange={(attach) => patchOne({ attach })} catalog={catalog} totals={attTotals} source="booked" loadingCatalog={itemsQuery.isLoading} />
             </>
           )}
         </aside>

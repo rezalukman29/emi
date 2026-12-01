@@ -37,13 +37,15 @@ export interface CanvasProps {
   onZoom?: (zoom: number) => void;
   /** draw chairs around tables (event layouts) */
   showSeats?: boolean;
+  /** show the photo / item attachment badge on blocks and pins (default on) */
+  showAttach?: boolean;
   ariaLabel: string;
 }
 
 const heat = (r: number) => (r >= 0.9 ? 'h4' : r >= 0.75 ? 'h3' : r >= 0.5 ? 'h2' : r >= 0.2 ? 'h1' : r > 0 ? 'h0' : 'empty');
 const SNAP = 0.6;
 
-export default function LayoutCanvas({ layout, editable, selected, onSelect, onMove, onCursor, stats, mode = 'plain', maxUnits = 0, highlight, bad, route, zoom, tool = 'select', showBays = true, progress, badges, onDraw, onZoom, showSeats = false, ariaLabel }: CanvasProps) {
+export default function LayoutCanvas({ layout, editable, selected, onSelect, onMove, onCursor, stats, mode = 'plain', maxUnits = 0, highlight, bad, route, zoom, tool = 'select', showBays = true, progress, badges, onDraw, onZoom, showSeats = false, showAttach = true, ariaLabel }: CanvasProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<{ kind: 'move' | 'resize' | 'rotate'; start: { x: number; y: number }; orig: Shape[]; moved: boolean } | null>(null);
   const [drawPts, setDrawPts] = useState<Array<[number, number]>>([]);
@@ -273,7 +275,11 @@ export default function LayoutCanvas({ layout, editable, selected, onSelect, onM
             onPointerDown={(e) => startShape(e, s, 'move')}>
             <title>{[s.kind === 'rack' ? `${s.name} (${s.code})` : s.name, `${s.w} × ${s.h} m${s.rot ? ` · ${s.rot}°` : ''}`, s.seats && s.seats > 1 ? `${s.seats} seats` : '', st ? `${st.lines} lines · ${st.units} units` : '', badges?.get(s.id) ? `${badges.get(s.id)} item lines` : '', progress?.has(s.id) ? `${Math.round((progress.get(s.id) ?? 0) * 100)}%` : '', s.note ?? ''].filter(Boolean).join('\n')}</title>
             {showSeats && s.kind === 'table' && (s.seats ?? 0) > 1 && seatDots(s).map(([x, y], k) => <circle key={`seat${k}`} cx={x} cy={y} r={0.22} className="wl-seat" />)}
-            {plain
+            {s.kind === 'pin' ? <>
+              <rect x={s.x} y={s.y} width={s.w} height={s.h} className="wl-pin-hit" />
+              <path d={`M${s.x + s.w / 2} ${s.y + s.h - 0.05} L${s.x + s.w / 2 - 0.3} ${s.y + s.h / 2 + 0.05} A0.42 0.42 0 1 1 ${s.x + s.w / 2 + 0.3} ${s.y + s.h / 2 + 0.05} Z`} className="wl-pin" />
+              <circle cx={s.x + s.w / 2} cy={s.y + s.h / 2 - 0.18} r="0.16" className="wl-pin-dot" />
+            </> : plain
               ? <rect x={s.x + 0.06} y={s.y + 0.06} width={Math.max(0.1, s.w - 0.12)} height={Math.max(0.1, s.h - 0.12)} rx={s.kind === 'column' ? 0.1 : 0.2} className="wl-body" />
               : outline ? <path d={outline} className="wl-body" />
               : <ellipse cx={s.x + s.w / 2} cy={s.y + s.h / 2} rx={Math.max(0.05, s.w / 2 - 0.06)} ry={Math.max(0.05, s.h / 2 - 0.06)} className="wl-body" />}
@@ -287,10 +293,17 @@ export default function LayoutCanvas({ layout, editable, selected, onSelect, onM
                 ? <line key={k} x1={s.x + 0.15} x2={s.x + s.w - 0.15} y1={s.y + s.h * t} y2={s.y + s.h * t} className="wl-bay" />
                 : <line key={k} y1={s.y + 0.15} y2={s.y + s.h - 0.15} x1={s.x + s.w * t} x2={s.x + s.w * t} className="wl-bay" />;
             })}
-            {s.kind !== 'column' && (s.kind !== 'wall' || s.w * s.h > 6) && !(s.kind === 'table' && Math.min(s.w, s.h) < 1.2) && (
+            {s.kind !== 'column' && s.kind !== 'pin' && (s.kind !== 'wall' || s.w * s.h > 6) && !(s.kind === 'table' && Math.min(s.w, s.h) < 1.2) && (
               <text x={s.x + s.w / 2} y={s.y + s.h / 2} className={`wl-label${s.kind === 'aisle' ? ' faint' : ''}`} fontSize={s.kind === 'aisle' ? Math.min(fontSize, 0.7) : fontSize}
                 transform={rotated ? `rotate(90 ${s.x + s.w / 2} ${s.y + s.h / 2})` : undefined}>{s.kind === 'rack' ? s.code : s.name}</text>
             )}
+            {showAttach && s.attach && (() => {
+              const ni = s.attach.images?.length ?? 0; const nt = s.attach.items?.length ?? 0;
+              const label = [ni ? `▣ ${ni}` : '', nt ? `◫ ${nt}` : ''].filter(Boolean).join('  ');
+              if (!label) return null;
+              const w = 0.32 * label.length + 0.4; const ax = s.kind === 'pin' ? s.x + s.w / 2 - w / 2 : s.x + 0.15; const ay = s.kind === 'pin' ? s.y + s.h + 0.1 : s.y + s.h - 0.75;
+              return <g className="wl-attach-pill"><title>{`${ni} photo(s) · ${nt} item(s)`}</title><rect x={ax} y={ay} width={w} height="0.6" rx="0.3" /><text x={ax + w / 2} y={ay + 0.31} fontSize="0.42">{label}</text></g>;
+            })()}
             {badges?.get(s.id) ? (
               <g className="wl-badge info"><circle cx={s.x + s.w - 0.25} cy={s.y + 0.25} r="0.6" /><text x={s.x + s.w - 0.25} y={s.y + 0.27} fontSize="0.6">{badges.get(s.id)}</text></g>
             ) : null}
@@ -301,9 +314,9 @@ export default function LayoutCanvas({ layout, editable, selected, onSelect, onM
             {mode === 'route' && stopIndex.has(s.id) && (
               <g className="wl-stop"><circle cx={s.x + Math.min(0.8, s.w / 2)} cy={s.y + Math.min(0.8, s.h / 2)} r="0.6" /><text x={s.x + Math.min(0.8, s.w / 2)} y={s.y + Math.min(0.8, s.h / 2) + 0.02} fontSize="0.65">{stopIndex.get(s.id)}</text></g>
             )}
-            {editable && isSel && sel.size === 1 && !s.locked && <rect x={s.x + s.w - 0.6} y={s.y + s.h - 0.6} width="0.6" height="0.6" className="wl-handle" onPointerDown={(e) => startShape(e, s, 'resize')} />}
+            {editable && isSel && sel.size === 1 && !s.locked && s.kind !== 'pin' && <rect x={s.x + s.w - 0.6} y={s.y + s.h - 0.6} width="0.6" height="0.6" className="wl-handle" onPointerDown={(e) => startShape(e, s, 'resize')} />}
             {editable && isSel && sel.size === 1 && <text x={s.x + s.w / 2} y={s.y - 0.35} className="wl-dim" fontSize="0.5">{`${s.w} × ${s.h} m${s.rot ? ` · ${s.rot}°` : ''}`}</text>}
-            {editable && isSel && sel.size === 1 && !s.locked && s.kind !== 'aisle' && <>
+            {editable && isSel && sel.size === 1 && !s.locked && s.kind !== 'aisle' && s.kind !== 'pin' && <>
               <line x1={s.x + s.w / 2} x2={s.x + s.w / 2} y1={s.y} y2={s.y - 1.1} className="wl-rot-stem" />
               <circle cx={s.x + s.w / 2} cy={s.y - 1.3} r="0.32" className="wl-rot-handle" onPointerDown={(e) => startShape(e, s, 'rotate')}><title>Rotate (15° steps, Alt = 1°)</title></circle>
             </>}

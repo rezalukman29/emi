@@ -6,6 +6,8 @@ import { toast } from 'react-toastify';
 import Modal from '../components/Modal';
 import LayoutCanvas, { type CanvasTool } from '../components/warehouse/LayoutCanvas';
 import RackElevation from '../components/warehouse/RackElevation';
+import AttachPanel, { type CatalogItem } from '../components/warehouse/AttachPanel';
+import { attachedTotals, overAttached } from '../lib/layoutAttachments';
 import { fetchWarehouseStock, fetchWarehouses } from '../lib/warehouseHub';
 import {
   KIND_DEFAULTS, STORAGE, baysOf, blankLayout, deleteLayout, exportLayout, generateRow, importLayout, metrics, newId,
@@ -14,6 +16,7 @@ import {
 } from '../lib/warehouseLayout';
 import { alignShapes, type Align } from '../lib/warehouseLayout';
 import { isTenantAdminUser } from '../lib/tenantUser';
+import { AISLE_MIN, EQUIPMENTS, RACK_PRESETS, equipmentOf, locationCsv, locationList, rackFromPreset, type Equipment, type RackPreset } from '../lib/layoutStandards';
 import '../warehouseHub.css';
 import '../warehouseLayout.css';
 
@@ -21,7 +24,7 @@ import '../warehouseLayout.css';
 // browser until the layout API exists (docs/api-backlog.md §16). Route: /warehouse-layout/edit?wh=<id> (list + map: /warehouse-layout)
 
 const ROLES: ZoneRole[] = ['receiving', 'shipping', 'staging', 'qa', 'returns', 'charging', 'office', 'other'];
-const KINDS: ShapeKind[] = ['rack', 'bulk', 'zone', 'aisle', 'wall', 'column', 'dock'];
+const KINDS: ShapeKind[] = ['rack', 'bulk', 'zone', 'aisle', 'wall', 'column', 'dock', 'pin'];
 const MAX_BG = 1_500_000;
 
 function RowGenerator({ layout, onClose, onCreate }: { layout: Layout; onClose: () => void; onCreate: (s: Shape[]) => void }) {
@@ -106,6 +109,9 @@ export default function WarehouseLayoutPage() {
   const issues = useMemo(() => (draft ? validate(draft) : []), [draft]);
   const badIds = useMemo(() => new Set(issues.flatMap((i) => i.ids)), [issues]);
   const m = draft ? metrics(draft) : null;
+  const catalog = useMemo<CatalogItem[]>(() => rows.map((r) => ({ key: `bg:${r.bgId}`, name: r.name, available: Math.max(0, r.stock), hint: r.rack && r.rack !== '-' ? r.rack : undefined })), [rows]);
+  const attTotals = useMemo(() => attachedTotals(draft?.shapes ?? []), [draft]);
+  const overList = useMemo(() => (draft && rows.length ? overAttached(draft.shapes, new Map(catalog.map((c) => [c.key, c.available]))) : []), [draft, rows.length, catalog]);
   const selected = draft ? draft.shapes.filter((s) => sel.has(s.id)) : [];
   const one = selected.length === 1 ? selected[0] : null;
   useEffect(() => { setSlot(null); setItemQ(''); }, [one?.id]);
@@ -123,6 +129,24 @@ export default function WarehouseLayoutPage() {
     setDraft({ ...draft, shapes: draft.shapes.map((s) => shapes.find((c) => c.id === s.id) ?? s) });
   };
 
+  const addRack = (p: RackPreset) => {
+    if (!draft) return;
+    const n = draft.shapes.filter((s) => s.kind === 'rack').length + 1;
+    const code = `R${String(n).padStart(2, '0')}`;
+    const d = rackFromPreset(p);
+    const s: Shape = { id: newId(), kind: 'rack', code, name: `Rack ${code}`, x: Math.max(0, Math.round(draft.cols / 2 - d.w / 2)), y: Math.max(0, Math.round(draft.rows / 2)), capacity: 0, note: t(`whLayout.std.preset.${p}`), ...d };
+    commit({ ...draft, shapes: [...draft.shapes, s] });
+    setSel(new Set([s.id]));
+  };
+  const exportLocations = () => {
+    if (!draft) return;
+    if (!locationList(draft, draft.locZone).length) { toast.info(t('whLayout.std.noLocations')); return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([locationCsv(draft, draft.locZone)], { type: 'text/csv' }));
+    a.download = `locations-${whName.replace(/\W+/g, '-').toLowerCase() || whId}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
   const add = (kind: ShapeKind, role?: ZoneRole) => {
     if (!draft) return;
     const n = draft.shapes.filter((s) => s.kind === kind).length + 1;
@@ -271,6 +295,7 @@ export default function WarehouseLayoutPage() {
             <div className="wl-tgroup">
               <button type="button" onClick={() => exportLayout(draft, whName)}>{t('whLayout.io.export')}</button>
               <button type="button" onClick={() => fileRef.current?.click()}>{t('whLayout.io.import')}</button>
+              <button type="button" onClick={exportLocations} title={t('whLayout.std.locCsvHint')}>{t('whLayout.std.locCsv')}</button>
             </div>
           </div>
 
@@ -279,11 +304,13 @@ export default function WarehouseLayoutPage() {
               <h3>{t('whLayout.add')}</h3>
               <button type="button" className="primary" onClick={() => setGenOpen(true)}><i className="sw k-rack" />{t('whLayout.gen.open')}</button>
               <button type="button" onClick={() => add('rack')}><i className="sw k-rack" />{t('whLayout.kinds.rack')}</button>
+              {(Object.keys(RACK_PRESETS) as RackPreset[]).map((p) => <button key={p} type="button" onClick={() => addRack(p)} title={t('whLayout.std.presetHint', { w: RACK_PRESETS[p].bayW, d: RACK_PRESETS[p].depth, l: RACK_PRESETS[p].levels })}><i className="sw k-rack" />{t(`whLayout.std.preset.${p}`)}</button>)}
               <button type="button" onClick={() => add('bulk')}><i className="sw k-bulk" />{t('whLayout.kinds.bulk')}</button>
               <button type="button" onClick={() => add('aisle')}><i className="sw k-aisle" />{t('whLayout.kinds.aisle')}</button>
               <button type="button" onClick={() => add('wall')}><i className="sw k-wall" />{t('whLayout.kinds.wall')}</button>
               <button type="button" onClick={() => add('column')}><i className="sw k-column" />{t('whLayout.kinds.column')}</button>
               <button type="button" onClick={() => add('dock')}><i className="sw k-dock" />{t('whLayout.kinds.dock')}</button>
+              <button type="button" onClick={() => add('pin')} title={t('layoutAttach.pinHint')}><i className="sw k-pin" />{t('whLayout.kinds.pin')}</button>
               <h3>{t('whLayout.kinds.zone')}</h3>
               {ROLES.slice(0, 6).map((r) => <button key={r} type="button" onClick={() => add('zone', r)}><i className={`sw r-${r}`} />{t(`whLayout.roles.${r}`)}</button>)}
 
@@ -341,6 +368,14 @@ export default function WarehouseLayoutPage() {
                     <div><b>{m.aisles}</b><span>m² {t('whLayout.kpi.aisles')}</span></div>
                     <div><b>{m.slots}</b><span>{t('whLayout.kpi.slots')}</span></div>
                   </div>
+                  {overList.length > 0 && <>
+                    <h3>{t('layoutAttach.overTitle')}</h3>
+                    <ul className="wl-unplaced">{overList.slice(0, 8).map((o) => <li key={o.key}><span>{o.name}</span><b>{t('layoutAttach.overShort', { total: o.attached, avail: o.available })}</b></li>)}</ul>
+                  </>}
+                  <h3>{t('whLayout.std.title')}</h3>
+                  <label className="wl-field">{t('whLayout.std.equipment')}<select value={equipmentOf(draft)} onChange={(e) => commit({ ...draft, equipment: e.target.value as Equipment })}>{EQUIPMENTS.map((q) => <option key={q} value={q}>{t(`whLayout.std.eq.${q}`, { m: AISLE_MIN[q] })}</option>)}</select></label>
+                  <label className="wl-field">{t('whLayout.std.locZone')}<input value={draft.locZone ?? ''} maxLength={6} placeholder="GD1" onChange={(e) => setDraft({ ...draft, locZone: e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase() })} /></label>
+                  <p className="wl-tip">{t('whLayout.std.locHint', { example: locationList(draft, draft.locZone).find((r) => r.kind === 'rack')?.code ?? 'A01-03-2' })}</p>
                   <h3>{t('whLayout.canvas')}</h3>
                   <div className="wl-xywh two">
                     <label>{t('whLayout.width')}<input type="number" min={16} max={160} value={draft.cols} onChange={(e) => commit({ ...draft, cols: Math.min(160, Math.max(16, Number(e.target.value) || 16)) })} /></label>
@@ -423,6 +458,7 @@ export default function WarehouseLayoutPage() {
                       )}
                     </div>
                   )}
+                  <AttachPanel shape={one} editable onChange={(attach) => patchOne({ attach })} catalog={catalog} totals={attTotals} source="stock" loadingCatalog={stock.isLoading} />
                 </>
               )}
             </aside>

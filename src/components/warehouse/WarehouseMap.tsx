@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import LayoutCanvas, { type MapMode } from './LayoutCanvas';
 import RackElevation from './RackElevation';
+import AttachPanel from './AttachPanel';
+import { attachedTotals } from '../../lib/layoutAttachments';
 import { pickRoute, placementForItem, shapeForItem, slotCode, statsByShape, useLayout } from '../../lib/warehouseLayout';
 import type { Movement, StockRow, Warehouse } from '../../lib/warehouseHub';
 
@@ -112,7 +114,7 @@ export default function WarehouseMap({ warehouse, physical, rows, movements, loa
           </div>
         </div>
 
-        <aside className="wl-detail">
+        <aside className={`wl-detail${shape ? ' sheet' : ''}`}>
           {!shape ? (
             <>
               <h3>{t('whLayout.map.summary')}</h3>
@@ -134,7 +136,7 @@ export default function WarehouseMap({ warehouse, physical, rows, movements, loa
             </>
           ) : (
             <>
-              <h3>{shape.name}</h3>
+              <div className="wl-props-head"><h3>{shape.name}</h3><button type="button" className="btn btn-ghost" onClick={() => setPicked(null)} aria-label={t('layoutAttach.close')}>×</button></div>
               <span className="wl-kind">{shape.role ? t(`whLayout.roles.${shape.role}`) : t(`whLayout.kinds.${shape.kind}`)} · {shape.code}</span>
               {pct !== null && <div className="wl-cap"><span style={{ width: `${Math.min(100, pct)}%` }} className={pct >= 90 ? 'full' : pct >= 75 ? 'high' : ''} /><b>{t('whLayout.map.capPct', { pct })}</b></div>}
               <dl>
@@ -146,7 +148,8 @@ export default function WarehouseMap({ warehouse, physical, rows, movements, loa
               <ul className="wl-detail-items">
                 {(st?.items ?? []).slice(0, 10).map((r) => <li key={r.bgId} className={r.level}><span>{r.name}</span><b>{r.stock}</b></li>)}
               </ul>
-              {(st?.items.length ?? 0) === 0 && <p className="wl-tip">{t('whLayout.map.emptyShape')}</p>}
+              {(st?.items.length ?? 0) === 0 && shape.kind !== 'pin' && <p className="wl-tip">{t('whLayout.map.emptyShape')}</p>}
+              {(shape.attach || shape.kind === 'pin') && <AttachPanel shape={shape} editable={false} catalog={rows.map((r) => ({ key: `bg:${r.bgId}`, name: r.name, available: Math.max(0, r.stock) }))} totals={attachedTotals(layout?.shapes ?? [])} source="stock" />}
             </>
           )}
         </aside>

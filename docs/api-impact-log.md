@@ -9,6 +9,11 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-12-01 — Realistic layouts + attachments
+- Endpoints: none changed, none added. Reads only data already fetched: warehouse stock (`GET /v1/barang-gudang/gudang/{id}` through the hub query `whHubStock`) and event lines (existing event-item GET via `useGetEventItem`). No writes.
+- Local data: layout JSON gains optional `equipment`, `locZone`, `shape.attach { images[{id, caption}], items[{key, name, qty, unit?, photo?}] }`, kind `pin`. New IndexedDB `emi-layout-images` for photo blobs. Same localStorage keys; normalised on load.
+- Butuh API: F-20 in backend-notes (layout storage + attachment fields + image upload).
+
 ## 2026-12-01 — Bug report v3 (reproduction steps)
 - Endpoints: none changed (docs only).
 

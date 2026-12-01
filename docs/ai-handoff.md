@@ -63,6 +63,14 @@ Real-data screens that are slow until an API exists:
 
 ---
 
+## 2026-12-01 — Realistic layouts + attachments (photos, items, pins)
+- What: real-world standards for both layout editors and photo / item attachments on blocks and pins. Research, roast and open questions: `docs/layout-research-2026-12-01.md`.
+- Files: `src/lib/layoutStandards.ts`, `src/lib/layoutAttachments.ts`, `src/lib/layoutImages.ts` (new); `src/lib/warehouseLayout.ts`, `src/lib/eventLayout.ts`, `src/components/warehouse/AttachPanel.tsx` (new), `LayoutCanvas.tsx`, `WarehouseMap.tsx`, `src/pages/WarehouseLayoutPage.tsx`, `src/components/event/EventLayoutPanel.tsx`, `src/warehouseLayout.css`, locales (`layoutAttach.*`, `whLayout.std.*`, `evLayout.std.*`).
+- State: preview only. Photo bytes are in IndexedDB `emi-layout-images` (store `images`), never in localStorage; layout JSON keeps `attach.images[].id`. Deleting a photo in the panel deletes its blob; deleting a whole block does not yet clean its blobs (small leak, noted). Exported layout JSON carries photo ids but not the photos.
+- Item keys: `bg:<barang_gudang id>` (warehouse) and `ev:<event line id>` (event). Event "unplaced" = booked line not linked by area/zone and not fully attached.
+- Open: owner decisions in the research doc §4; Butuh API F-20.
+- Checks: tsc 0, build OK, lint 12 errors / 1 warning (baseline), tests 77/77; Playwright screenshots desktop + 390 px, no horizontal scroll, no page errors.
+
 ## 2026-12-01 — Bug report v3: how to reproduce each backend bug
 - Who: Claude. Why: owner asked that the PDF explains in detail how to reproduce the complex-workflow backend bugs.
 - `docs/qa/EMI-Laporan-Bug-2026-11-29.pdf` v3 (11 pages): new section 6 with shared setup and, per bug E-1 … E-9: starting state, UI steps, exact API calls (curl with placeholder ids/headers, no secrets), expected vs actual values, direction of fix.

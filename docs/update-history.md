@@ -11,6 +11,15 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-12-01 — Layouts match the real world + photo / item attachments
+- Who: Claude. Why: owner asked to make Warehouse Layout and Event Layout realistic (research in `docs/layout-research-2026-12-01.md`) and, as extra scope, to attach photos and needed items to spots on both maps.
+- New pure modules: `src/lib/layoutStandards.ts` (aisle minimum per equipment, rack presets, facing-gap check, location codes + CSV, table presets, 1.5 m table clearance, capacity per m², exits needed), `src/lib/layoutAttachments.ts` (attachment model, normalise / migrate, totals, over-attached, unplaced booked lines), `src/lib/layoutImages.ts` (compress ≤ 1280 px JPEG 0.75, IndexedDB `emi-layout-images`).
+- Model: `Shape.attach?`, new kind `pin`, `Layout.equipment?`, `Layout.locZone?` — all optional, old data loads unchanged; stored layouts are normalised on load and on import. Keys unchanged (`emi.whLayout.v1`, `emi.eventLayout.v2`).
+- Warehouse: `validate` gains `tightAisle`; `narrowAisle` now uses the equipment minimum (was fixed 2 m). Template bulk lanes moved apart. Editor: rack presets, equipment + location prefix, Location list (CSV), pin, attach panel, over-stock list. Hub map: read-only attach panel, bottom sheet on phones.
+- Event: table presets (`TableSpec.length` for banquet tables), real sizes in templates (Ø1.8 / Ø1.5 m) + emergency/side exits, checks `tightTables`, `fewExits`, `crowded`, capacity in the status bar, buffet / photo booth / pin elements, attach panel, "Not on the map yet" list.
+- Tests: `tests/layoutStandards.test.cjs` (9), `tests/layoutAttachments.test.cjs` (6). Checks: tsc 0, build OK, lint 12/1 (unchanged), tests 77/77.
+- API: none called new; item search uses data already loaded by GETs (`/v1/barang-gudang/gudang/{id}` via the hub, event lines via the existing event-item GET). Butuh API: F-20.
+
 ## 2026-12-01 — Bug report v3: how to reproduce each backend bug
 - Who: Claude. Why: owner asked that the PDF explains in detail how to reproduce the complex-workflow backend bugs.
 - `docs/qa/EMI-Laporan-Bug-2026-11-29.pdf` v3 (11 pages): new section 6 with shared setup and, per bug E-1 … E-9: starting state, UI steps, exact API calls (curl with placeholder ids/headers, no secrets), expected vs actual values, direction of fix.
