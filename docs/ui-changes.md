@@ -111,6 +111,10 @@ checked at 390 px and tablets at 768 px.
 
 ## UI change log (newest first)
 
+### 2026-12-02 — Responsive audit
+- Phone forms: 14 px space between stacked rows (New Event dates were touching). All 49 screens and main dialogs checked at 320–1280 px.
+
+
 ### 2026-12-02 — Review
 - No visible change. Photos of deleted layout blocks are now cleaned from the browser after 24 h.
 

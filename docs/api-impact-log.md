@@ -9,6 +9,9 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-12-02 — Responsive audit
+- Endpoints: none. Local data: none.
+
 ## 2026-12-02 — Review + backend requirements doc
 - Endpoints: none changed. Local data: IndexedDB `emi-layout-images` now cleaned of unused photos (>24 h, not referenced by `emi.whLayout.v1` / `emi.eventLayout.v1|v2`).
 - Full backend list: `docs/backend-requirements-2026-12-02.md`.

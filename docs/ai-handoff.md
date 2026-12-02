@@ -63,6 +63,12 @@ Real-data screens that are slow until an API exists:
 
 ---
 
+## 2026-12-02 — Responsive audit of all screens
+- Who: Claude. Why: owner asked to make sure every screen is responsive.
+- Checked 49 routes × 5 widths (320, 390, 768, 1024, 1280 px): no horizontal page scroll anywhere. Checked 9 dialogs/drawers at 320 and 390 px (New Event, Add Items, Import, Export menu, row detail, item history, New Item, Add Warehouse Item, Finance): all fit inside the screen.
+- Fix: on phones, stacked form rows (New Event: Finish date → Event date) had no space between them → `src/sourceResponsive.css`.
+- Not covered: real phones (emulated widths only); Event Agenda "add" dialog could not be opened by the script (button name), checked visually earlier.
+
 ## 2026-12-02 — Review of the new features + backend requirements document
 - Who: Claude. Why: owner asked to review all new features once more and to write the backend requirements.
 - Review: 12 screens (Warehouse Hub, Warehouse Layout list + editor, Warehouse Inventory + item history, Event Agenda, Event Detail tabs, Event report, Finance, Category import, Inventory, landing, PRD) in light, dark and phone size: no errors, no 404, no sideways scroll; item history opens with entries.

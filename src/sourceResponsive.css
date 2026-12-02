@@ -129,6 +129,8 @@
   .inv-pick-list, .inv-pick-right .cart-list { max-height: 42vh; max-height: 42dvh; min-height: 200px; }
 
   .form-row { grid-template-columns: 1fr; }
+  /* review 2026-12-02: stacked rows (e.g. Finish date → Event date) had no space between them */
+  .form-row + .form-row, .form-row + .form-group { margin-top: 14px; }
 
   /* Picker rows: info on top, qty + Add underneath; warehouse select can shrink */
   .inv-pick-row { flex-wrap: wrap; }
