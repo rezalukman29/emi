@@ -70,3 +70,16 @@ test('image compression target size: longest side 1280 px, never upscales', () =
   assert.deepEqual(j(img.fitSize(1000, 5000)), { w: 256, h: 1280 });
   assert.deepEqual(j(img.fitSize(0, 10)), { w: 0, h: 0 });
 });
+
+test('review 2026-12-02: orphan photo sweep keeps referenced and fresh photos', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../src/lib/layoutImages.ts'), 'utf8');
+  const out = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const ex = {}; vm.runInNewContext(out, { exports: ex, Date, Math, Number, String, Object, Array, Set, Map, Promise, JSON, parseInt, setTimeout });
+  const now = Date.parse('2026-12-02T12:00:00Z');
+  const id = (ms) => 'img' + ms.toString(36) + 'abc123';
+  const old1 = id(now - 3 * 86400000), old2 = id(now - 2 * 86400000), fresh = id(now - 3600000);
+  const refs = ex.collectImageIds({ warehouses: { 1: { shapes: [{ attach: { images: [{ id: old1 }] } }] } } });
+  assert.equal(refs.has(old1), true);
+  const gone = ex.orphanIds([old1, old2, fresh, 'weird'], refs, now);
+  assert.equal(JSON.stringify(gone), JSON.stringify([old2]));
+});

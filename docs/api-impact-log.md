@@ -9,6 +9,10 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-12-02 — Review + backend requirements doc
+- Endpoints: none changed. Local data: IndexedDB `emi-layout-images` now cleaned of unused photos (>24 h, not referenced by `emi.whLayout.v1` / `emi.eventLayout.v1|v2`).
+- Full backend list: `docs/backend-requirements-2026-12-02.md`.
+
 ## 2026-12-01 — Realistic layouts + attachments
 - Endpoints: none changed, none added. Reads only data already fetched: warehouse stock (`GET /v1/barang-gudang/gudang/{id}` through the hub query `whHubStock`) and event lines (existing event-item GET via `useGetEventItem`). No writes.
 - Local data: layout JSON gains optional `equipment`, `locZone`, `shape.attach { images[{id, caption}], items[{key, name, qty, unit?, photo?}] }`, kind `pin`. New IndexedDB `emi-layout-images` for photo blobs. Same localStorage keys; normalised on load.

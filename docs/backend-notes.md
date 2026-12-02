@@ -25,6 +25,8 @@ Last staging check: **2026-11-27**, read-only. "Still" means the item was still 
 
 ---
 
+> **Start here (2026-12-02):** prioritised list with endpoints and fields → `docs/backend-requirements-2026-12-02.md`.
+
 ## A. Bugs and data problems found on staging
 
 > How to reproduce E-1 … E-9 step by step (UI + curl): `docs/qa/reproduce-backend-bugs-2026-11-29.md` and section 6 of `docs/qa/EMI-Laporan-Bug-2026-11-29.pdf`.

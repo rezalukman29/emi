@@ -111,6 +111,10 @@ checked at 390 px and tablets at 768 px.
 
 ## UI change log (newest first)
 
+### 2026-12-02 — Review
+- No visible change. Photos of deleted layout blocks are now cleaned from the browser after 24 h.
+
+
 ### 2026-12-01 — Realistic layouts + photo / item attachments
 - Before: aisle warning was a fixed "narrower than 2 m"; racks and tables had made-up sizes (2.2 m round tables); no capacity, exits or table spacing; no way to keep a reference photo or the items a spot needs.
 - After: see the three map entries above (presets, standards panel, CSV location list, new checks, capacity line, pins, Photos / Items panels, lightbox, bottom sheet, unplaced list). Templates: ballroom gets an emergency exit, garden a side exit, tables Ø1.8 / Ø1.5 m.

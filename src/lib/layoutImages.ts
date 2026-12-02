@@ -82,3 +82,33 @@ export function imageUrl(id: string): Promise<string | null> {
   }
   return p;
 }
+
+// ── housekeeping (review 2026-12-02): photos of deleted blocks stayed in IndexedDB forever ──
+/** Every image id referenced anywhere in a stored layout JSON value. */
+export function collectImageIds(value: unknown, out = new Set<string>()): Set<string> {
+  if (Array.isArray(value)) value.forEach((v) => collectImageIds(v, out));
+  else if (value && typeof value === 'object') {
+    const o = value as Record<string, unknown>;
+    if (Array.isArray(o.images)) for (const im of o.images) if (im && typeof (im as { id?: unknown }).id === 'string') out.add((im as { id: string }).id);
+    Object.values(o).forEach((v) => collectImageIds(v, out));
+  }
+  return out;
+}
+/** Time an image was stored, from its id (img<base36 ms>…); 0 when unknown. */
+export const imageTime = (id: string) => { const m = /^img([0-9a-z]{8})/.exec(id); return m ? parseInt(m[1], 36) : 0; };
+/** Ids to delete: not referenced by any saved layout and older than the grace period (unsaved drafts keep theirs). */
+export function orphanIds(stored: string[], referenced: Set<string>, now: number, graceMs = 24 * 3600 * 1000) {
+  return stored.filter((id) => !referenced.has(id) && imageTime(id) > 0 && now - imageTime(id) > graceMs);
+}
+const LAYOUT_KEYS = ['emi.whLayout.v1', 'emi.eventLayout.v2', 'emi.eventLayout.v1'];
+/** Removes photos no saved layout uses any more. Safe to call on page load; never throws. */
+export async function sweepOrphanImages(): Promise<number> {
+  try {
+    const refs = new Set<string>();
+    for (const k of LAYOUT_KEYS) { try { const raw = localStorage.getItem(k); if (raw) collectImageIds(JSON.parse(raw), refs); } catch { /* unreadable → skip */ } }
+    const keys = await tx<IDBValidKey[]>('readonly', (st) => st.getAllKeys());
+    const gone = orphanIds(keys.map(String), refs, Date.now());
+    for (const id of gone) await deleteImage(id);
+    return gone.length;
+  } catch { return 0; }
+}

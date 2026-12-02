@@ -63,6 +63,13 @@ Real-data screens that are slow until an API exists:
 
 ---
 
+## 2026-12-02 — Review of the new features + backend requirements document
+- Who: Claude. Why: owner asked to review all new features once more and to write the backend requirements.
+- Review: 12 screens (Warehouse Hub, Warehouse Layout list + editor, Warehouse Inventory + item history, Event Agenda, Event Detail tabs, Event report, Finance, Category import, Inventory, landing, PRD) in light, dark and phone size: no errors, no 404, no sideways scroll; item history opens with entries.
+- Fix: photos of deleted layout blocks stayed in the browser forever (gap from 0026) → `sweepOrphanImages()` in `src/lib/layoutImages.ts` removes photos no saved layout uses and older than 24 h, run when Warehouse Layout opens. Test added (tests 78/78).
+- New doc: `docs/backend-requirements-2026-12-02.md` (+ PDF `docs/qa/EMI-Kebutuhan-Backend-2026-12-02.pdf`): priorities (P0 stock integrity → P1 new features → P2), per-feature tables/endpoints/fields, browser data to migrate, PM decisions, hand-over checklist.
+- API: none changed. Checks: tsc 0, build OK, lint 12/1 (unchanged), tests 78/78.
+
 ## 2026-12-01 — Realistic layouts + attachments (photos, items, pins)
 - What: real-world standards for both layout editors and photo / item attachments on blocks and pins. Research, roast and open questions: `docs/layout-research-2026-12-01.md`.
 - Files: `src/lib/layoutStandards.ts`, `src/lib/layoutAttachments.ts`, `src/lib/layoutImages.ts` (new); `src/lib/warehouseLayout.ts`, `src/lib/eventLayout.ts`, `src/components/warehouse/AttachPanel.tsx` (new), `LayoutCanvas.tsx`, `WarehouseMap.tsx`, `src/pages/WarehouseLayoutPage.tsx`, `src/components/event/EventLayoutPanel.tsx`, `src/warehouseLayout.css`, locales (`layoutAttach.*`, `whLayout.std.*`, `evLayout.std.*`).

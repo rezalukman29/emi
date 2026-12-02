@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery } from 'react-query';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { metrics, useAllLayouts } from '../lib/warehouseLayout';
 import { isTenantAdminUser } from '../lib/tenantUser';
 import '../warehouseHub.css';
 import '../warehouseLayout.css';
+import { sweepOrphanImages } from '../lib/layoutImages';
 
 // Warehouse Layout (owner 2026-11-27: "layouting is better as its own menu, not tied to Warehouse Hub").
 // One place for floor plans: every physical warehouse with a small picture of its plan and its status, and the
@@ -16,6 +17,7 @@ import '../warehouseLayout.css';
 // PREVIEW: layouts are stored in this browser until the API in docs/api-backlog.md §16 exists.
 
 export default function WarehouseLayoutsPage() {
+  useEffect(() => { void sweepOrphanImages(); }, []); // review 2026-12-02: free photos of deleted blocks
   const { t, i18n } = useTranslation();
   const [params, setParams] = useSearchParams();
   const layouts = useAllLayouts();

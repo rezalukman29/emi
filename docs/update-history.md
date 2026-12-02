@@ -11,6 +11,13 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-12-02 — Review of the new features + backend requirements document
+- Who: Claude. Why: owner asked to review all new features once more and to write the backend requirements.
+- Review: 12 screens (Warehouse Hub, Warehouse Layout list + editor, Warehouse Inventory + item history, Event Agenda, Event Detail tabs, Event report, Finance, Category import, Inventory, landing, PRD) in light, dark and phone size: no errors, no 404, no sideways scroll; item history opens with entries.
+- Fix: photos of deleted layout blocks stayed in the browser forever (gap from 0026) → `sweepOrphanImages()` in `src/lib/layoutImages.ts` removes photos no saved layout uses and older than 24 h, run when Warehouse Layout opens. Test added (tests 78/78).
+- New doc: `docs/backend-requirements-2026-12-02.md` (+ PDF `docs/qa/EMI-Kebutuhan-Backend-2026-12-02.pdf`): priorities (P0 stock integrity → P1 new features → P2), per-feature tables/endpoints/fields, browser data to migrate, PM decisions, hand-over checklist.
+- API: none changed. Checks: tsc 0, build OK, lint 12/1 (unchanged), tests 78/78.
+
 ## 2026-12-01 — Layouts match the real world + photo / item attachments
 - Who: Claude. Why: owner asked to make Warehouse Layout and Event Layout realistic (research in `docs/layout-research-2026-12-01.md`) and, as extra scope, to attach photos and needed items to spots on both maps.
 - New pure modules: `src/lib/layoutStandards.ts` (aisle minimum per equipment, rack presets, facing-gap check, location codes + CSV, table presets, 1.5 m table clearance, capacity per m², exits needed), `src/lib/layoutAttachments.ts` (attachment model, normalise / migrate, totals, over-attached, unplaced booked lines), `src/lib/layoutImages.ts` (compress ≤ 1280 px JPEG 0.75, IndexedDB `emi-layout-images`).
