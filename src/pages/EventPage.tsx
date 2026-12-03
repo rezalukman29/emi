@@ -615,7 +615,7 @@ export default function EventPage() {
   }
   async function confirmDelete() {
     if (!isTenantAdminUser()) return;
-    if (deletingId === null || !deleteConfirmed) return;
+    if (deletingId === null || !deleteConfirmed || delBlocked) return;
     try {
       setIsDeleting(true);
       const result = await InventoryService.deleteEvent({
@@ -647,7 +647,11 @@ export default function EventPage() {
   const delItemCount = Number(delTarget?.total_items);
   const delNeedsTyping = !(delTarget && delTarget.total_items !== null && delTarget.total_items !== undefined && Number.isFinite(delItemCount) && delItemCount === 0);
   const delName = String(delTarget?.name ?? "").trim();
-  const deleteConfirmed = !delNeedsTyping || (delName !== "" && deleteConfirmText.trim().toLowerCase() === delName.toLowerCase());
+  // Owner 2026-12-03: an event that still has booked items may NOT be deleted until it is finished (For Return done).
+  // Deleting it anyway leaves the stock reserved on the server (QA R-3). Override with an admin password = needs an API.
+  const delFinished = Number((delTarget as { is_finished?: unknown } | undefined)?.is_finished) === 1;
+  const delBlocked = delNeedsTyping && !delFinished;
+  const deleteConfirmed = !delBlocked && (!delNeedsTyping || (delName !== "" && deleteConfirmText.trim().toLowerCase() === delName.toLowerCase()));
 
   function EventCard({ r, onDelete, navigate }: EventRowProps) {
     const days = daysUntil(r.event_start);
@@ -1753,7 +1757,13 @@ export default function EventPage() {
         <p className="confirm-msg">
           {t("wording.areYouSureYouWantToDeletePrefix")}{delTarget?.name}&rdquo;?
         </p>
-        {delNeedsTyping && <div className="del-type-confirm form-group">
+        {delBlocked && <div className="del-blocked" role="alert">
+          <b>{Number.isFinite(delItemCount) && delItemCount > 0 ? t("eventDelete.blockedTitle", { count: delItemCount }) : t("eventDelete.blockedTitleUnknown")}</b>
+          <p>{t("eventDelete.blockedBody")}</p>
+          <button type="button" className="btn-save-modal" onClick={() => { setDeleteOpen(false); navigate(`/event-detail?id=${deletingId}`); }}>{t("eventDelete.openEvent")}</button>
+          <small>{t("eventDelete.passwordPending")}</small>
+        </div>}
+        {delNeedsTyping && !delBlocked && <div className="del-type-confirm form-group">
           <p className="del-type-warn">
             {Number.isFinite(delItemCount) && delItemCount > 0
               ? t("eventDelete.hasItems", { count: delItemCount })

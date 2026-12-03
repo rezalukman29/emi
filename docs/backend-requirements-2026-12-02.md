@@ -19,7 +19,7 @@ Legenda prioritas: **P0** = merusak data stok sekarang · **P1** = fitur baru su
 
 | Sprint | Isi | Kenapa |
 |---|---|---|
-| 1 (P0) | E-1, E-2, E-3, E-4, E-5, E-6, E-7, B-20, B-21 | Stok gudang bisa salah (tes: 6 unit tercatat 55, lalu 9 → 18). Semua fitur lain bergantung pada angka stok yang benar |
+| 1 (P0) | R-1, R-2, R-3, E-1, E-2, E-3, E-4, E-5, E-6, E-7, B-20, B-21 | Stok gudang bisa salah (tes: 6 unit tercatat 55, lalu 9 → 18). Semua fitur lain bergantung pada angka stok yang benar |
 | 2 (P1) | F-11 ketersediaan per tanggal, F-13 jadwal gudang, F-16 riwayat barang | Inti model sewa (barang keluar–kembali). Web sekarang menebak dari tanggal event dan butuh ±12 detik untuk riwayat |
 | 3 (P1) | F-20 layout + upload file, F-17 agenda event, F-14 keuangan proyek | Fitur sudah jadi di web, tapi data hanya ada di satu browser |
 | 4 (P2) | F-18 import massal, F-19 export semua halaman, F-01 checklist, F-02 riwayat event, F-12 3 Star (AI) | Produktivitas |
@@ -137,6 +137,9 @@ Data sekarang: localStorage `emi.finance.v1`. Biaya vendor (rental + outsource) 
 ---
 
 ## 6. Keputusan PM yang memengaruhi backend (P3)
+
+**Sudah diputuskan PM (2026-12-03), lihat `docs/qa/reproduce-rules-2026-12-03.md`:** (1) stok dipotong di tahap dengan `cutting_stock = true` → bug R-1; (2) arti 1 scan mengikuti pengaturan QR Type event (GROUP = per baris, INDIVIDUAL = per unit) → bug R-2; (8) event yang masih punya booking tidak boleh dihapus sebelum selesai, atau harus pakai password → bug R-3 + endpoint password (Butuh API).
+
 
 1. Stok dipotong **saat booking** (perilaku sekarang) atau di tahap "on preparing items" (`cutting_stock`)? Tidak ada tahap dengan `stock_return` — stok hanya kembali lewat For Return. (E-9)
 2. **1 scan = 1 unit atau 1 baris?** Web menganggap baris selesai setelah 1 scan; server menghitung per unit. (E-5, W-9)

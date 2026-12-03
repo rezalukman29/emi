@@ -502,6 +502,11 @@
     }
   },
   "eventDelete": {
+    "blockedTitle": "This event still has booked items ({{count}} lines)",
+    "blockedTitleUnknown": "This event may still have booked items",
+    "blockedBody": "Finish the event first: close it, check the items and confirm For Return. Then the stock is back and the event can be deleted.",
+    "openEvent": "Open the event",
+    "passwordPending": "Deleting with an admin password is planned (waiting for the backend).",
     "hasItems": "This event already has {{count}} item(s). Deleting it cannot be undone.",
     "mayHaveItems": "This event may have items. Deleting it cannot be undone.",
     "typeName": "To confirm, type the event name:"

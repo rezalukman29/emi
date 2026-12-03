@@ -267,6 +267,8 @@ interface DisplayItem {
   checking: boolean;
   warehouseItem: boolean;
   scanInValue: number;
+  /** units scanned back (scan_out), for INDIVIDUAL scan events (owner 2026-12-03) */
+  scanOutValue?: number;
   scanIn: string | null;
   scanOut: string | null;
   note: string;
@@ -407,6 +409,7 @@ function mapEventItem(
     warehouseItem:
       item.is_ware_house_item.Valid && item.is_ware_house_item.Int64 === 1,
     scanInValue: Number(item.scan_in ?? 0),
+    scanOutValue: Number(item.scan_out ?? 0),
     scanIn,
     scanOut,
     note: item.notes,
@@ -1373,7 +1376,14 @@ export default function EventDetailPage() {
     ?.trim()
     .toUpperCase()
     .replace(/\s+/g, "_");
+  // Owner 2026-12-03: the event's QR type decides what one scan means.
+  // GROUP = one scan covers the whole line; INDIVIDUAL = one scan per unit, so a line is done only when every unit is scanned.
+  const perUnitScan = String(eventDetail?.scan_type ?? "").toUpperCase() === "INDIVIDUAL";
   const isItemScannedForCurrentStatus = (item: DisplayItem) => {
+    if (perUnitScan && item.qty > 0) {
+      if (currentScanAction === "SCAN_IN") return Number(item.scanInValue ?? 0) >= item.qty;
+      if (currentScanAction === "SCAN_OUT") return Number(item.scanOutValue ?? 0) >= item.qty;
+    }
     if (currentScanAction === "SCAN_IN") return Boolean(item.scanIn);
     if (currentScanAction === "SCAN_OUT") return Boolean(item.scanOut);
     return item.scanned;

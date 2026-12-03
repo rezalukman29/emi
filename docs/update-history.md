@@ -11,6 +11,12 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-12-03 — PM rules for stock cut / scan / delete, deeper test, report
+- Who: Claude. PM decisions: stock is cut at the stage with `cutting_stock=true`; what one scan means follows the event's QR Type (GROUP = whole line, INDIVIDUAL = per unit); an event with bookings may not be deleted until finished (or with a password).
+- Deeper E2E on staging (QA-R2/R3 data, all deleted): backend breaks all three rules → R-1, R-2, R-3 in backend-notes; report + reproduction: `docs/qa/EMI-Laporan-Uji-Lanjutan-2026-12-03.pdf`, `docs/qa/reproduce-rules-2026-12-03.md`.
+- Web: (W-13) Event Detail honours QR Type — INDIVIDUAL lines count as scanned only when every unit is scanned (new `scanOutValue` on DisplayItem); (W-14) Events delete dialog blocks events that still have booked items and are not finished, with "Open the event" (`eventDelete.blocked*`, `.del-blocked`). Password override waits for the API.
+- API: none changed. Checks: tsc 0, build OK, lint 12/1 (unchanged), tests 78/78; both web changes verified in the browser with QA data.
+
 ## 2026-12-02 — Responsive audit of all screens
 - Who: Claude. Why: owner asked to make sure every screen is responsive.
 - Checked 49 routes × 5 widths (320, 390, 768, 1024, 1280 px): no horizontal page scroll anywhere. Checked 9 dialogs/drawers at 320 and 390 px (New Event, Add Items, Import, Export menu, row detail, item history, New Item, Add Warehouse Item, Finance): all fit inside the screen.

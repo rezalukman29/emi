@@ -111,6 +111,11 @@ checked at 390 px and tablets at 768 px.
 
 ## UI change log (newest first)
 
+### 2026-12-03 — Scan per QR Type, delete blocked while booked
+- Event Detail (QR Type INDIVIDUAL): an item stays "to scan" and Next stays disabled until every unit is scanned (before: one scan finished the line).
+- Events → Delete: an event with booked items that is not finished shows an orange box ("still has booked items — finish it first") with "Open the event"; Delete is disabled. Note: admin password override will come with the API.
+
+
 ### 2026-12-02 — Responsive audit
 - Phone forms: 14 px space between stacked rows (New Event dates were touching). All 49 screens and main dialogs checked at 320–1280 px.
 

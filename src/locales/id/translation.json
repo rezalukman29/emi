@@ -502,6 +502,11 @@
     }
   },
   "eventDelete": {
+    "blockedTitle": "Event ini masih punya barang dibooking ({{count}} baris)",
+    "blockedTitleUnknown": "Event ini mungkin masih punya barang dibooking",
+    "blockedBody": "Selesaikan event dulu: tutup event, cek barang, lalu konfirmasi For Return. Setelah stok kembali, event bisa dihapus.",
+    "openEvent": "Buka event",
+    "passwordPending": "Hapus dengan password admin sedang direncanakan (menunggu backend).",
     "hasItems": "Event ini sudah punya {{count}} barang. Penghapusan tidak bisa dibatalkan.",
     "mayHaveItems": "Event ini mungkin punya barang. Penghapusan tidak bisa dibatalkan.",
     "typeName": "Untuk konfirmasi, ketik nama event:"
