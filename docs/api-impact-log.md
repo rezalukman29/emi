@@ -9,6 +9,9 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-12-03 — Owner UX round + Event Parties
+- Endpoints: none changed. New local data: `emi.eventParties.v1` (Parties preview). Butuh API: F-21.
+
 ## 2026-12-03 — PM rules (stock cut / scan / delete)
 - Endpoints: none changed. Web reads `scan_type` from the event (already in the payload) and `is_finished` from the event list to block delete.
 - Butuh API: R-1 (cut at stage), R-2 (scan per QR Type), R-3 (refuse delete + password override endpoint).

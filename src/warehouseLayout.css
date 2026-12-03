@@ -445,3 +445,27 @@
   .wl-detail.sheet::before { content: ''; display: block; width: 40px; height: 4px; margin: -4px auto 10px; border-radius: 2px; background: var(--border-2); }
 }
 @media (prefers-reduced-motion: reduce) { .wl-att-thumb.loading { animation: none; } }
+
+/* ── Owner 2026-12-03: focus mode, sticky side panels, edit history ── */
+body.layout-focus .sidebar, body.layout-focus .sidebar-backdrop { display: none !important; }
+body.layout-focus .main { padding-left: 20px; padding-right: 20px; }
+@media (min-width: 1101px) {
+  /* the left element list and the right properties panel stay in view while the page scrolls */
+  .wl-editor > .wl-tools, .wl-editor > .wl-props { position: sticky; top: 8px; max-height: calc(100vh - 96px); max-height: calc(100dvh - 96px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .wl-editor > :not(.wl-tools):not(.wl-props) { position: sticky; top: 8px; }
+}
+.el-history { margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--white); max-height: 260px; overflow-y: auto; }
+.el-history header { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.el-history header small { color: var(--text-muted); font-size: 12px; flex: 1; }
+.el-history-x { border: 0; background: none; font-size: 18px; color: var(--text-muted); cursor: pointer; line-height: 1; }
+.el-history ol { list-style: none; margin: 0; padding: 0 0 0 4px; position: relative; }
+.el-history ol::before { content: ''; position: absolute; left: 8px; top: 8px; bottom: 8px; width: 2px; background: var(--border); }
+.el-history li { position: relative; display: flex; align-items: center; gap: 10px; padding: 5px 0 5px 22px; font-size: 13px; color: var(--text-2); }
+.el-history li .dot { position: absolute; left: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--white); border: 2px solid var(--text-muted); }
+.el-history li.now { color: var(--text); font-weight: 600; }
+.el-history li.now .dot { background: var(--brand, #4f46e5); border-color: var(--brand, #4f46e5); }
+.el-history li small { color: var(--text-muted); font-weight: 500; }
+.el-history li span:not(.dot) { flex: 1; min-width: 0; }
+.el-history li button { border: 1px solid var(--border); background: var(--white); color: var(--text-2); border-radius: 7px; padding: 3px 9px; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.el-history li button:hover { border-color: var(--brand, #4f46e5); color: var(--brand, #4f46e5); }
+.el-history-empty { margin: 0; color: var(--text-muted); font-size: 13px; }

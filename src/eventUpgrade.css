@@ -571,3 +571,7 @@
 .inv-avail-note strong { color: var(--orange); }
 .inv-clash { margin-top: 3px; display: inline-block; padding: 1px 8px; border-radius: 6px; background: var(--orange-bg); color: var(--orange); font-size: 11.5px; font-weight: 600; }
 .inv-clash span { font-weight: 400; }
+
+/* Owner 2026-12-03: hide the floating chat button while a drawer or modal is open (it covered footer buttons). */
+body:has(.drawer-overlay) .chatbot-trigger, body:has(.modal-overlay.open) .chatbot-trigger { display: none; }
+.drawer-body { overscroll-behavior: contain; }

@@ -11,6 +11,19 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-12-03 — Owner UX round: menu, overlays, checklist bug, layout focus/history, Event Parties
+- Who: Claude. Why: owner's 9-point list (screenshots on event-checklist, event detail, event layout).
+- 1 Menu regrouped by job: Home · Events (Event, Calendar, Agenda, Checklist, Settings) · Warehouse (Hub, Warehouse Inventory, Event Inventory, Warehouse Layout, Sync) · Catalogue (Items, Category, Unit, QR Code) · Vendors (Production, Rent, Outsource — now its own section) · Finance · Report · AI Tools · Setup (Warehouses, Area, Sub Area) · System (Users, Log, Product Knowledge). `src/components/Sidebar.tsx`, `navigation.sections.*`.
+- 2 Page behind drawers/modals no longer scrolls (`src/lib/scrollLock.ts`, used by Drawer + Modal; locks `main.main`, which is the real scroller).
+- 3 Checklist drawer footer: Delete left, Close at the right edge (removed the 84 px padding); floating chat button hides while a drawer/modal is open.
+- 4 Bug: after Done → proof dialog → Cancel, the task drawer was rendered twice and an invisible overlay blocked every click (same React key `item.id` on drawer and dialog). Keys prefixed. Reproduced and verified fixed.
+- 5 Event ⋯ menu: Group Items and Bulk Assign Ownership disabled (with reason) when the event has no items.
+- 6 Layout editors: left element list and right properties panel are sticky with their own scroll.
+- 7 New elements no longer land exactly on the centre on top of each other (looked like "one click duplicates"): first free spot around the centre. Focus mode while editing hides the app menu (toggle "Show menu"); the warehouse layout editor always opens in focus mode.
+- 8 Edit history panel in the event layout editor ("History (n)"): readable steps (added/removed/moved/changed/space…), "Go back here" to any step, later steps stay on Redo. `src/lib/layoutHistory.ts`.
+- 9 Event Detail → new tab **Parties**: people involved with role (client, couple, planner/WO, venue, vendor, crew, MC, photo/video, music, security, other), role detail, company, phone (call / WhatsApp), e-mail, main contact, note; search, role filter, "no one yet for client/planner/venue" hints, undo on remove. Browser-only preview `emi.eventParties.v1` — **Butuh API** (backend-notes F-21).
+- Tests: `tests/partiesHistory.test.cjs` (4). Checks: tsc 0, build OK, lint 12/1 (unchanged), tests 82/82. Browser-verified 1, 2, 3, 4, 6, 7, 8, 9 (and Parties at 390 px); 5 verified by code only (no staging event with 0 items that is not blocked by the "select a new stage" dialog).
+
 ## 2026-12-03 — PM rules for stock cut / scan / delete, deeper test, report
 - Who: Claude. PM decisions: stock is cut at the stage with `cutting_stock=true`; what one scan means follows the event's QR Type (GROUP = whole line, INDIVIDUAL = per unit); an event with bookings may not be deleted until finished (or with a password).
 - Deeper E2E on staging (QA-R2/R3 data, all deleted): backend breaks all three rules → R-1, R-2, R-3 in backend-notes; report + reproduction: `docs/qa/EMI-Laporan-Uji-Lanjutan-2026-12-03.pdf`, `docs/qa/reproduce-rules-2026-12-03.md`.

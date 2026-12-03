@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { IconClose } from './icons';
+import { lockScroll } from '../lib/scrollLock';
 
 type ModalSize = 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
 
@@ -50,6 +51,8 @@ export default function Modal({
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
   }, [open, onClose, dismissible]);
+
+  useEffect(() => (open ? lockScroll() : undefined), [open]); // no page scroll behind the modal (owner 2026-12-03)
 
   if (!open) return null;
 

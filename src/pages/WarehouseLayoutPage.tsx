@@ -95,6 +95,7 @@ export default function WarehouseLayoutPage() {
   const admin = isTenantAdminUser();
 
   useEffect(() => { setDraft(saved); setPast([]); setFuture([]); setSel(new Set()); }, [whId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { document.body.classList.add('layout-focus'); return () => document.body.classList.remove('layout-focus'); }, []); // owner 2026-12-03: focus mode in the editor
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   useEffect(() => {
     if (!dirty) return;

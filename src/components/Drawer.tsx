@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconClose } from './icons';
+import { lockScroll } from '../lib/scrollLock';
 
 export default function Drawer({ open, title, subtitle, onClose, children, footer }: {
   open: boolean; title: string; subtitle?: string; onClose: () => void; children: ReactNode; footer?: ReactNode;
@@ -25,7 +26,8 @@ export default function Drawer({ open, title, subtitle, onClose, children, foote
       }
     };
     document.addEventListener('keydown', handler);
-    return () => { document.removeEventListener('keydown', handler); previous?.focus(); };
+    const unlock = lockScroll();
+    return () => { unlock(); document.removeEventListener('keydown', handler); previous?.focus(); };
   }, [open]);
   if (!open) return null;
   return <div className="drawer-overlay" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>

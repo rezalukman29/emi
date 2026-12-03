@@ -13,6 +13,7 @@ import {
 } from '../../lib/eventLayout';
 import { TABLE_CLEARANCE, TABLE_PRESETS, capacity, exitsNeeded, tightTables, type TablePreset } from '../../lib/layoutStandards';
 import AttachPanel, { type CatalogItem } from '../warehouse/AttachPanel';
+import { describePlanChange } from '../../lib/layoutHistory';
 import { attachedTotals, overAttached, unplacedLines } from '../../lib/layoutAttachments';
 import '../../warehouseHub.css';
 import '../../warehouseLayout.css';
@@ -94,6 +95,12 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
   const patchOne = (p: Partial<Shape>) => one && patch([{ ...one, ...p }]);
   const undo = () => { const prev = past[past.length - 1]; if (prev && draft) { setFuture((f) => [draft, ...f]); setDraft(prev); setPast((p) => p.slice(0, -1)); } };
   const redo = () => { const next = future[0]; if (next && draft) { setPast((p) => [...p, draft]); setDraft(next); setFuture((f) => f.slice(1)); } };
+  // Owner 2026-12-03: edit history you can see, and jump back to any step (later steps stay redo-able).
+  const undoTo = (i: number) => { if (!draft || i < 0 || i >= past.length) return; setFuture((f) => [...past.slice(i + 1), draft, ...f]); setDraft(past[i]); setPast((p) => p.slice(0, i)); };
+  const history = useMemo(() => {
+    const steps = [...past, ...(draft ? [draft] : [])];
+    return steps.slice(1).map((next, k) => describePlanChange(steps[k], next, t)).map((label, k) => ({ label, index: k })).reverse();
+  }, [past, draft, t]);
   const onMove = (shapes: Shape[], done: boolean) => {
     if (!draft || !space) return;
     if (done) { if (dragBase.current) { setPast((p) => [...p.slice(-60), dragBase.current!]); setFuture([]); } dragBase.current = null; return; }
@@ -102,10 +109,31 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
   };
 
   const startPlan = (p: EventPlan) => { setDraft(p); setPast([]); setFuture([]); setSel(new Set()); setSpaceId(p.spaces[0]?.id ?? ''); setEditing(true); };
+  const [focus, setFocus] = useState(true);
+  const [showHistory, setShowHistory] = useState(false);
+  useEffect(() => { // owner 2026-12-03: full focus while editing — the app menu hides
+    if (!editing || !focus) return;
+    document.body.classList.add('layout-focus');
+    return () => document.body.classList.remove('layout-focus');
+  }, [editing, focus]);
   const save = () => { if (!draft) return; if (saveEventPlan(eventId, draft)) { toast.success(t('evLayout.saved')); setEditing(false); setTool('select'); } else toast.error(t('whLayout.saveFailed')); };
   const cancel = () => { if (dirty && !window.confirm(t('evLayout.discard'))) return; setEditing(false); setDraft(saved); setSel(new Set()); setTool('select'); };
 
-  const center = (w: number, h: number) => (layout ? { x: Math.max(0, Math.round(layout.cols / 2 - w / 2)), y: Math.max(0, Math.round(layout.rows / 2 - h / 2)) } : { x: 0, y: 0 });
+  // Owner 2026-12-03: every new element landed exactly on the centre, so a second click stacked a copy on top of the
+  // first ("one click duplicates"). New elements now take the first free spot spiralling out from the centre.
+  const center = (w: number, h: number) => {
+    if (!layout) return { x: 0, y: 0 };
+    const cx = Math.max(0, Math.round(layout.cols / 2 - w / 2)); const cy = Math.max(0, Math.round(layout.rows / 2 - h / 2));
+    const free = (x: number, y: number) => x >= 0 && y >= 0 && x + w <= layout.cols && y + h <= layout.rows
+      && !layout.shapes.some((o) => x < o.x + o.w && x + w > o.x && y < o.y + o.h && y + h > o.y);
+    for (let r = 0; r <= Math.max(layout.cols, layout.rows); r += 1)
+      for (let dy = -r; dy <= r; dy += 1) for (let dx = -r; dx <= r; dx += 1) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        const x = cx + dx * Math.max(1, Math.round(w / 2)); const y = cy + dy * Math.max(1, Math.round(h / 2));
+        if (free(x, y)) return { x, y };
+      }
+    return { x: Math.min(cx + 1, Math.max(0, layout.cols - w)), y: Math.min(cy + 1, Math.max(0, layout.rows - h)) };
+  };
   const add = (kind: ShapeKind, opts: { form?: ShapeForm; role?: ZoneRole; name?: string; w?: number; h?: number; key?: string } = {}) => {
     if (!layout) return;
     const d = KIND_DEFAULTS[kind];
@@ -334,6 +362,8 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
           <div className="wl-tgroup">
             <button type="button" onClick={undo} disabled={!past.length} title="Ctrl+Z">{t('whLayout.undo')}</button>
             <button type="button" onClick={redo} disabled={!future.length} title="Ctrl+Shift+Z">{t('whLayout.redo')}</button>
+            <button type="button" className={showHistory ? 'on' : ''} aria-pressed={showHistory} onClick={() => setShowHistory((v) => !v)}>{t('layoutHistory.button', { count: past.length })}</button>
+            <button type="button" className={focus ? 'on' : ''} aria-pressed={focus} onClick={() => setFocus((v) => !v)} title={t('layoutHistory.focusHint')}>{focus ? t('layoutHistory.focusOff') : t('layoutHistory.focusOn')}</button>
           </div>
           <div className="wl-tgroup">
             <button type="button" onClick={() => setZoom((z) => Math.max(1, z - 0.5))} aria-label={t('whLayout.zoomOut')}>−</button>
@@ -367,6 +397,18 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
       )}
       {editing && tool === 'draw' && <p className="el-draw-hint">{drawTarget === 'outline' ? t('evLayout.draw.outlineHint') : t('evLayout.draw.hint')}</p>}
 
+      {editing && showHistory && (
+        <section className="el-history" aria-label={t('layoutHistory.title')}>
+          <header><b>{t('layoutHistory.title')}</b><small>{t('layoutHistory.hint')}</small><button type="button" className="el-history-x" onClick={() => setShowHistory(false)} aria-label={t('wording.close')}>×</button></header>
+          {history.length === 0 ? <p className="el-history-empty">{t('layoutHistory.empty')}</p> : (
+            <ol>
+              <li className="now"><span className="dot" /><span>{history[0].label}</span><small>{t('layoutHistory.current')}</small></li>
+              {history.slice(1).map((h) => <li key={h.index}><span className="dot" /><span>{h.label}</span><button type="button" onClick={() => undoTo(h.index + 1)}>{t('layoutHistory.backTo')}</button></li>)}
+              <li><span className="dot" /><span>{t('layoutHistory.start')}</span><button type="button" onClick={() => undoTo(0)}>{t('layoutHistory.backTo')}</button></li>
+            </ol>
+          )}
+        </section>
+      )}
       <div className={editing ? 'wl-editor el-editor' : 'wl-map-body'}>
         {editing && (
           <aside className="wl-tools">

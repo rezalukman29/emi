@@ -573,7 +573,7 @@ export default function EventChecklistPanel({ event, headerActions, showTitle = 
 
       {openItem && (
         <ChecklistItemDrawer
-          key={openItem.id}
+          key={`drawer-${openItem.id}`} /* QA 2026-12-03: same key as CompleteTaskModal duplicated the drawer and left an overlay that blocked clicks */
           item={openItem}
           groupName={groupOf(openItem.groupId)?.name ?? ''}
           groups={groups}
@@ -600,7 +600,7 @@ export default function EventChecklistPanel({ event, headerActions, showTitle = 
 
       {completing && (
         <CompleteTaskModal
-          key={completing.id}
+          key={`complete-${completing.id}`}
           item={completing}
           settings={settings}
           onClose={() => setCompletingId(null)}

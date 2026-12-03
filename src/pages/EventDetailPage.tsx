@@ -97,6 +97,8 @@ import "../eventUpgrade.css";
 import Drawer from "../components/Drawer";
 import EventLayoutPanel from "../components/event/EventLayoutPanel";
 import EventTimelinePanel from "../components/event/EventTimelinePanel";
+import EventPartiesPanel from "../components/event/EventPartiesPanel";
+import { useParties } from "../lib/eventParties";
 import EventItemEditor, { type EventItemDraft } from "../components/EventItemEditor";
 import { IconEdit } from "../components/icons";
 import { type ProductionRequest, type ConvertRequest, updateLifecycle } from "../lib/eventLifecycle";
@@ -1310,8 +1312,9 @@ export default function EventDetailPage() {
   // the Event Checklist page, kept in this browser by src/lib/checklistStore.ts. ?view=checklist opens it.
   // ?view=stars opens 3 Star Protection (owner 2026-11-24).
   const viewParam = searchParams.get('view');
-  const detailView: 'items' | 'checklist' | 'stars' | 'finance' | 'layout' | 'timeline' = viewParam === 'checklist' ? 'checklist' : viewParam === 'stars' ? 'stars' : viewParam === 'finance' ? 'finance' : viewParam === 'layout' ? 'layout' : viewParam === 'timeline' ? 'timeline' : 'items';
-  const setDetailView = (view: 'items' | 'checklist' | 'stars' | 'finance' | 'layout' | 'timeline') =>
+  const partyCount = useParties(eventId).length; // Parties tab badge (owner 2026-12-03)
+  const detailView: 'items' | 'checklist' | 'stars' | 'finance' | 'layout' | 'timeline' | 'parties' = viewParam === 'checklist' ? 'checklist' : viewParam === 'stars' ? 'stars' : viewParam === 'finance' ? 'finance' : viewParam === 'layout' ? 'layout' : viewParam === 'timeline' ? 'timeline' : viewParam === 'parties' ? 'parties' : 'items';
+  const setDetailView = (view: 'items' | 'checklist' | 'stars' | 'finance' | 'layout' | 'timeline' | 'parties') =>
     setSearchParams((params) => {
       if (view === 'items') params.delete('view'); else params.set('view', view);
       return params;
@@ -2787,8 +2790,8 @@ export default function EventDetailPage() {
                     {t('october.rentals')}
                   </button>
                   {(!isClosing || closingFlag === 'checking-inventory') && <div className="more-menu-sep" role="separator" />}
-                  {!isClosing && <button type="button" role="menuitem" className="more-menu-item" onClick={() => { openPackagingModal(); setMoreMenuOpen(false); }}><IconLayers /> {t('lifecycle.groupItems')}</button>}
-                  {!isClosing && <button type="button" role="menuitem" className="more-menu-item" onClick={() => { setLifecycleMode('ownership'); setMoreMenuOpen(false); }}><IconUsers /> {t('lifecycle.bulkOwnership')}</button>}
+                  {!isClosing && <button type="button" role="menuitem" className="more-menu-item" disabled={!lifecycleItems.length} title={!lifecycleItems.length ? t('qaFix.needsItems') : undefined} onClick={() => { openPackagingModal(); setMoreMenuOpen(false); }}><IconLayers /> {t('lifecycle.groupItems')}</button>}
+                  {!isClosing && <button type="button" role="menuitem" className="more-menu-item" disabled={!lifecycleItems.length} title={!lifecycleItems.length ? t('qaFix.needsItems') : undefined} onClick={() => { setLifecycleMode('ownership'); setMoreMenuOpen(false); }}><IconUsers /> {t('lifecycle.bulkOwnership')}</button>}
                   {closingFlag === 'checking-inventory' && <button type="button" role="menuitem" className="more-menu-item" onClick={() => { setLifecycleMode('check'); setMoreMenuOpen(false); }}><IconCheck /> {t('lifecycle.crossCheck')}</button>}
                   <div className="more-menu-sep" role="separator" />
                   <button type="button" role="menuitem" className="more-menu-item" onClick={() => { setPrintChooserOpen(true); setMoreMenuOpen(false); }}>
@@ -2896,11 +2899,14 @@ export default function EventDetailPage() {
             {t('threeStar.tab')} {!threeStar.settings.enabled ? <span className="stage-tab-count">{t('threeStar.off')}</span> : starEarned < 0 ? <span className="badge badge-purple">{t('threeStar.tabSetup')}</span> : <StarRow earned={starEarned} size="sm" />}
           </button>}
           <button type="button" role="tab" aria-selected={detailView === 'timeline'} className={detailView === 'timeline' ? 'active' : ''} onClick={() => setDetailView('timeline')}>{t('timeline.tab')}</button>
+          <button type="button" role="tab" aria-selected={detailView === 'parties'} className={detailView === 'parties' ? 'active' : ''} onClick={() => setDetailView('parties')}>{t('parties.tab')}{partyCount > 0 && <span className="ed-tab-count">{partyCount}</span>}</button>
           <button type="button" role="tab" aria-selected={detailView === 'layout'} className={detailView === 'layout' ? 'active' : ''} onClick={() => setDetailView('layout')}>{t('evLayout.tab')}</button>
           {isTenantAdminForStars() && <button type="button" role="tab" aria-selected={detailView === 'finance'} className={detailView === 'finance' ? 'active' : ''} onClick={() => setDetailView('finance')}>{t('fin.tab')}</button>}
         </div>
 
-        {detailView === 'timeline' ? (
+        {detailView === 'parties' ? (
+          <EventPartiesPanel key={eventId} eventId={eventId} eventName={eventDetail?.name ?? `#${eventId}`} />
+        ) : detailView === 'timeline' ? (
           eventDetail ? <EventTimelinePanel key={eventId} event={{ id: eventId, name: eventDetail.name ?? `#${eventId}`, date_event: eventDetail.date_event, event_start: eventDetail.event_start, event_end: eventDetail.event_end }} /> : <p className="no-data">{t('wording.loading')}</p>
         ) : detailView === 'layout' ? (
           eventDetail ? <EventLayoutPanel key={eventId} eventId={eventId} eventName={eventDetail.name ?? `#${eventId}`} /> : <p className="no-data">{t('wording.loading')}</p>

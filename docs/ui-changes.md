@@ -111,6 +111,15 @@ checked at 390 px and tablets at 768 px.
 
 ## UI change log (newest first)
 
+### 2026-12-03 — Owner UX round
+- Sidebar: before = Home, Events, Warehouse Hub, Finance, Inventory, Master Data (incl. vendors), Report, AI, System. After = Home, Events, Warehouse, Catalogue, Vendors, Finance, Report, AI Tools, Setup, System (grouped by job).
+- Drawers/modals: background no longer scrolls; checklist drawer footer Delete left / Close right; chat bubble hidden while a drawer is open.
+- Checklist: task can be reopened after changing status (duplicate drawer bug fixed).
+- Event ⋯ menu: Group Items / Bulk Assign Ownership greyed out when there are no items.
+- Layout editors: sticky side panels; focus mode hides the menu ("Show menu" to bring it back); new elements placed in free space; History panel with "Go back here".
+- Event Detail: new **Parties** tab (cards by role, call / WhatsApp / e-mail, add/edit drawer, empty state).
+
+
 ### 2026-12-03 — Scan per QR Type, delete blocked while booked
 - Event Detail (QR Type INDIVIDUAL): an item stays "to scan" and Next stays disabled until every unit is scanned (before: one scan finished the line).
 - Events → Delete: an event with booked items that is not finished shows an orange box ("still has booked items — finish it first") with "Open the event"; Delete is disabled. Note: admin password override will come with the API.
