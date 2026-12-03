@@ -23,6 +23,7 @@ import WarehouseLayoutPage from "./pages/WarehouseLayoutPage";
 import EventAgendaPage from "./pages/EventAgendaPage";
 import LandingPage from "./pages/LandingPage";
 import WarehouseLayoutsPage, { LegacyLayoutRedirect } from "./pages/WarehouseLayoutsPage";
+import RfidPage from "./pages/RfidPage";
 import FinancePage from "./pages/FinancePage";
 import AreaDetailPage from "./pages/AreaDetailPage.jsx";
 import AreaPage from "./pages/AreaPage.jsx";
@@ -170,6 +171,7 @@ export default function App() {
               <Route path="ai/three-star" element={<ThreeStarSettingsPage />} />
               <Route path="warehouse-hub" element={<WarehouseHubPage />} />
               <Route path="warehouse-layout" element={<WarehouseLayoutsPage />} />
+              <Route path="rfid" element={<RfidPage />} />
               <Route path="warehouse-layout/edit" element={<WarehouseLayoutPage />} />
               <Route path="warehouse-hub/layout" element={<LegacyLayoutRedirect />} />
               <Route path="finance" element={<FinancePage />} />

@@ -187,6 +187,9 @@ const SECTIONS: NavSection[] = [
         icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> },
       { to: '/sub-area', label: 'Sub Area',
         icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/><path d="M4 6h1M4 12h5M4 18h1"/></svg> },
+      // RFID tags, readers and test reads — admin only (owner 2026-12-04)
+      { to: '/rfid', label: 'RFID',
+        icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M4.5 9a8 8 0 0 0 0 6M19.5 9a8 8 0 0 1 0 6M2 6.5a12 12 0 0 0 0 11M22 6.5a12 12 0 0 1 0 11"/></svg> },
     ],
   },
   {
@@ -250,6 +253,7 @@ const ITEM_TRANSLATION_KEYS: Record<string, string> = {
   Outsource: 'navigation.items.outsource',
   'Event Calendar': 'october.calendar',
   'Event Agenda': 'navigation.items.eventAgenda',
+  RFID: 'navigation.items.rfid',
   'Event Report': 'wording.eventSummary',
   'Stock Opname Report': 'october.opnameReport',
   Dashboard: 'navigation.items.dashboard',
@@ -302,7 +306,7 @@ export default function Sidebar({ visible, mobile = false }: { visible: boolean;
   const searchRef = useRef<HTMLInputElement>(null);
   const enabledFeatures = useUserPlanController();
   const allowed = (leaf: NavLeaf) => {
-    if (!isTenantAdmin() && ['/users', '/event-status', '/event-checklist-settings', '/upgrade'].includes(leaf.to)) return false;
+    if (!isTenantAdmin() && ['/users', '/event-status', '/event-checklist-settings', '/upgrade', '/rfid'].includes(leaf.to)) return false;
     const requiredFeature = ROUTE_FEATURES[leaf.to];
     return !requiredFeature || enabledFeatures[requiredFeature];
   };

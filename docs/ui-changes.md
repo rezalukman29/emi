@@ -111,6 +111,10 @@ checked at 390 px and tablets at 768 px.
 
 ## UI change log (newest first)
 
+### 2026-12-04 — RFID admin page
+- New Setup → RFID menu (admins only) with tabs Overview, Tags, Readers & gates, Test a read, Settings. Preview badge; orange note that real readers need the backend.
+
+
 ### 2026-12-03 — Owner UX round
 - Sidebar: before = Home, Events, Warehouse Hub, Finance, Inventory, Master Data (incl. vendors), Report, AI, System. After = Home, Events, Warehouse, Catalogue, Vendors, Finance, Report, AI Tools, Setup, System (grouped by job).
 - Drawers/modals: background no longer scrolls; checklist drawer footer Delete left / Close right; chat bubble hidden while a drawer is open.

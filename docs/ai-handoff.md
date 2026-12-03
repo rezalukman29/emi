@@ -63,6 +63,12 @@ Real-data screens that are slow until an API exists:
 
 ---
 
+## 2026-12-04 — RFID admin (preview)
+- Who: Claude. Why: owner wants RFID support in the admin menu.
+- New admin-only menu Setup → **RFID** (`/rfid`, `src/pages/RfidPage.tsx`, `src/lib/rfid.ts`, `src/rfid.css`, strings `rfid.*` en + id). Tabs: Overview (status, how it works, set-up checklist), Tags (stock rows with tag coverage, generate EPC codes per missing unit / per box, register pre-printed tags, export tag list CSV for the printer/encoder), Readers & gates (door gate / handheld / desk per warehouse, direction, IP/serial, antennas), Test a read (paste/upload a reader export → repeats and weak reads dropped → items matched, unknown and invalid tags listed; dry run), Settings (on/off, UHF vs NFC, one tag per unit vs per box, EPC prefix, dedupe seconds, minimum RSSI, "gate read counts as scan").
+- Browser-only preview (`emi.rfid.v1`); reads stock rows with the existing GET `/v1/barang-gudang/detail` and warehouses with GET `/v1/gudang`. **Butuh API (F-22)** for real readers, tag storage, and applying reads to events.
+- Tests `tests/rfid.test.cjs` (7): EPC validation per tag type, EPC generation, export parsing, dedupe, resolve, coverage, tag conflicts. Checks: tsc 0, build OK, lint 12/1 (unchanged), tests 89/89; browser: menu link, settings, add reader, generate 12 codes, test read (10 reads → 2 repeats, 6 matched, 1 unknown, 1 invalid), 390 px no overflow.
+
 ## 2026-12-03 — Owner UX round: menu, overlays, checklist bug, layout focus/history, Event Parties
 - Who: Claude. Why: owner's 9-point list (screenshots on event-checklist, event detail, event layout).
 - 1 Menu regrouped by job: Home · Events (Event, Calendar, Agenda, Checklist, Settings) · Warehouse (Hub, Warehouse Inventory, Event Inventory, Warehouse Layout, Sync) · Catalogue (Items, Category, Unit, QR Code) · Vendors (Production, Rent, Outsource — now its own section) · Finance · Report · AI Tools · Setup (Warehouses, Area, Sub Area) · System (Users, Log, Product Knowledge). `src/components/Sidebar.tsx`, `navigation.sections.*`.
