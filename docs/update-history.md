@@ -11,6 +11,11 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-12-04 — Competitor feature analysis (deep research)
+- Who: Claude. Why: owner asked for a feature-by-feature analysis against competitors.
+- `docs/competitor-feature-analysis-2026-12-04.md` + PDF `docs/qa/EMI-Analisa-Fitur-Kompetitor-2026-12-04.pdf`: matrix of 30+ capabilities vs Goodshuffle Pro, Booqable, Rentman, Current RMS, TapGoods, Cvent Diagramming / AllSeated and Indonesian tools (MyRental, INVLY, Sewara, Mitra Inventory); strengths to keep, gaps, what not to copy, prioritised roadmap (Trust → Sell → Care → Team) with effort and backend need. Sources listed.
+- Code: none. API: none.
+
 ## 2026-12-04 — Layout UX, vendor sort + actions, product review
 - Who: Claude. Why: owner asked to tidy the layout mapping UX, add sort to vendor tables, actions per vendor, and a head-of-product review with competitor research.
 - Event layout editor: full-screen while editing (z-index above the app header, below drawers/modals; "Exit full screen" toggle), toolbar on one line, venue shape/size/floor plan moved to the inspector when nothing is selected, Export/Import under "More", phone hint, space tabs fixed (were squashed). `EventLayoutPanel.tsx`, `warehouseLayout.css`, `layoutUx.*`.

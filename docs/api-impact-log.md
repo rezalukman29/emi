@@ -9,6 +9,9 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-12-04 — Competitor feature analysis
+- Docs only. Endpoints: none.
+
 ## 2026-12-04 — Layout UX, vendor sort/actions, product review
 - Endpoints: none changed. Local data: none new.
 
