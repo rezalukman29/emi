@@ -9,6 +9,9 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-12-05 — API contracts hand-off
+- Docs only: proposed contracts in `docs/api-contracts-handoff-2026-12-05.md`.
+
 ## 2026-12-04 — Competitor feature analysis
 - Docs only. Endpoints: none.
 

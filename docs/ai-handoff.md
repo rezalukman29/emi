@@ -6,6 +6,8 @@ Each entry: what changed, files, why, state left behind, open items.
 
 ## Start here (updated 2026-11-27)
 
+> **Dev hand-off (2026-12-05):** API contracts for every new feature, marked FE / BE and by status → `docs/api-contracts-handoff-2026-12-05.md` (PDF in `docs/qa/`).
+
 **What EMI is.** EMI is event inventory for decoration companies. Items are *lent* to events and come back, so
 availability depends on dates. The product truth is `docs/prd/PRD-2026-11-27.md`.
 
@@ -62,6 +64,11 @@ Real-data screens that are slow until an API exists:
 `git am --keep-cr`) or as a git bundle when a merge is involved.
 
 ---
+
+## 2026-12-05 — API contracts hand-off for FE and BE devs
+- Who: Claude. Why: PM asked for API contracts for all new features, clearly marked, so the FE and BE devs understand the hand-off.
+- `docs/api-contracts-handoff-2026-12-05.md` + PDF `docs/qa/EMI-Kontrak-API-Handoff-2026-12-05.pdf`: conventions (headers, envelope, paging, error codes), feature index (route, FE files, local key, status 🟢/🟡/🔴/🆕, priority), P0 fixes to existing endpoints with error codes, new contracts with JSON examples (availability, warehouse schedule, item timeline, agenda, layouts, file upload, parties, finance, checklist/history/3 Star pointers, RFID, bulk import/export, delete with password), FE swap tasks per feature, browser-data migration plan, hand-off checklist.
+- Code: none. API: none changed (proposal only).
 
 ## 2026-12-04 — Competitor feature analysis (deep research)
 - Who: Claude. Why: owner asked for a feature-by-feature analysis against competitors.

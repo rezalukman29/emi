@@ -25,6 +25,7 @@ Last staging check: **2026-11-27**, read-only. "Still" means the item was still 
 
 ---
 
+> **API contracts (2026-12-05):** `docs/api-contracts-handoff-2026-12-05.md`.
 > **Start here (2026-12-02):** prioritised list with endpoints and fields → `docs/backend-requirements-2026-12-02.md`.
 
 ## A. Bugs and data problems found on staging

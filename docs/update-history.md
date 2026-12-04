@@ -11,6 +11,11 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-12-05 — API contracts hand-off for FE and BE devs
+- Who: Claude. Why: PM asked for API contracts for all new features, clearly marked, so the FE and BE devs understand the hand-off.
+- `docs/api-contracts-handoff-2026-12-05.md` + PDF `docs/qa/EMI-Kontrak-API-Handoff-2026-12-05.pdf`: conventions (headers, envelope, paging, error codes), feature index (route, FE files, local key, status 🟢/🟡/🔴/🆕, priority), P0 fixes to existing endpoints with error codes, new contracts with JSON examples (availability, warehouse schedule, item timeline, agenda, layouts, file upload, parties, finance, checklist/history/3 Star pointers, RFID, bulk import/export, delete with password), FE swap tasks per feature, browser-data migration plan, hand-off checklist.
+- Code: none. API: none changed (proposal only).
+
 ## 2026-12-04 — Competitor feature analysis (deep research)
 - Who: Claude. Why: owner asked for a feature-by-feature analysis against competitors.
 - `docs/competitor-feature-analysis-2026-12-04.md` + PDF `docs/qa/EMI-Analisa-Fitur-Kompetitor-2026-12-04.pdf`: matrix of 30+ capabilities vs Goodshuffle Pro, Booqable, Rentman, Current RMS, TapGoods, Cvent Diagramming / AllSeated and Indonesian tools (MyRental, INVLY, Sewara, Mitra Inventory); strengths to keep, gaps, what not to copy, prioritised roadmap (Trust → Sell → Care → Team) with effort and backend need. Sources listed.
