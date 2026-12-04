@@ -111,6 +111,11 @@ checked at 390 px and tablets at 768 px.
 
 ## UI change log (newest first)
 
+### 2026-12-04 — Layout editor full screen; vendor sort & actions
+- Event layout editing opens full screen (event page and menu hidden) with a sticky top bar (name, Preview, Cancel, Save); toolbar = tools · undo/redo/history · full-screen toggle · zoom · More (export/import). Venue settings appear in the right panel when nothing is selected.
+- Vendor tables: click a column header to sort (↑/↓). Each vendor row: edit icon + ⋯ menu (open, call, WhatsApp, copy phone, see orders, delete).
+
+
 ### 2026-12-04 — RFID admin page
 - New Setup → RFID menu (admins only) with tabs Overview, Tags, Readers & gates, Test a read, Settings. Preview badge; orange note that real readers need the backend.
 

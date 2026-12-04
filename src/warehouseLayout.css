@@ -469,3 +469,33 @@ body.layout-focus .main { padding-left: 20px; padding-right: 20px; }
 .el-history li button { border: 1px solid var(--border); background: var(--white); color: var(--text-2); border-radius: 7px; padding: 3px 9px; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
 .el-history li button:hover { border-color: var(--brand, #4f46e5); color: var(--brand, #4f46e5); }
 .el-history-empty { margin: 0; color: var(--text-muted); font-size: 13px; }
+
+/* ── Owner 2026-12-04: layout editor UX — full-screen editor, calmer toolbar, venue settings in the inspector ── */
+.el-panel.el-fullscreen { position: fixed; inset: 0; z-index: 150; margin: 0; border-radius: 0; overflow-y: auto; padding: 0 18px 18px; background: var(--bg, #f6f7fb); display: flex; flex-direction: column; gap: 10px; }
+.el-panel.el-fullscreen > .wl-map-head { position: sticky; top: 0; z-index: 5; margin: 0 -18px; padding: 12px 18px; background: var(--white); border-bottom: 1px solid var(--border); box-shadow: 0 6px 16px -14px rgba(15, 23, 42, .4); }
+.el-panel.el-fullscreen > .wl-map-head h2 { font-size: 16px; }
+@media (min-width: 1101px) {
+  .el-panel.el-fullscreen .wl-editor { grid-template-columns: 210px minmax(0, 1fr) 300px; }
+  .el-panel.el-fullscreen .wl-editor > .wl-tools, .el-panel.el-fullscreen .wl-editor > .wl-props { top: 84px; max-height: calc(100vh - 100px); max-height: calc(100dvh - 100px); }
+  .el-panel.el-fullscreen .wl-editor > :not(.wl-tools):not(.wl-props) { top: 84px; }
+}
+.el-fs-toggle { border: 1px solid var(--border) !important; background: var(--white) !important; color: var(--text-2) !important; }
+.el-fs-toggle[aria-pressed=true] { color: var(--brand) !important; border-color: var(--brand) !important; }
+.wl-more { position: relative; }
+.wl-more > summary { list-style: none; cursor: pointer; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--white); font-size: 13px; font-weight: 600; color: var(--text-2); user-select: none; }
+.wl-more > summary::-webkit-details-marker { display: none; }
+.wl-more[open] > summary { border-color: var(--brand); color: var(--brand); }
+.wl-more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 170px; padding: 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--white); box-shadow: 0 12px 30px -12px rgba(15, 23, 42, .3); display: flex; flex-direction: column; }
+.wl-more-menu button { text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 7px; font: inherit; font-size: 13px; color: var(--text); cursor: pointer; }
+.wl-more-menu button:hover { background: var(--brand-bg); color: var(--brand); }
+.el-venue { display: flex; flex-direction: column; gap: 8px; }
+.el-venue-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; }
+.el-venue-row > span.el-size { grid-column: 1 / -1; font-size: 11.5px; font-weight: 600; color: var(--text-2); margin-bottom: -4px; }
+.el-venue-row > select { grid-column: 1 / -1; height: 34px; border: 1px solid var(--border); border-radius: 8px; background: var(--white); color: var(--text); padding: 0 8px; font: inherit; font-size: 13px; }
+.el-venue-row label.el-size { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--text-2); }
+.el-venue-row label.el-size input { width: 100%; box-sizing: border-box; }
+.el-venue-row > button, .el-venue-row > input[type=range] { grid-column: 1 / -1; }
+.el-venue-row button { border: 1px solid var(--border); background: var(--white); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 12.5px; color: var(--text-2); cursor: pointer; }
+.el-phone-hint { display: none; }
+@media (max-width: 900px) { .el-panel.editing .el-phone-hint { display: block; margin: 0 0 8px; padding: 10px 12px; border-radius: var(--r); background: var(--orange-bg); color: var(--orange); font-size: 12.5px; font-weight: 600; } }
+.el-panel.el-fullscreen > * { flex-shrink: 0; } /* the space tabs were squashed to 0 height */

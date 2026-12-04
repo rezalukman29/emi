@@ -8,7 +8,7 @@ import Modal from "../components/Modal";
 import Pagination from "../components/Pagination";
 import SearchableSelect from "../components/SearchableSelect";
 import TextInput from "../components/TextInput";
-import { IconDelete, IconEdit, IconPlus, IconSearch } from "../components/icons";
+import { IconPlus, IconSearch } from "../components/icons";
 import ItemLoanPage from "./ItemLoanPage";
 import {
   type LoanVendorItem,
@@ -25,6 +25,8 @@ import { useClientSort } from "../lib/useClientSort";
 import { useMemo } from "react";
 import DataToolbar from "../components/data/DataToolbar";
 import { autoColumns } from "../lib/dataKit";
+import SortTh from "../components/SortTh";
+import VendorRowActions from "../components/vendor/VendorRowActions";
 
 const DEFAULT_PAGE_SIZE = 10;
 const TYPES: LoanVendorType[] = ["Internal", "External"];
@@ -155,7 +157,7 @@ export default function LoanPage() {
   ] as const;
 
   const dkColumns = useMemo(() => autoColumns(vendors as any[]), [vendors]);
-  const dkGetters = useMemo(() => Object.fromEntries(dkColumns.map((c) => [c.key, c.value])), [dkColumns]);
+  const dkGetters = useMemo(() => ({ ...Object.fromEntries(dkColumns.map((c) => [c.key, c.value])), name: (v: any) => v.name, type: (v: any) => v.type, description: (v: any) => v.description, phone: (v: any) => v.phone, address: (v: any) => v.address, loans: (v: any) => Number(v.loans || 0) }), [dkColumns]);
   const dkSort = useClientSort(vendors as any[], dkGetters);
   return (
     <>
@@ -237,12 +239,12 @@ export default function LoanPage() {
               <table className="loan-vendor-table">
                 <thead>
                   <tr>
-                    <th>{t("loanVendor.name")}</th>
-                    <th>{t("loanVendor.type")}</th>
-                    <th>{t("loanVendor.description")}</th>
-                    <th>{t("loanVendor.phone")}</th>
-                    <th>{t("loanVendor.address")}</th>
-                    <th className="number-cell">{t("loanVendor.loans")}</th>
+                    <SortTh label={t("loanVendor.name")} id="name" sortCol={dkSort.sortCol} sortAsc={dkSort.sortAsc} onSort={dkSort.onSort} />
+                    <SortTh label={t("loanVendor.type")} id="type" sortCol={dkSort.sortCol} sortAsc={dkSort.sortAsc} onSort={dkSort.onSort} />
+                    <SortTh label={t("loanVendor.description")} id="description" sortCol={dkSort.sortCol} sortAsc={dkSort.sortAsc} onSort={dkSort.onSort} />
+                    <SortTh label={t("loanVendor.phone")} id="phone" sortCol={dkSort.sortCol} sortAsc={dkSort.sortAsc} onSort={dkSort.onSort} />
+                    <SortTh label={t("loanVendor.address")} id="address" sortCol={dkSort.sortCol} sortAsc={dkSort.sortAsc} onSort={dkSort.onSort} />
+                    <SortTh label={t("loanVendor.loans")} id="loans" sortCol={dkSort.sortCol} sortAsc={dkSort.sortAsc} onSort={dkSort.onSort} className="number-cell" />
                     <th>{t("loanVendor.action")}</th>
                   </tr>
                 </thead>
@@ -278,10 +280,7 @@ export default function LoanPage() {
                       <td className="cell-clamp">{vendor.address || "—"}</td>
                       <td className="number-cell">{fmtNum(vendor.loans || 0)}</td>
                       <td onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
-                        <div className="action-btns">
-                          <button className="btn-icon edit" aria-label={t("wording.edit")} onClick={() => openEdit(vendor)}><IconEdit /></button>
-                          <button className="btn-icon delete" aria-label={t("wording.delete")} onClick={() => setDeleteTarget(vendor)}><IconDelete /></button>
-                        </div>
+                        <VendorRowActions name={vendor.name} phone={vendor.phone} onOpen={() => navigate(`/loan-vendor-detail?id=${vendor.id}`)} onEdit={() => openEdit(vendor)} onDelete={() => setDeleteTarget(vendor)} />
                       </td>
                     </tr>
                   ))}

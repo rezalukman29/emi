@@ -9,6 +9,9 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-12-04 — Layout UX, vendor sort/actions, product review
+- Endpoints: none changed. Local data: none new.
+
 ## 2026-12-04 — RFID admin (preview)
 - Endpoints: none new; reads GET `/v1/barang-gudang/detail`, GET `/v1/gudang`. New local data: `emi.rfid.v1` (settings, readers, tags). Butuh API: F-22.
 

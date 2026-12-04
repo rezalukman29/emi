@@ -1,4 +1,4 @@
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useState, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "react-query";
 import { toast } from "react-toastify";
@@ -7,7 +7,7 @@ import Modal from "../components/Modal";
 import Pagination from "../components/Pagination";
 import SearchableSelect from "../components/SearchableSelect";
 import TextInput from "../components/TextInput";
-import { IconDelete, IconEdit, IconPlus, IconSearch } from "../components/icons";
+import { IconPlus, IconSearch } from "../components/icons";
 import {
   type OutsourceItem,
   type OutsourceStatus,
@@ -27,6 +27,9 @@ import { usePageSize } from "../lib/pageSize";
 import DataToolbar from "../components/data/DataToolbar";
 import { useTranslation } from "react-i18next";
 import { autoColumns } from "../lib/dataKit";
+import SortTh from "../components/SortTh";
+import VendorRowActions from "../components/vendor/VendorRowActions";
+import { useClientSort } from "../lib/useClientSort";
 
 const EMPTY_VENDOR: OutsourceVendorPayload = { name: "", type: "External", description: "", phone: "", address: "" };
 const DEFAULT_PAGE_SIZE = 10;
@@ -63,6 +66,11 @@ export default function OutsourcePage() {
   const itemData = itemQuery.data?.data;
   const items = itemData?.data ?? [];
   const saving = createVendor.isLoading || updateVendor.isLoading;
+  // Owner 2026-12-04: sortable headers on both Outsource tables (sorts the loaded page).
+  const vSort = useClientSort(vendors, useMemo(() => ({ name: (v: OutsourceVendor) => v.name, description: (v: OutsourceVendor) => v.description, phone: (v: OutsourceVendor) => v.phone, address: (v: OutsourceVendor) => v.address, orders: (v: OutsourceVendor) => Number(v.orders || 0) }), []));
+  const iSort = useClientSort(items, useMemo(() => ({ requested: (i: OutsourceItem) => i.requested_at, item: (i: OutsourceItem) => i.item_name, qty: (i: OutsourceItem) => Number(i.qty), vendor: (i: OutsourceItem) => i.vendor?.name, event: (i: OutsourceItem) => i.event?.name, period: (i: OutsourceItem) => i.from_date, cost: (i: OutsourceItem) => Number(i.total_cost || Number(i.qty) * Number(i.cost)), status: (i: OutsourceItem) => i.status }), []));
+  const vth = (label: string, id: string, cls?: string) => <SortTh label={label} id={id} className={cls} sortCol={vSort.sortCol} sortAsc={vSort.sortAsc} onSort={vSort.onSort} />;
+  const ith = (label: string, id: string) => <SortTh label={label} id={id} sortCol={iSort.sortCol} sortAsc={iSort.sortAsc} onSort={iSort.onSort} />;
 
   function openCreate() { setEditingId(null); setForm(EMPTY_VENDOR); setFormOpen(true); }
   function openEdit(vendor: OutsourceVendor) { setEditingId(vendor.id); setForm({ name: vendor.name, type: "External", description: vendor.description || "", phone: vendor.phone || "", address: vendor.address || "" }); setFormOpen(true); }
@@ -102,12 +110,12 @@ export default function OutsourcePage() {
     <div className="dk-table-tools"><DataToolbar rows={(tab === "vendors" ? vendors : items)} columns={autoColumns((tab === "vendors" ? vendors : items) as any[])} name={t("dataKit.names.outsource")} /></div>
     <div className="card vendor-list-card loan-vendor-card">
       <div className="toolbar vendor-toolbar"><div className="toolbar-left"><div className="search-wrap"><IconSearch /><input className="search-input" placeholder={tab === "vendors" ? "Search vendor name..." : "Search item, vendor, or event..."} value={searchInput} onChange={event => { setSearchInput(event.target.value); setPage(1); }} /></div>{tab === "items" && <div className="vendor-origin-filter"><SearchableSelect value={status} onChange={value => { setStatus(value as OutsourceStatus | ""); setPage(1); }} options={[{ value: "", label: "All Status" }, ...(["REQUESTED", "RECEIVED", "COMPLETED"] as OutsourceStatus[]).map(value => ({ value, label: value }))]} /></div>}</div>{tab === "items" && <strong>Total cost: {formatIDR(itemStats.total_cost)}</strong>}</div>
-      <div className="table-wrap">{tab === "vendors" ? <table className="loan-vendor-table"><thead><tr><th>Name</th><th>Description</th><th>Phone</th><th>Address</th><th className="number-cell">Orders</th><th>Action</th></tr></thead><tbody>
+      <div className="table-wrap">{tab === "vendors" ? <table className="loan-vendor-table"><thead><tr>{vth("Name", "name")}{vth("Description", "description")}{vth("Phone", "phone")}{vth("Address", "address")}{vth("Orders", "orders", "number-cell")}<th>Action</th></tr></thead><tbody>
         {vendorQuery.isLoading && <tr><td colSpan={6} className="vendor-empty-cell">Loading...</td></tr>}{!vendorQuery.isLoading && vendors.length === 0 && <tr><td colSpan={6} className="vendor-empty-cell">No outsource vendors found.</td></tr>}
-        {vendors.map(vendor => <tr key={vendor.id} className="row-clickable" tabIndex={0} onClick={() => navigate(`/outsource-vendor-detail?id=${vendor.id}`)} onKeyDown={event => { if (event.key === "Enter") navigate(`/outsource-vendor-detail?id=${vendor.id}`); }}><td className="name-cell">{vendor.name}</td><td>{vendor.description || "—"}</td><td>{vendor.phone || "—"}</td><td>{vendor.address || "—"}</td><td className="number-cell">{fmtNum(vendor.orders)}</td><td onClick={event => event.stopPropagation()}><div className="action-btns"><button className="btn-icon edit" onClick={() => openEdit(vendor)}><IconEdit /></button><button className="btn-icon delete" onClick={() => setDeleteVendor(vendor)}><IconDelete /></button></div></td></tr>)}
-      </tbody></table> : <table className="loan-vendor-table"><thead><tr><th>Requested</th><th>Item</th><th>Qty</th><th>Vendor</th><th>Event</th><th>Period</th><th>Cost</th><th>Status</th><th>Action</th></tr></thead><tbody>
+        {vSort.sorted.map(vendor => <tr key={vendor.id} className="row-clickable" tabIndex={0} onClick={() => navigate(`/outsource-vendor-detail?id=${vendor.id}`)} onKeyDown={event => { if (event.key === "Enter") navigate(`/outsource-vendor-detail?id=${vendor.id}`); }}><td className="name-cell">{vendor.name}</td><td>{vendor.description || "—"}</td><td>{vendor.phone || "—"}</td><td>{vendor.address || "—"}</td><td className="number-cell">{fmtNum(vendor.orders)}</td><td onClick={event => event.stopPropagation()}><VendorRowActions name={vendor.name} phone={vendor.phone} onOpen={() => navigate(`/outsource-vendor-detail?id=${vendor.id}`)} onEdit={() => openEdit(vendor)} onDelete={() => setDeleteVendor(vendor)} onNewOrder={() => setParams({ tab: "items" })} newOrderLabel={t("vendorActions.seeOrders")} /></td></tr>)}
+      </tbody></table> : <table className="loan-vendor-table"><thead><tr>{ith("Requested", "requested")}{ith("Item", "item")}{ith("Qty", "qty")}{ith("Vendor", "vendor")}{ith("Event", "event")}{ith("Period", "period")}{ith("Cost", "cost")}{ith("Status", "status")}<th>Action</th></tr></thead><tbody>
         {itemQuery.isLoading && <tr><td colSpan={9} className="vendor-empty-cell">Loading...</td></tr>}{!itemQuery.isLoading && items.length === 0 && <tr><td colSpan={9} className="vendor-empty-cell">No outsource items found.</td></tr>}
-        {items.map(item => <tr key={item.id}><td>{dateLabel(item.requested_at)}</td><td className="name-cell">{item.item_name}<small className="table-cell-note">{item.note}</small></td><td>{fmtNum(item.qty)} {item.unit}</td><td>{item.vendor?.name || "—"}</td><td>{item.event?.name || "—"}<small className="table-cell-note">{item.event?.area}{item.event?.sub_area ? ` · ${item.event.sub_area}` : ""}</small></td><td>{dateLabel(item.from_date)} → {dateLabel(item.to_date)}</td><td>{formatIDR(item.total_cost || item.qty * item.cost)}</td><td><span className={`badge ${item.status === "COMPLETED" ? "badge-green" : item.status === "RECEIVED" ? "badge-blue" : "badge-orange"}`}>{item.status}</span></td><td>{item.status === "REQUESTED" ? <div className="action-btns"><button className="btn btn-ghost" onClick={() => setDeleteItem(item)}>Cancel</button><button className="btn-save-modal" onClick={() => void advance(item)}>Mark Received</button></div> : item.status === "RECEIVED" ? <button className="btn-save-modal" onClick={() => void advance(item)}>Mark Completed</button> : "Completed"}</td></tr>)}
+        {iSort.sorted.map(item => <tr key={item.id}><td>{dateLabel(item.requested_at)}</td><td className="name-cell">{item.item_name}<small className="table-cell-note">{item.note}</small></td><td>{fmtNum(item.qty)} {item.unit}</td><td>{item.vendor?.name || "—"}</td><td>{item.event?.name || "—"}<small className="table-cell-note">{item.event?.area}{item.event?.sub_area ? ` · ${item.event.sub_area}` : ""}</small></td><td>{dateLabel(item.from_date)} → {dateLabel(item.to_date)}</td><td>{formatIDR(item.total_cost || item.qty * item.cost)}</td><td><span className={`badge ${item.status === "COMPLETED" ? "badge-green" : item.status === "RECEIVED" ? "badge-blue" : "badge-orange"}`}>{item.status}</span></td><td>{item.status === "REQUESTED" ? <div className="action-btns"><button className="btn btn-ghost" onClick={() => setDeleteItem(item)}>Cancel</button><button className="btn-save-modal" onClick={() => void advance(item)}>Mark Received</button></div> : item.status === "RECEIVED" ? <button className="btn-save-modal" onClick={() => void advance(item)}>Mark Completed</button> : "Completed"}</td></tr>)}
       </tbody></table>}</div>
       <Pagination currentPage={tab === "vendors" ? vendorData?.page || page : itemData?.page || page} total={tab === "vendors" ? vendorData?.total || 0 : itemData?.total_records || 0} pageSize={tab === "vendors" ? vendorData?.limit || PAGE_SIZE : itemData?.record_per_page || PAGE_SIZE} onPage={setPage} label={tab === "vendors" ? "vendors" : "items"} />
     </div>

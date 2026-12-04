@@ -303,7 +303,8 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
   const areaRows = layout.shapes.filter((s) => stats?.map.get(s.id)).sort((a, b) => stats!.map.get(b.id)!.items.length - stats!.map.get(a.id)!.items.length);
 
   return (
-    <section className={`card el-panel${editing ? ' editing' : ''}`}>
+    <section className={`card el-panel${editing ? ' editing' : ''}${editing && focus ? ' el-fullscreen' : ''}`}>
+      {editing && <p className="el-phone-hint">{t('layoutUx.phoneHint')}</p>}
       <header className="wl-map-head">
         <div>
           <span className="whm-live"><i aria-hidden="true" />{editing ? t('evLayout.editing') : t('evLayout.title')}</span>
@@ -363,34 +364,20 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
             <button type="button" onClick={undo} disabled={!past.length} title="Ctrl+Z">{t('whLayout.undo')}</button>
             <button type="button" onClick={redo} disabled={!future.length} title="Ctrl+Shift+Z">{t('whLayout.redo')}</button>
             <button type="button" className={showHistory ? 'on' : ''} aria-pressed={showHistory} onClick={() => setShowHistory((v) => !v)}>{t('layoutHistory.button', { count: past.length })}</button>
-            <button type="button" className={focus ? 'on' : ''} aria-pressed={focus} onClick={() => setFocus((v) => !v)} title={t('layoutHistory.focusHint')}>{focus ? t('layoutHistory.focusOff') : t('layoutHistory.focusOn')}</button>
+            <button type="button" className="el-fs-toggle" aria-pressed={focus} onClick={() => setFocus((v) => !v)} title={t('layoutUx.fullHint')}>{focus ? t('layoutUx.exitFull') : t('layoutUx.full')}</button>
           </div>
           <div className="wl-tgroup">
             <button type="button" onClick={() => setZoom((z) => Math.max(1, z - 0.5))} aria-label={t('whLayout.zoomOut')}>−</button>
             <span className="wl-zoomval">{Math.round(zoom * 100)}%</span>
             <button type="button" onClick={() => setZoom((z) => Math.min(5, z + 0.5))} aria-label={t('whLayout.zoomIn')}>+</button>
           </div>
-          <div className="wl-tgroup">
-            <span className="el-size">{t('evLayout.venueShape')}</span>
-            <select value="" onChange={(e) => { const v = e.target.value; if (v === 'draw') { setDrawTarget('outline'); setTool('draw'); } else if (v) commit({ ...layout, outline: outlinePreset(v as OutlinePreset, layout.cols, layout.rows) }); }} aria-label={t('evLayout.venueShape')}>
-              <option value="">{layout.outline ? t('evLayout.outline.custom') : t('evLayout.outline.rect')}</option>
-              {OUTLINES.map((o) => <option key={o} value={o}>{t(`evLayout.outline.${o}`)}</option>)}
-              <option value="draw">{t('evLayout.outline.draw')}</option>
-            </select>
-            <label className="el-size">{t('whLayout.width')}<input type="number" min={10} max={200} value={layout.cols} onChange={(e) => commit({ ...layout, cols: Math.min(200, Math.max(10, Number(e.target.value) || 10)), outline: null })} /></label>
-            <label className="el-size">{t('whLayout.depth')}<input type="number" min={10} max={200} value={layout.rows} onChange={(e) => commit({ ...layout, rows: Math.min(200, Math.max(10, Number(e.target.value) || 10)), outline: null })} /></label>
-          </div>
-          <div className="wl-tgroup">
-            <button type="button" onClick={() => bgRef.current?.click()}>{layout.bg ? t('whLayout.bg.replace') : t('evLayout.venuePhoto')}</button>
-            {layout.bg && <>
-              <input type="range" min={0.05} max={1} step={0.05} value={layout.bg.opacity} aria-label={t('whLayout.bg.opacity')} onChange={(e) => commit({ ...layout, bg: { ...layout.bg!, opacity: Number(e.target.value) } })} />
-              <button type="button" onClick={() => commit({ ...layout, bg: null })}>{t('whLayout.bg.remove')}</button>
-            </>}
-          </div>
-          <div className="wl-tgroup">
-            <button type="button" onClick={() => exportLayout(layout, `event-${eventId}-${space.name}`)}>{t('whLayout.io.export')}</button>
-            <button type="button" onClick={() => fileRef.current?.click()}>{t('whLayout.io.import')}</button>
-          </div>
+          <details className="wl-more">
+            <summary>{t('layoutUx.more')}</summary>
+            <div className="wl-more-menu">
+              <button type="button" onClick={() => exportLayout(layout, `event-${eventId}-${space.name}`)}>{t('whLayout.io.export')}</button>
+              <button type="button" onClick={() => fileRef.current?.click()}>{t('whLayout.io.import')}</button>
+            </div>
+          </details>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { commit(await importLayout(f, eventId)); } catch { toast.error(t('whLayout.io.importFailed')); } }} />
           <input ref={bgRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; if (f.size > 1_500_000) { toast.error(t('whLayout.bg.tooBig')); return; } const r = new FileReader(); r.onload = () => commit({ ...layout, bg: { src: String(r.result), opacity: 0.4 } }); r.readAsDataURL(f); }} />
         </div>
@@ -493,7 +480,27 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
                 <div className="wl-row"><button type="button" className="btn btn-ghost" onClick={duplicate}>{t('whLayout.duplicate')}</button><button type="button" className="btn btn-ghost danger" onClick={removeSel}>{t('whLayout.delete')}</button></div>
                 <p className="wl-tip">{t('evLayout.copyHint')}</p>
               </>
-            ) : <p className="wl-tip">{t('evLayout.selectHint2')}</p>) : (
+            ) : <div className="el-venue">
+                <h3>{t('layoutUx.venue')}</h3>
+                <p className="wl-tip">{t('evLayout.selectHint2')}</p>
+          <div className="el-venue-row">
+            <span className="el-size">{t('evLayout.venueShape')}</span>
+            <select value="" onChange={(e) => { const v = e.target.value; if (v === 'draw') { setDrawTarget('outline'); setTool('draw'); } else if (v) commit({ ...layout, outline: outlinePreset(v as OutlinePreset, layout.cols, layout.rows) }); }} aria-label={t('evLayout.venueShape')}>
+              <option value="">{layout.outline ? t('evLayout.outline.custom') : t('evLayout.outline.rect')}</option>
+              {OUTLINES.map((o) => <option key={o} value={o}>{t(`evLayout.outline.${o}`)}</option>)}
+              <option value="draw">{t('evLayout.outline.draw')}</option>
+            </select>
+            <label className="el-size">{t('whLayout.width')}<input type="number" min={10} max={200} value={layout.cols} onChange={(e) => commit({ ...layout, cols: Math.min(200, Math.max(10, Number(e.target.value) || 10)), outline: null })} /></label>
+            <label className="el-size">{t('whLayout.depth')}<input type="number" min={10} max={200} value={layout.rows} onChange={(e) => commit({ ...layout, rows: Math.min(200, Math.max(10, Number(e.target.value) || 10)), outline: null })} /></label>
+          </div>
+          <div className="el-venue-row">
+            <button type="button" onClick={() => bgRef.current?.click()}>{layout.bg ? t('whLayout.bg.replace') : t('evLayout.venuePhoto')}</button>
+            {layout.bg && <>
+              <input type="range" min={0.05} max={1} step={0.05} value={layout.bg.opacity} aria-label={t('whLayout.bg.opacity')} onChange={(e) => commit({ ...layout, bg: { ...layout.bg!, opacity: Number(e.target.value) } })} />
+              <button type="button" onClick={() => commit({ ...layout, bg: null })}>{t('whLayout.bg.remove')}</button>
+            </>}
+          </div>
+              </div>) : (
               <>
                 <h3>{t('evLayout.areasIn', { space: space.name })}</h3>
                 <ul className="el-area-list">

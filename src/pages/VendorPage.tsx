@@ -9,7 +9,7 @@ import Pagination from "../components/Pagination";
 import ProductionLogTab from "../components/ProductionLogTab";
 import SearchableSelect from "../components/SearchableSelect";
 import TextInput from "../components/TextInput";
-import { IconDelete, IconEdit, IconPlus, IconSearch } from "../components/icons";
+import { IconPlus, IconSearch } from "../components/icons";
 import {
   type VendorItem,
   type VendorOrigin,
@@ -25,6 +25,8 @@ import { useClientSort } from "../lib/useClientSort";
 import { useMemo } from "react";
 import DataToolbar from "../components/data/DataToolbar";
 import { autoColumns } from "../lib/dataKit";
+import SortTh from "../components/SortTh";
+import VendorRowActions from "../components/vendor/VendorRowActions";
 
 const DEFAULT_PAGE_SIZE = 10;
 const EMPTY_FORM: VendorPayload = {
@@ -172,7 +174,8 @@ export default function VendorPage({ kind = 'production' }: { kind?: 'production
   ];
 
   const dkColumns = useMemo(() => autoColumns(vendors as any[]), [vendors]);
-  const dkGetters = useMemo(() => Object.fromEntries(dkColumns.map((c) => [c.key, c.value])), [dkColumns]);
+  // Owner 2026-12-04: sortable headers on the vendor table (name, origin, category, contact) + the data-kit columns.
+  const dkGetters = useMemo(() => ({ ...Object.fromEntries(dkColumns.map((c) => [c.key, c.value])), name: (v: any) => v.name, origin: (v: any) => v.origin, category: (v: any) => v.category, contact: (v: any) => v.contact }), [dkColumns]);
   const dkSort = useClientSort(vendors as any[], dkGetters);
   return (
     <>
@@ -264,10 +267,10 @@ export default function VendorPage({ kind = 'production' }: { kind?: 'production
           <table>
             <thead>
               <tr>
-                <th>{t("sourceUpgrade.name")}</th>
-                <th>{t("sourceUpgrade.origin")}</th>
-                <th>{t("sourceUpgrade.category")}</th>
-                <th>{t("sourceUpgrade.contact")}</th>
+                <SortTh label={t("sourceUpgrade.name")} id="name" sortCol={dkSort.sortCol} sortAsc={dkSort.sortAsc} onSort={dkSort.onSort} />
+                <SortTh label={t("sourceUpgrade.origin")} id="origin" sortCol={dkSort.sortCol} sortAsc={dkSort.sortAsc} onSort={dkSort.onSort} />
+                <SortTh label={t("sourceUpgrade.category")} id="category" sortCol={dkSort.sortCol} sortAsc={dkSort.sortAsc} onSort={dkSort.onSort} />
+                <SortTh label={t("sourceUpgrade.contact")} id="contact" sortCol={dkSort.sortCol} sortAsc={dkSort.sortAsc} onSort={dkSort.onSort} />
                 <th>{t("sourceUpgrade.action")}</th>
               </tr>
             </thead>
@@ -323,27 +326,8 @@ export default function VendorPage({ kind = 'production' }: { kind?: 'production
                   </td>
                   <td>{vendor.category || "—"}</td>
                   <td>{vendor.contact || "—"}</td>
-                  <td
-                    onClick={event => event.stopPropagation()}
-                    onKeyDown={event => event.stopPropagation()}
-                  >
-                    <div className="action-btns">
-                      <button
-                        className="btn-icon edit"
-                        aria-label={t("wording.edit")}
-                        onClick={() => openEditVendor(vendor)}
-                      >
-                        <IconEdit />
-                      </button>
-                      <button
-                        className="btn-icon delete"
-                        disabled={kind === 'loan'}
-                        aria-label={t("wording.delete")}
-                        onClick={() => setDeleteTarget(vendor)}
-                      >
-                        <IconDelete />
-                      </button>
-                    </div>
+                  <td>
+                    <VendorRowActions name={vendor.name} phone={vendor.contact} onOpen={() => navigate(`/vendor-detail?id=${vendor.id}&kind=${kind}`)} onEdit={() => openEditVendor(vendor)} onDelete={() => setDeleteTarget(vendor)} deleteDisabledReason={kind === 'loan' ? t('vendorActions.sharedNoDelete') : undefined} />
                   </td>
                 </tr>
               ))}

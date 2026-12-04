@@ -575,3 +575,16 @@
 /* Owner 2026-12-03: hide the floating chat button while a drawer or modal is open (it covered footer buttons). */
 body:has(.drawer-overlay) .chatbot-trigger, body:has(.modal-overlay.open) .chatbot-trigger { display: none; }
 .drawer-body { overscroll-behavior: contain; }
+
+/* Vendor row actions (owner 2026-12-04) */
+.vra { position: relative; display: inline-flex; align-items: center; gap: 4px; }
+.vra-more { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: var(--white); color: var(--text-2); font-size: 16px; line-height: 1; cursor: pointer; }
+.vra-more:hover, .vra-more[aria-expanded=true] { border-color: var(--brand); color: var(--brand); }
+.vra-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 210px; padding: 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--white); box-shadow: 0 12px 30px -12px rgba(15, 23, 42, .3); display: flex; flex-direction: column; animation: vra-in .14s ease-out; }
+@keyframes vra-in { from { opacity: 0; transform: translateY(-4px); } }
+.vra-menu button, .vra-menu a { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 7px; font: inherit; font-size: 13px; color: var(--text); text-decoration: none; cursor: pointer; }
+.vra-menu button:hover:not(:disabled), .vra-menu a:hover { background: var(--brand-bg); color: var(--brand); }
+.vra-menu small { font-size: 11.5px; color: var(--text-muted); }
+.vra-menu .danger { color: var(--red); } .vra-menu button:disabled { opacity: .55; cursor: not-allowed; }
+.vra-sep { height: 1px; background: var(--border); margin: 4px 2px; }
+.vra-muted { padding: 8px 10px; font-size: 12.5px; color: var(--text-muted); }

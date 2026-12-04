@@ -11,6 +11,13 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-12-04 — Layout UX, vendor sort + actions, product review
+- Who: Claude. Why: owner asked to tidy the layout mapping UX, add sort to vendor tables, actions per vendor, and a head-of-product review with competitor research.
+- Event layout editor: full-screen while editing (z-index above the app header, below drawers/modals; "Exit full screen" toggle), toolbar on one line, venue shape/size/floor plan moved to the inspector when nothing is selected, Export/Import under "More", phone hint, space tabs fixed (were squashed). `EventLayoutPanel.tsx`, `warehouseLayout.css`, `layoutUx.*`.
+- Vendors: sortable headers (SortTh + useClientSort) on Production, Rent, Outsource vendors and Outsource orders; new `src/components/vendor/VendorRowActions.tsx` (edit + ⋯ menu: open, call, WhatsApp, copy phone, see orders, delete with reason) on all three; `vendorActions.*`.
+- Product review + competitor scan: `docs/product-review-2026-12-04.md`.
+- API: none changed. Checks: tsc 0, build OK, lint 12/1 (unchanged), tests 89/89; browser-verified sorting (asc/desc) and the action menu on 3 vendor pages, full-screen editor at 1440 px.
+
 ## 2026-12-04 — RFID admin (preview)
 - Who: Claude. Why: owner wants RFID support in the admin menu.
 - New admin-only menu Setup → **RFID** (`/rfid`, `src/pages/RfidPage.tsx`, `src/lib/rfid.ts`, `src/rfid.css`, strings `rfid.*` en + id). Tabs: Overview (status, how it works, set-up checklist), Tags (stock rows with tag coverage, generate EPC codes per missing unit / per box, register pre-printed tags, export tag list CSV for the printer/encoder), Readers & gates (door gate / handheld / desk per warehouse, direction, IP/serial, antennas), Test a read (paste/upload a reader export → repeats and weak reads dropped → items matched, unknown and invalid tags listed; dry run), Settings (on/off, UHF vs NFC, one tag per unit vs per box, EPC prefix, dedupe seconds, minimum RSSI, "gate read counts as scan").
