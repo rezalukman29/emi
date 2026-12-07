@@ -98,7 +98,7 @@ import Drawer from "../components/Drawer";
 import EventLayoutPanel from "../components/event/EventLayoutPanel";
 import EventTimelinePanel from "../components/event/EventTimelinePanel";
 import EventPartiesPanel from "../components/event/EventPartiesPanel";
-import { useParties } from "../lib/eventParties";
+import useGetEventParties from "../hooks/api/useGetEventParties";
 import EventItemEditor, { type EventItemDraft } from "../components/EventItemEditor";
 import { IconEdit } from "../components/icons";
 import { type ProductionRequest, type ConvertRequest, updateLifecycle } from "../lib/eventLifecycle";
@@ -1312,7 +1312,7 @@ export default function EventDetailPage() {
   // the Event Checklist page, kept in this browser by src/lib/checklistStore.ts. ?view=checklist opens it.
   // ?view=stars opens 3 Star Protection (owner 2026-11-24).
   const viewParam = searchParams.get('view');
-  const partyCount = useParties(eventId).length; // Parties tab badge (owner 2026-12-03)
+  const partyCount = useGetEventParties(eventId).data?.length ?? 0; // Parties tab badge
   const detailView: 'items' | 'checklist' | 'stars' | 'finance' | 'layout' | 'timeline' | 'parties' = viewParam === 'checklist' ? 'checklist' : viewParam === 'stars' ? 'stars' : viewParam === 'finance' ? 'finance' : viewParam === 'layout' ? 'layout' : viewParam === 'timeline' ? 'timeline' : viewParam === 'parties' ? 'parties' : 'items';
   const setDetailView = (view: 'items' | 'checklist' | 'stars' | 'finance' | 'layout' | 'timeline' | 'parties') =>
     setSearchParams((params) => {

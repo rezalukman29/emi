@@ -13,6 +13,10 @@ checked at 390 px and tablets at 768 px.
 
 ---
 
+## 2026-12-07 — Event Layout
+
+Sebelum: plan dan foto event tersimpan di browser dengan label Preview. Sesudah: plan dan foto memakai API, dengan loading/retry serta peringatan konflik versi. Save/Cancel menunggu upload selesai; foto tersimpan tetap ada bila edit dibatalkan. UI editor, banyak space, geometri, dan undo/redo dipertahankan. Copy antar event yang bergantung penyimpanan lokal tidak lagi ditampilkan.
+
 ## UI map (current state, 2026-11-23)
 
 ### Sidebar and header
@@ -28,6 +32,7 @@ checked at 390 px and tablets at 768 px.
 - Delete: an event with items (or unknown count) asks to **type the event name**; with 0 items a simple confirm.
 
 ### Event Detail (`/event-detail?id=`) — A/B test
+- **Layout:** plan dari backend, loading/retry, Save/Delete dengan konflik versi, upload banyak foto dan assignment barang event; editor dikunci selama request. Data preview lama tidak dimigrasikan.
 - Floating **A/B switcher** (admins only, bottom-left, draggable, × hides it, `?ab=1` brings it back):
   rows *Event Detail A|B* and *Add Items A|B*.
 - **A (default):** original layout; header buttons Outsource / Rent / Request Production / Files /
@@ -355,3 +360,16 @@ dark mode, sidebar redesign).
 ## 2026-11-26 — FE fixes
 
 Admin-only actions are hidden from employees. Added a required event-stage recovery dialog and improved session, error, inventory and navigation feedback.
+
+## 2026-12-07 — Event Parties
+
+Parties displays backend data, loading and retry states; create, edit and delete refresh the list. The preview badge and local-only undo were removed.
+
+## 2026-12-07 — Timeline Event Detail
+
+Timeline event menggunakan data API dan menampilkan pesan saat gagal memuat; indikator preview di tab tersebut dihapus. Agenda global dan laporan masih preview lokal.
+
+
+### Event Finance — 7 Desember 2026
+
+Tab Finance menampilkan data server, status loading/error, dan detail invoice dari backend.

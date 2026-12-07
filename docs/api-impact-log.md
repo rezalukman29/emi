@@ -9,6 +9,12 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-12-07 — Event Layout (terintegrasi)
+
+GET/PUT/DELETE `/v1/events/{event_id}/layout`; POST `/v1/events/{event_id}/layout/photos` (multipart `file`); DELETE `/v1/events/{event_id}/layout/photos/{photo_id}`. Setiap endpoint memiliki file hook sendiri. PUT mengirim `version` dan seluruh `spaces`, termasuk background, `area_assignments`, shapes, `photos`, dan `items`. Foto JPEG/PNG/WebP dibatasi 10 MB per file sesuai Swagger. Assignment menggunakan `event_item_id` dari barang event, bukan ID master barang. Refetch dilakukan setelah Save/Delete; 409 versi mempertahankan draft dan tidak otomatis mengganti base version.
+
+Foto lama tidak dihapus sebelum Save sukses. Cleanup foto yang masih direferensikan dapat ditolak BE dengan 409 dan menghasilkan peringatan. Tidak menambah endpoint/field baru. Kontrak diperiksa dari salinan Swagger; request langsung ke staging belum diverifikasi karena koneksi gagal. Data preview lokal tidak dimigrasikan otomatis; copy plan lintas event belum diintegrasikan.
+
 ## 2026-12-05 — API contracts hand-off
 - Docs only: proposed contracts in `docs/api-contracts-handoff-2026-12-05.md`.
 
@@ -370,3 +376,16 @@ calendar endpoints so the server filters and the summary counts stay server-side
 ## 2026-11-26 — Perbaikan frontend
 
 Login menggunakan `user_type` dari respons yang sudah ada. Pemulihan status memakai endpoint update event yang sudah tersedia dan mempertahankan data event, termasuk `location_id`; tidak ada endpoint baru. Edit barang tetap mengirim stok lama.
+
+## 2026-12-07 — Integrasi Event Parties
+
+Event Detail menggunakan GET/POST `/v1/events/{event_id}/parties` serta PUT/DELETE `/v1/parties/{id}`. Data preview lama di browser tidak dimigrasikan otomatis.
+
+## 2026-12-07 — Timeline Event Detail
+
+Menggunakan GET `/v1/events/{event_id}/timeline` dan `/timeline/calendar`, POST `/v1/event-timeline`, PUT/DELETE `/v1/event-timeline/{id}`; filter kind dan include_milestones dikirim ke server. Agenda lokal lama tidak dimigrasikan otomatis.
+
+
+### Event Finance — 7 Desember 2026
+
+Event Finance memakai GET /v1/events/{event_id}/finance; PUT contract; POST invoice-schedule, costs, extra-charges dan extra-charges/invoice; DELETE costs/{cost_id}; GET/PATCH /v1/invoices/{id}; POST /v1/invoices/{id}/payments. Biaya rental dan outsource berasal dari summary backend.

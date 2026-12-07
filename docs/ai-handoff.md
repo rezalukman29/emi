@@ -4,6 +4,12 @@ Running log for AI agents (any model) so work can continue safely after a hand-o
 Standing rules are in [`/CLAUDE.md`](../CLAUDE.md). Newest entry first.
 Each entry: what changed, files, why, state left behind, open items.
 
+## 2026-12-07 — Event Layout terintegrasi backend
+
+Event Detail → Layout memakai hook terpisah: `useGetEventLayout`, `useUpdateEventLayout`, `useDeleteEventLayout`, `useUploadEventLayoutPhoto`, dan `useDeleteEventLayoutPhoto`. Adapter `eventLayoutApi.ts` menerjemahkan geometri, assignment barang event, serta beberapa foto per objek. Save mengirim seluruh space dengan versi GET saat mulai edit; konflik 409 mempertahankan draft dan meminta Cancel untuk memuat versi terbaru. Foto yang dilepas baru dibersihkan setelah Save sukses; Cancel membersihkan upload baru. Warehouse Layout tetap memakai penyimpanan lokal. Layout preview lama tidak dimigrasikan otomatis; copy lintas event dari browser tidak ditawarkan pada panel backend.
+
+Validasi: TypeScript dan build lolos; tes adapter/attachment/layout standards lolos. ESLint repo belum mengonfigurasi file TypeScript sehingga pemeriksaan tersebut diabaikan. Request langsung ke staging belum diuji karena koneksi host gagal.
+
 ## Start here (updated 2026-11-27)
 
 > **Dev hand-off (2026-12-05):** API contracts for every new feature, marked FE / BE and by status → `docs/api-contracts-handoff-2026-12-05.md` (PDF in `docs/qa/`).
@@ -970,3 +976,16 @@ Real-data screens that are slow until an API exists:
 ## 2026-11-26 — FE reliability and access fixes
 
 Login persists the backend role; missing roles require login again. Admin-only navigation/actions are guarded, expired sessions return to login, and a missing event stage requires admin recovery. Inventory editing preserves stock; error handling and recovery screens were improved.
+
+## 2026-12-07 — Event Parties API
+
+Event Detail Parties now reads and writes the event parties API. Timeline, Layout and Finance remain preview implementations; browser-only Parties data is not migrated automatically.
+
+## 2026-12-07 — Event Detail Timeline API
+
+Event Detail Timeline reads list/calendar and uses backend create/update/delete. The separate Event Agenda menu and timeline report still use browser preview data; no migration of locally saved agendas is performed. Event Layout and Event Finance remain previews.
+
+
+### Event Finance — 7 Desember 2026
+
+Event Finance pada Event Detail menggunakan API backend; Project Finance masih menggunakan penyimpanan preview lokal.

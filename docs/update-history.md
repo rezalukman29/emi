@@ -11,6 +11,14 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-12-07 — Integrasi Event Layout
+
+- Panel Layout memuat plan dari API, menyimpan seluruh space dan geometri, serta menghapus plan melalui backend.
+- Assignment memakai ID baris barang event; banyak foto dapat di-upload per objek dan sebagai background, lalu dipakai kembali melalui ID/URL dari server.
+- Save dilindungi versi revisi; draft tetap tersedia bila gagal. Editor dinonaktifkan sementara upload/save agar request tidak menimpa edit baru. Foto terlepas dihapus setelah Save; Cancel mempertahankan foto plan tersimpan.
+- Loading/error/retry menggantikan tampilan preview. Data lokal lama tidak dimigrasikan; editor Warehouse Layout tetap lokal.
+- TypeScript, build, dan tes adapter/attachment/layout lolos; belum ada pengujian langsung ke staging.
+
 ## 2026-12-05 — API contracts hand-off for FE and BE devs
 - Who: Claude. Why: PM asked for API contracts for all new features, clearly marked, so the FE and BE devs understand the hand-off.
 - `docs/api-contracts-handoff-2026-12-05.md` + PDF `docs/qa/EMI-Kontrak-API-Handoff-2026-12-05.pdf`: conventions (headers, envelope, paging, error codes), feature index (route, FE files, local key, status 🟢/🟡/🔴/🆕, priority), P0 fixes to existing endpoints with error codes, new contracts with JSON examples (availability, warehouse schedule, item timeline, agenda, layouts, file upload, parties, finance, checklist/history/3 Star pointers, RFID, bulk import/export, delete with password), FE swap tasks per feature, browser-data migration plan, hand-off checklist.
@@ -936,3 +944,16 @@ way.
 ## 2026-11-26 — FE fixes
 
 Added role persistence and admin guards, session recovery, mandatory missing-stage selection, safer inventory editing and load/error fallbacks.
+
+## 2026-12-07 — Event Parties
+
+Integrated the Event Detail Parties list and create, update and delete actions with the backend.
+
+## 2026-12-07 — Timeline Event Detail
+
+Integrated list, calendar, agenda CRUD and system milestones with the event timeline API. The global agenda and report remain local previews.
+
+
+### Event Finance — 7 Desember 2026
+
+Integrasi Event Finance: kontrak, biaya manual dan otomatis, invoice, pembayaran, serta extra charges.

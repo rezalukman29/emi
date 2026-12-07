@@ -1,10 +1,10 @@
 import type { Shape } from './warehouseLayout';
 
-// Attachments on layout blocks and pins (owner 2026-12-01): reference PHOTOS (bytes in IndexedDB, see
-// layoutImages.ts; only ids here) and the ITEMS (barang) a block / zone needs, with a quantity.
+// Attachments on layout blocks and pins: photo IDs and optional server URLs, plus the items a block needs.
+// Warehouse photos use IndexedDB; event photos use the backend layout photo API.
 // Stored inside the layout JSON as `shape.attach` (optional, so old layouts load unchanged). Pure functions only.
 
-export interface AttachImage { id: string; caption?: string }
+export interface AttachImage { id: string; caption?: string; url?: string }
 /** `key`: 'bg:<barang_gudang id>' (warehouse stock line) or 'ev:<event item line id>' (booked event line). */
 export interface AttachItem { key: string; name: string; qty: number; unit?: string; photo?: string }
 export interface ShapeAttach { images?: AttachImage[]; items?: AttachItem[] }
@@ -20,7 +20,7 @@ export function normalizeAttach(raw: unknown): ShapeAttach | undefined {
   const images: AttachImage[] = [];
   for (const i of imgSrc) {
     const id = typeof i === 'string' ? i : str((i as AttachImage)?.id, 64);
-    if (id && !images.some((x) => x.id === id)) images.push({ id, caption: typeof i === 'string' ? '' : str((i as AttachImage).caption, 140) });
+    if (id && !images.some((x) => x.id === id)) images.push({ id, caption: typeof i === 'string' ? '' : str((i as AttachImage).caption, 140), ...(typeof i !== 'string' && (i as AttachImage).url ? { url: str((i as AttachImage).url, 4000) } : {}) });
   }
   const items: AttachItem[] = [];
   for (const i of Array.isArray(r.items) ? r.items : []) {

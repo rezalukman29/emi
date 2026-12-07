@@ -2,11 +2,14 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import Drawer from '../Drawer';
-import { PARTY_ROLES, addParty, groupParties, missingKeyRoles, removeParty, restoreParty, updateParty, useParties, validEmail, waLink, type Party, type PartyRole } from '../../lib/eventParties';
+import { PARTY_ROLES, groupParties, missingKeyRoles, validEmail, waLink, type Party, type PartyRole } from '../../lib/eventParties';
+import useGetEventParties from '../../hooks/api/useGetEventParties';
+import useCreateEventParty from '../../hooks/api/useCreateEventParty';
+import useUpdateEventParty from '../../hooks/api/useUpdateEventParty';
+import useDeleteEventParty from '../../hooks/api/useDeleteEventParty';
 import '../../eventParties.css';
 
 // Event → Parties tab (owner 2026-12-03): who is involved in this event and what they do.
-// Preview in this browser only; the API is in docs/backend-notes.md (F-21).
 
 type Draft = Omit<Party, 'id' | 'eventId' | 'createdAt' | 'updatedAt'>;
 const EMPTY: Draft = { name: '', role: 'client', roleNote: '', company: '', phone: '', email: '', note: '', main: false };
@@ -14,7 +17,12 @@ const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map((w) => w[0
 
 export default function EventPartiesPanel({ eventId, eventName }: { eventId: number; eventName: string }) {
   const { t } = useTranslation();
-  const list = useParties(eventId);
+  const partiesQuery = useGetEventParties(eventId);
+  const createParty = useCreateEventParty(eventId);
+  const updateParty = useUpdateEventParty(eventId);
+  const deleteParty = useDeleteEventParty(eventId);
+  const list = partiesQuery.data ?? [];
+  const [saving, setSaving] = useState(false);
   const [q, setQ] = useState('');
   const [role, setRole] = useState<PartyRole | 'all'>('all');
   const [editing, setEditing] = useState<Party | null>(null);
@@ -31,18 +39,23 @@ export default function EventPartiesPanel({ eventId, eventName }: { eventId: num
   const open = (p: Party | null, preset?: PartyRole) => { setEditing(p); setDraft(p ? { name: p.name, role: p.role, roleNote: p.roleNote, company: p.company, phone: p.phone, email: p.email, note: p.note, main: p.main } : { ...EMPTY, role: preset ?? 'client' }); setTried(false); };
   const close = () => { setDraft(null); setEditing(null); };
   const errors = draft ? { name: !draft.name.trim(), email: !validEmail(draft.email) } : { name: false, email: false };
-  const save = (e?: FormEvent) => {
+  const save = async (e?: FormEvent) => {
     e?.preventDefault(); if (!draft) return; setTried(true);
     if (errors.name || errors.email) return;
     const clean = { ...draft, name: draft.name.trim(), email: draft.email.trim(), phone: draft.phone.trim() };
-    const ok = editing ? updateParty(editing.id, clean) : Boolean(addParty({ ...clean, eventId }));
-    if (!ok) { toast.error(t('parties.saveFailed')); return; }
-    toast.success(t(editing ? 'parties.updated' : 'parties.added', { name: clean.name }));
-    close();
+    if (saving) return;
+    setSaving(true);
+    try {
+      if (editing) await updateParty.mutateAsync({ id: editing.id, party: clean }); else await createParty.mutateAsync({ eventId, party: clean });
+      toast.success(t(editing ? 'parties.updated' : 'parties.added', { name: clean.name }));
+      close();
+    } catch { toast.error(t('recovery.saveFailed')); } finally { setSaving(false); }
   };
-  const remove = (p: Party) => {
-    const gone = removeParty(p.id); close();
-    if (gone) toast(({ closeToast }) => <span className="pt-toast">{t('parties.removed', { name: gone.name })}<button type="button" onClick={() => { restoreParty(gone); closeToast?.(); }}>{t('parties.undo')}</button></span>);
+  const remove = async (p: Party) => {
+    if (saving || !window.confirm(t('parties.delete') + '?')) return;
+    setSaving(true);
+    try { await deleteParty.mutateAsync(p.id); close(); toast.success(t('parties.removed', { name: p.name })); }
+    catch { toast.error(t('recovery.saveFailed')); } finally { setSaving(false); }
   };
 
   return (
@@ -52,7 +65,6 @@ export default function EventPartiesPanel({ eventId, eventName }: { eventId: num
           <h2>{t('parties.title')}</h2>
           <p>{t('parties.subtitle', { name: eventName })}</p>
         </div>
-        <span className="pt-preview" title={t('parties.previewHint')}>{t('parties.preview')}</span>
         <button type="button" className="btn btn-primary" onClick={() => open(null)}>+ {t('parties.add')}</button>
       </header>
 
@@ -68,14 +80,15 @@ export default function EventPartiesPanel({ eventId, eventName }: { eventId: num
         </div>
       )}
 
-      {missing.length > 0 && (
+      {partiesQuery.isError && <p role="alert">{t('recovery.loadFailed')} <button type="button" onClick={() => partiesQuery.refetch()}>{t('recovery.retry')}</button></p>}
+      {!partiesQuery.isLoading && !partiesQuery.isError && missing.length > 0 && (
         <div className="pt-missing">
           <span>{t('parties.missing')}</span>
           {missing.map((r) => <button key={r} type="button" onClick={() => open(null, r)}>+ {t(`parties.roles.${r}`)}</button>)}
         </div>
       )}
 
-      {list.length === 0 ? (
+      {partiesQuery.isLoading ? <p>{t('wording.loading')}</p> : partiesQuery.isError ? null : list.length === 0 ? (
         <div className="pt-empty">
           <div className="pt-empty-art" aria-hidden="true"><span>WO</span><span>CL</span><span>VN</span></div>
           <h3>{t('parties.emptyTitle')}</h3>
@@ -115,10 +128,10 @@ export default function EventPartiesPanel({ eventId, eventName }: { eventId: num
 
       <Drawer open={Boolean(draft)} title={editing ? t('parties.editTitle') : t('parties.addTitle')} subtitle={eventName} onClose={close}
         footer={<>
-          {editing ? <button type="button" className="btn btn-ghost pt-del" onClick={() => remove(editing)}>{t('parties.delete')}</button> : <span />}
+          {editing ? <button type="button" className="btn btn-ghost pt-del" disabled={saving} onClick={() => remove(editing)}>{t('parties.delete')}</button> : <span />}
           <span className="pt-foot-right">
             <button type="button" className="btn-cancel-modal" onClick={close}>{t('parties.cancel')}</button>
-            <button type="button" className="btn-save-modal" onClick={() => save()}>{t('parties.save')}</button>
+            <button type="button" className="btn-save-modal" disabled={saving} onClick={() => save()}>{t('parties.save')}</button>
           </span>
         </>}>
         {draft && (

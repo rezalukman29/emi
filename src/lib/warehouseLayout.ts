@@ -37,7 +37,7 @@ export interface Shape {
   attach?: ShapeAttach; // photos + items attached to this block / pin (src/lib/layoutAttachments.ts)
 }
 export type ShapeForm = 'rect' | 'ellipse' | 'semi' | 'arc' | 'L' | 'U' | 'hex' | 'oct' | 'tri' | 'poly';
-export interface LayoutBackground { src: string; opacity: number }
+export interface LayoutBackground { src: string; opacity: number; photoId?: number }
 /** `outline`: venue / building walls as an absolute polygon (metres). Empty = the whole rectangle. */
 export interface Layout { warehouseId: number; cols: number; rows: number; shapes: Shape[]; assign: Record<number, string>; bg?: LayoutBackground | null; outline?: Array<[number, number]> | null; equipment?: Equipment; locZone?: string; updatedAt: string }
 interface State { version: 1; layouts: Record<number, Layout> }

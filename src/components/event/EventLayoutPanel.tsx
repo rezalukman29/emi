@@ -8,13 +8,19 @@ import {
   type Layout, type OutlinePreset, type Shape, type ShapeForm, type ShapeKind, type ZoneRole,
 } from '../../lib/warehouseLayout';
 import {
-  EVENT_BLOCKING, EVENT_ROLES, areaIsPlaced, buildPlan, deleteEventPlan, eventAreas, guessRole, saveEventPlan, spaceTemplate, statsByZone, tableLayout,
-  useEventPlan, useEventPlans, zoneForItem, type EventLayoutItem, type EventPlan, type SpaceTemplate, type TableArrangement, type TableSpec,
+  EVENT_BLOCKING, EVENT_ROLES, areaIsPlaced, buildPlan, eventAreas, guessRole, spaceTemplate, statsByZone, tableLayout,
+  zoneForItem, type EventLayoutItem, type EventPlan, type SpaceTemplate, type TableArrangement, type TableSpec,
 } from '../../lib/eventLayout';
 import { TABLE_CLEARANCE, TABLE_PRESETS, capacity, exitsNeeded, tightTables, type TablePreset } from '../../lib/layoutStandards';
 import AttachPanel, { type CatalogItem } from '../warehouse/AttachPanel';
 import { describePlanChange } from '../../lib/layoutHistory';
 import { attachedTotals, overAttached, unplacedLines } from '../../lib/layoutAttachments';
+import useGetEventLayout from '../../hooks/api/useGetEventLayout';
+import useUpdateEventLayout from '../../hooks/api/useUpdateEventLayout';
+import useDeleteEventLayout from '../../hooks/api/useDeleteEventLayout';
+import useUploadEventLayoutPhoto from '../../hooks/api/useUploadEventLayoutPhoto';
+import useDeleteEventLayoutPhoto from '../../hooks/api/useDeleteEventLayoutPhoto';
+import { layoutFromApi, layoutToApi, layoutPhotoIds } from '../../lib/eventLayoutApi';
 import '../../warehouseHub.css';
 import '../../warehouseLayout.css';
 
@@ -22,7 +28,7 @@ import '../../warehouseLayout.css';
 // v2: several SPACES per event (akad room, ballroom, foyer, garden…), round / semicircle / arc / L / U / hexagon /
 // free-drawn shapes, rotation, venue outlines (round, oval, L…), table arrangements (grid, staggered, ring, half
 // ring, theatre). View: areas & items, setup / return progress (real scans), load-in route, item search, print.
-// PREVIEW: saved in this browser (api-backlog §17).
+// Event plans and photos are persisted through the event layout API.
 
 type ViewMode = 'areas' | 'setup' | 'return' | 'route';
 const ELEMENTS: Array<{ kind: ShapeKind; form?: ShapeForm; key: string; w?: number; h?: number }> = [
@@ -38,8 +44,31 @@ const FORM_ICON: Record<ShapeForm, string> = { rect: '▭', ellipse: '◯', semi
 
 export default function EventLayoutPanel({ eventId, eventName }: { eventId: number; eventName: string }) {
   const { t, i18n } = useTranslation();
-  const saved = useEventPlan(eventId);
-  const all = useEventPlans();
+  const layoutQuery = useGetEventLayout(eventId);
+  const saved = useMemo(() => layoutQuery.data ? layoutFromApi(layoutQuery.data) : null, [layoutQuery.data]);
+  const updateMutation = useUpdateEventLayout(eventId);
+  const deleteMutation = useDeleteEventLayout(eventId);
+  const uploadMutation = useUploadEventLayoutPhoto(eventId);
+  const deletePhotoMutation = useDeleteEventLayoutPhoto(eventId);
+  const baseVersion = useRef<number | null>(null);
+  const uploadedPhotos = useRef(new Set<number>());
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const saving = updateMutation.isLoading || deleteMutation.isLoading || photoBusy || uploadMutation.isLoading;
+  const savingRef = useRef(false);
+  const cleanupPhotos = async (ids: number[]) => {
+    const results = await Promise.allSettled(ids.map(id => deletePhotoMutation.mutateAsync(id)));
+    if (results.some(r => r.status === 'rejected')) toast.warn(t('evLayout.api.photoCleanup'));
+  };
+  const uploadPhoto = async (file: File) => {
+    try {
+      const photo = await uploadMutation.mutateAsync(file);
+      uploadedPhotos.current.add(photo.id);
+      return { id: String(photo.id), url: photo.url, caption: '' };
+    } catch (error) {
+      if (error instanceof Error && error.message === 'evLayout.api.photoValidation') throw new Error(t(error.message));
+      throw error;
+    }
+  };
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<EventPlan | null>(saved);
   const [past, setPast] = useState<EventPlan[]>([]);
@@ -63,7 +92,7 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
   const items = useMemo<EventLayoutItem[]>(() => {
     const raw = (itemsQuery.data as { data?: unknown } | undefined)?.data;
     const rows = (Array.isArray(raw) ? raw : (raw as { data?: unknown[] } | undefined)?.data ?? []) as Array<Record<string, unknown>>;
-    return rows.map((r) => ({ id: Number(r.id), name: String(r.nama_barang ?? ''), qty: Number(r.qty) || 0, area: String(r.area_name ?? ''), subArea: String(r.sub_list_name ?? ''), scanOut: Number(r.scan_out) || 0, scanIn: Number(r.scan_in) || 0, photo: String(r.photo ?? '') }));
+    return rows.map((r) => ({ id: Number(r.id), name: String(r.nama_barang ?? ''), qty: Number(r.qty) || 0, area: String(r.area_name ?? ''), subArea: String(r.sub_list_name ?? ''), scanOut: Number(r.scan_out) || 0, scanIn: Number(r.scan_in) || 0, photo: String(r.photo ?? ''), unit: typeof r.satuan === 'string' ? r.satuan : undefined }));
   }, [itemsQuery.data]);
   const areas = useMemo(() => eventAreas(items), [items]);
 
@@ -108,7 +137,7 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
     setDraft({ ...draft, spaces: draft.spaces.map((sp) => (sp.id === space.id ? { ...sp, layout: { ...sp.layout, shapes: sp.layout.shapes.map((s) => shapes.find((c) => c.id === s.id) ?? s) } } : sp)) });
   };
 
-  const startPlan = (p: EventPlan) => { setDraft(p); setPast([]); setFuture([]); setSel(new Set()); setSpaceId(p.spaces[0]?.id ?? ''); setEditing(true); };
+  const startPlan = (p: EventPlan) => { baseVersion.current = layoutQuery.data?.version ?? null; setDraft(p); setPast([]); setFuture([]); setSel(new Set()); setSpaceId(p.spaces[0]?.id ?? ''); setEditing(true); };
   const [focus, setFocus] = useState(true);
   const [showHistory, setShowHistory] = useState(false);
   useEffect(() => { // owner 2026-12-03: full focus while editing — the app menu hides
@@ -116,8 +145,33 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
     document.body.classList.add('layout-focus');
     return () => document.body.classList.remove('layout-focus');
   }, [editing, focus]);
-  const save = () => { if (!draft) return; if (saveEventPlan(eventId, draft)) { toast.success(t('evLayout.saved')); setEditing(false); setTool('select'); } else toast.error(t('whLayout.saveFailed')); };
-  const cancel = () => { if (dirty && !window.confirm(t('evLayout.discard'))) return; setEditing(false); setDraft(saved); setSel(new Set()); setTool('select'); };
+  const save = async () => {
+    if (!draft || saving || savingRef.current) return;
+    savingRef.current = true;
+    try {
+      const spaces = layoutToApi(draft);
+      const previousIds = new Set([...layoutPhotoIds(saved), ...uploadedPhotos.current]);
+      await updateMutation.mutateAsync({ version: baseVersion.current, spaces });
+      const retained = layoutPhotoIds(draft);
+      uploadedPhotos.current.clear();
+      setEditing(false); setTool('select'); toast.success(t('evLayout.saved'));
+      void cleanupPhotos([...previousIds].filter(id => !retained.has(id)));
+    } catch (error) {
+      const conflict = (error as { response?: { status?: number } }).response?.status === 409;
+      if (conflict) { await layoutQuery.refetch(); toast.error(t('evLayout.api.conflict')); }
+      else toast.error(error instanceof Error && error.message === 'layoutAttach.remotePhotoRequired' ? t('evLayout.api.importPhotos') : error instanceof Error && error.message === 'layoutAttach.invalidEventItem' ? t('evLayout.api.importItems') : t('whLayout.saveFailed'));
+    } finally { savingRef.current = false; }
+  };
+  const cancel = () => {
+    if (saving || (dirty && !window.confirm(t('evLayout.discard')))) return;
+    const ids = [...uploadedPhotos.current]; uploadedPhotos.current.clear();
+    void cleanupPhotos(ids); setEditing(false); setDraft(saved); setSel(new Set()); setTool('select');
+  };
+  const deletePlan = async () => {
+    if (saving || !window.confirm(t('evLayout.deleteConfirm'))) return;
+    try { await deleteMutation.mutateAsync(); void cleanupPhotos([...layoutPhotoIds(saved)]); setEditing(false); setDraft(null); }
+    catch { toast.error(t('whLayout.saveFailed')); }
+  };
 
   // Owner 2026-12-03: every new element landed exactly on the centre, so a second click stacked a copy on top of the
   // first ("one click duplicates"). New elements now take the first free spot spiralling out from the centre.
@@ -178,7 +232,7 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
   const dupSpace = (id: string) => { if (!draft) return; const src = draft.spaces.find((s) => s.id === id); if (!src) return; const sp = { ...src, id: newId(), name: `${src.name} (2)`, layout: { ...src.layout, assign: {}, shapes: src.layout.shapes.map((s) => ({ ...s, id: newId() })) } }; commitPlan({ ...draft, spaces: [...draft.spaces, sp] }); setSpaceId(sp.id); };
 
   useEffect(() => {
-    if (!editing) return;
+    if (!editing || saving) return;
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
       if (!layout || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || document.querySelector('.modal-overlay') || tool === 'draw') return;
@@ -245,12 +299,12 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
     return { qty, out, back, seats: shapes.reduce((a, s) => a + (s.kind === 'table' ? s.seats ?? 0 : 0), 0), tablesN: shapes.filter((s) => s.kind === 'table' && !isChair(s)).length, chairsN: shapes.filter(isChair).length };
   }, [items, plan]);
   const spaceCap = useMemo(() => (layout ? capacity(layout) : { area: 0, banquet: 0, standing: 0, theater: 0, seats: 0, exits: 0 }), [layout]);
-  const catalog = useMemo<CatalogItem[]>(() => items.map((it) => ({ key: `ev:${it.id}`, name: it.name, available: it.qty, photo: it.photo || undefined, hint: [it.area, it.subArea].filter(Boolean).join(' · ') || undefined })), [items]);
+  const catalog = useMemo<CatalogItem[]>(() => items.map((it) => ({ key: `ev:${it.id}`, name: it.name, available: it.qty, unit: it.unit, photo: it.photo || undefined, hint: [it.area, it.subArea].filter(Boolean).join(' · ') || undefined })), [items]);
   const allShapes = useMemo(() => plan?.spaces.flatMap((sp) => sp.layout.shapes) ?? [], [plan]);
   const attTotals = useMemo(() => attachedTotals(allShapes), [allShapes]);
   const overList = useMemo(() => (items.length ? overAttached(allShapes, new Map(catalog.map((c) => [c.key, c.available]))) : []), [allShapes, catalog, items.length]);
   const unplacedList = useMemo(() => (plan ? unplacedLines(items.map((it) => ({ ...it, key: `ev:${it.id}` })), attTotals, (it) => Boolean(zoneForItem(plan, it))) : []), [plan, items, attTotals]);
-  const others = Object.entries(all).filter(([id]) => Number(id) !== eventId);
+
   const placed = items.length - (stats?.unplaced ?? items.length);
 
   function print() {
@@ -261,11 +315,12 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
     setTimeout(done, 1500);
   }
 
+  if (layoutQuery.isLoading) return <p className="no-data">{t('wording.loading')}</p>;
+  if (layoutQuery.isError && !editing) return <p className="no-data">{t('evLayout.api.loadError')} <button type="button" onClick={() => layoutQuery.refetch()}>{t('evLayout.api.retry')}</button></p>;
   if (!plan || !space || !layout) {
     return (
       <section className="card el-start">
         <div className="el-start-body">
-          <span className="ck-preview-badge" title={t('evLayout.previewHint')}>{t('whLayout.previewBadge')}</span>
           <h2>{t('evLayout.startTitle')}</h2>
           <p>{t('evLayout.startBody2', { count: areas.length })}</p>
           <div className="el-space-picker">
@@ -281,14 +336,6 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
             <button type="button" className="btn btn-primary" disabled={!picked.length} onClick={() => startPlan(buildPlan(SPACE_KINDS.filter((k) => picked.includes(k)).map((k) => ({ kind: k, name: t(`evLayout.space.${k}`) })), areas.map((a) => a.name)))}>{t('evLayout.createPlan', { count: picked.length })}</button>
             <button type="button" className="btn btn-ghost" onClick={() => fileRef.current?.click()}>{t('whLayout.io.importTitle')}</button>
           </div>
-          {others.length > 0 && (
-            <label className="el-copy">{t('evLayout.copyFrom')}
-              <select defaultValue="" onChange={(e) => { const src = all[Number(e.target.value)]; if (src) startPlan({ spaces: src.spaces.map((s) => ({ ...s, id: newId(), layout: { ...s.layout, assign: {} } })), updatedAt: '' }); }}>
-                <option value="" disabled>{t('evLayout.copyPick')}</option>
-                {others.map(([id, p]) => <option key={id} value={id}>{t('evLayout.copyOption2', { id, spaces: p.spaces.length })}</option>)}
-              </select>
-            </label>
-          )}
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { const l = await importLayout(f, eventId); startPlan({ spaces: [{ id: newId(), name: t('evLayout.space.blank'), layout: l }], updatedAt: '' }); } catch { toast.error(t('whLayout.io.importFailed')); } }} />
         </div>
       </section>
@@ -303,7 +350,7 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
   const areaRows = layout.shapes.filter((s) => stats?.map.get(s.id)).sort((a, b) => stats!.map.get(b.id)!.items.length - stats!.map.get(a.id)!.items.length);
 
   return (
-    <section className={`card el-panel${editing ? ' editing' : ''}${editing && focus ? ' el-fullscreen' : ''}`}>
+    <section inert={saving} aria-busy={saving} className={`card el-panel${editing ? ' editing' : ''}${editing && focus ? ' el-fullscreen' : ''}`}>
       {editing && <p className="el-phone-hint">{t('layoutUx.phoneHint')}</p>}
       <header className="wl-map-head">
         <div>
@@ -317,13 +364,12 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
             </div>
             <input className="wl-search" placeholder={t('evLayout.searchPh')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('evLayout.searchPh')} />
             <button type="button" className="btn btn-ghost" onClick={print}>{t('evLayout.print')}</button>
-            <button type="button" className="btn btn-primary" onClick={() => { setDraft(saved); setPast([]); setFuture([]); setEditing(true); }}>{t('evLayout.edit')}</button>
+            <button type="button" className="btn btn-primary" onClick={() => saved && startPlan(saved)}>{t('evLayout.edit')}</button>
           </div>
         ) : (
           <div className="wl-map-tools">
-            <span className="ck-preview-badge" title={t('evLayout.previewHint')}>{t('whLayout.previewBadge')}</span>
-            <button type="button" className="btn btn-ghost" onClick={cancel}>{t('eventChecklist.cancel')}</button>
-            <button type="button" className="btn btn-primary" onClick={save} disabled={!dirty}>{t('evLayout.save')}</button>
+              <button type="button" className="btn btn-ghost" onClick={cancel} disabled={saving}>{t('eventChecklist.cancel')}</button>
+            <button type="button" className="btn btn-primary" onClick={save} disabled={!dirty || saving}>{saving ? t('wording.loading') : t('evLayout.save')}</button>
           </div>
         )}
       </header>
@@ -379,7 +425,13 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
             </div>
           </details>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { commit(await importLayout(f, eventId)); } catch { toast.error(t('whLayout.io.importFailed')); } }} />
-          <input ref={bgRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; if (f.size > 1_500_000) { toast.error(t('whLayout.bg.tooBig')); return; } const r = new FileReader(); r.onload = () => commit({ ...layout, bg: { src: String(r.result), opacity: 0.4 } }); r.readAsDataURL(f); }} />
+          <input ref={bgRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={async (e) => {
+            const file = e.target.files?.[0]; e.target.value = ''; if (!file) return;
+            setPhotoBusy(true);
+            try { const photo = await uploadPhoto(file); commit({ ...layout, bg: { src: photo.url, photoId: Number(photo.id), opacity: 0.4 } }); }
+            catch (error) { toast.error(error instanceof Error ? error.message : t('whLayout.saveFailed')); }
+            finally { setPhotoBusy(false); }
+          }} />
         </div>
       )}
       {editing && tool === 'draw' && <p className="el-draw-hint">{drawTarget === 'outline' ? t('evLayout.draw.outlineHint') : t('evLayout.draw.hint')}</p>}
@@ -439,13 +491,13 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
                 <li key={i} className={['areaMissing', 'noEntrance', 'tightTables', 'crowded'].includes(iss.type) ? 'narrowAisle' : ''}><button type="button" onClick={() => iss.ids.length && setSel(new Set(iss.ids))}><b>{t(`evLayout.checks.${iss.type}`)}</b>{iss.label && <span>{iss.label}</span>}</button></li>
               ))}
             </ul>
-            <button type="button" className="danger" onClick={() => { if (window.confirm(t('evLayout.deleteConfirm'))) { deleteEventPlan(eventId); setEditing(false); setDraft(null); } }}>{t('evLayout.delete')}</button>
+            <button type="button" className="danger" onClick={deletePlan} disabled={saving}>{t('evLayout.delete')}</button>
           </aside>
         )}
 
         <div className="wl-stage">
           <div className="wl-frame dark el-print-area">
-            <LayoutCanvas onZoom={setZoom} showSeats layout={layout} editable={editing} selected={sel} onSelect={setSel} onMove={onMove} tool={tool} zoom={zoom} onDraw={onDraw}
+            <LayoutCanvas onZoom={setZoom} showSeats layout={layout} editable={editing && !saving} selected={sel} onSelect={setSel} onMove={onMove} tool={tool} zoom={zoom} onDraw={onDraw}
               mode={canvasMode} progress={progress} badges={editing || mode === 'areas' ? badges : undefined} highlight={hits} bad={editing ? badIds : undefined} route={route}
               ariaLabel={t('evLayout.aria', { name: `${eventName} · ${space.name}` })} />
             {!editing && <div className="wl-zoom floating">
@@ -574,7 +626,7 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
                   </>}
                 </div>
               )}
-              <AttachPanel shape={one} editable={editing} onChange={(attach) => patchOne({ attach })} catalog={catalog} totals={attTotals} source="booked" loadingCatalog={itemsQuery.isLoading} />
+              <AttachPanel key={one.id} uploadPhoto={uploadPhoto} onBusyChange={setPhotoBusy} shape={one} editable={editing} onChange={(attach) => patchOne({ attach })} catalog={catalog} totals={attTotals} source="booked" loadingCatalog={itemsQuery.isLoading} />
             </>
           )}
         </aside>

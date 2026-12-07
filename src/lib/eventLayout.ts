@@ -16,7 +16,7 @@ import { bbox, isPlainRect, newId, outlinePreset, pointInPolygon, shapePolygon, 
 export const EVENT_BLOCKING: ShapeKind[] = ['stage', 'table', 'decor', 'wall', 'column'];
 export const EVENT_ROLES: ZoneRole[] = ['ceremony', 'reception', 'foyer', 'photo', 'buffet', 'vip', 'backstage', 'loading', 'other'];
 
-export interface EventLayoutItem { id: number; name: string; qty: number; area: string; subArea: string; scanOut: number; scanIn: number; photo?: string }
+export interface EventLayoutItem { id: number; name: string; qty: number; area: string; subArea: string; scanOut: number; scanIn: number; photo?: string; unit?: string }
 export interface EventSpace { id: string; name: string; layout: Layout }
 export interface EventPlan { spaces: EventSpace[]; updatedAt: string }
 

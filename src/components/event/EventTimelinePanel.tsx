@@ -3,6 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import Modal from '../Modal';
 import useGetEventItem from '../../hooks/api/useGetEventItem';
+import useGetEventTimeline from '../../hooks/api/useGetEventTimeline';
+import useGetEventTimelineCalendar from '../../hooks/api/useGetEventTimelineCalendar';
+import useCreateEventTimeline from '../../hooks/api/useCreateEventTimeline';
+import useUpdateEventTimeline from '../../hooks/api/useUpdateEventTimeline';
+import useDeleteEventTimeline from '../../hooks/api/useDeleteEventTimeline';
+import type { EventTimelineItem, TimelinePayload } from '../../interfaces/EventTimeline';
 import {
   AGENDA_TYPES, PREP_TEMPLATE, addAgenda, addDaysIso, removeAgenda, sortAgenda, updateAgenda, useAgenda, warehouseMilestones,
   type AgendaItem, type AgendaStatus, type AgendaType, type Milestone,
@@ -17,22 +23,27 @@ type Draft = Omit<AgendaItem, 'id' | 'createdAt' | 'updatedAt'> & { id?: string 
 const today = () => new Date().toLocaleDateString('en-CA');
 const isoDay = (v: unknown) => { const s = String(v ?? '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; };
 
-export function AgendaForm({ draft, onClose }: { draft: Draft; onClose: () => void }) {
+export function AgendaForm({ draft, onClose, onSave, onDelete }: { draft: Draft; onClose: () => void; onSave?: (draft: Draft) => Promise<void>; onDelete?: (id: string) => Promise<void> }) {
   const { t } = useTranslation();
   const [d, setD] = useState<Draft>(draft);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(d.date) && d.title.trim().length > 0 && (!d.endTime || !d.time || d.endTime >= d.time);
-  const save = () => {
-    if (!valid) return;
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    if (!valid || busy) return;
     const clean = { ...d, title: d.title.trim(), detail: d.detail.trim(), pic: d.pic.trim(), location: d.location.trim() };
-    if (d.id) updateAgenda(d.id, clean); else { const { id: _id, ...rest } = clean; void _id; addAgenda([rest]); }
-    onClose();
+    setBusy(true);
+    try {
+      if (onSave) await onSave(clean);
+      else if (d.id) updateAgenda(d.id, clean); else { const { id: _id, ...rest } = clean; void _id; addAgenda([rest]); }
+      onClose();
+    } catch { toast.error(t('recovery.saveFailed')); } finally { setBusy(false); }
   };
   return (
     <Modal open onClose={onClose} title={d.id ? t('timeline.form.edit') : t('timeline.form.add')} footer={<>
-      {d.id && <button type="button" className="btn btn-ghost tl-danger" onClick={() => { if (window.confirm(t('timeline.form.deleteConfirm'))) { removeAgenda(d.id!); onClose(); } }}>{t('timeline.form.delete')}</button>}
+      {d.id && <button type="button" className="btn btn-ghost tl-danger" disabled={busy} onClick={async () => { if (!window.confirm(t('timeline.form.deleteConfirm'))) return; setBusy(true); try { if (onDelete) await onDelete(d.id!); else removeAgenda(d.id!); onClose(); } catch { toast.error(t('recovery.saveFailed')); } finally { setBusy(false); } }}>{t('timeline.form.delete')}</button>}
       <button type="button" className="btn btn-ghost" onClick={onClose}>{t('eventChecklist.cancel')}</button>
-      <button type="button" className="btn btn-primary" disabled={!valid} onClick={save}>{t('timeline.form.save')}</button>
+      <button type="button" className="btn btn-primary" disabled={!valid || busy} onClick={save}>{t('timeline.form.save')}</button>
     </>}>
       <div className="tl-form">
         <label className="wide">{t('timeline.form.title')}<input autoFocus value={d.title} placeholder={t('timeline.form.titlePh')} onChange={(e) => set('title', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} /></label>
@@ -102,17 +113,39 @@ export default function EventTimelinePanel({ event, mode = 'edit' }: { event: Ti
   const { t, i18n } = useTranslation();
   const locale = i18n.language === 'id' ? 'id-ID' : 'en-GB';
   const all = useAgenda();
-  const agenda = useMemo(() => all.filter((a) => a.eventId === event.id).sort(sortAgenda), [all, event.id]);
+  const localAgenda = useMemo(() => all.filter((a) => a.eventId === event.id).sort(sortAgenda), [all, event.id]);
   const lines = useGetEventItem({ params: { event_id: event.id, order: 'asc' }, options: { enabled: event.id > 0 } });
   const lineRows = useMemo(() => { const raw = (lines.data as { data?: unknown } | undefined)?.data; return (Array.isArray(raw) ? raw : []) as Array<Record<string, unknown>>; }, [lines.data]);
   const tday = today();
-  const milestones = useMemo(() => warehouseMilestones(event, lineRows, tday), [event, lineRows, tday]);
+  const localMilestones = useMemo(() => warehouseMilestones(event, lineRows, tday), [event, lineRows, tday]);
   const eventDay = isoDay(event.event_start) || isoDay(event.date_event);
   const [view, setView] = useState<'list' | 'calendar'>('list');
   const [showWh, setShowWh] = useState(true);
   const [types, setTypes] = useState<Set<AgendaType>>(new Set());
   const [month, setMonth] = useState((eventDay || tday).slice(0, 7));
   const [draft, setDraft] = useState<Draft | null>(null);
+  const params = { kind: [...types].map((v) => v === 'site' ? 'SITE_VISIT' : v.toUpperCase()).join(',') || undefined, include_milestones: showWh };
+  const listQuery = useGetEventTimeline(event.id, params, mode === 'edit');
+  const calendarQuery = useGetEventTimelineCalendar(event.id, { ...params, month }, mode === 'edit' && view === 'calendar');
+  const createMutation = useCreateEventTimeline(event.id);
+  const updateMutation = useUpdateEventTimeline(event.id);
+  const deleteMutation = useDeleteEventTimeline(event.id);
+  const responseItems = view === 'calendar' ? calendarQuery.data?.days?.flatMap((day) => day.events ?? []) : listQuery.data?.items;
+  const toAgenda = (item: EventTimelineItem): AgendaItem => ({ id: String(item.id), eventId: event.id, eventName: event.name, date: item.date, time: item.start_time?.slice(0, 5) ?? '', endTime: item.end_time?.slice(0, 5) ?? '', type: (item.kind === 'SITE_VISIT' ? 'site' : item.kind?.toLowerCase()) as AgendaType, title: item.title, detail: item.details ?? '', pic: item.pic ?? '', location: item.location ?? '', status: (item.status?.toLowerCase() || 'planned') as AgendaStatus, createdAt: item.created_at ?? '', updatedAt: item.updated_at ?? '' });
+  const agenda = mode === 'report' ? localAgenda : (responseItems ?? []).filter((i) => i.id != null && i.source !== 'SYSTEM').map(toAgenda).sort(sortAgenda);
+  const milestones: Milestone[] = mode === 'report' ? localMilestones : (responseItems ?? []).filter((i) => i.source === 'SYSTEM' || i.milestone_code).flatMap((i) => { const kind = ({ EVENT_START: 'start', EVENT_END: 'end', ITEMS_DUE_BACK: 'returnDue' } as const)[i.milestone_code as 'EVENT_START' | 'EVENT_END' | 'ITEMS_DUE_BACK']; return kind ? [{ kind, date: i.date, time: i.start_time?.slice(0, 5) ?? '', detail: String(i.item_qty ?? 0) }] : []; });
+  const payloadFor = (d: Draft): TimelinePayload => ({ event_id: event.id, title: d.title, date: d.date, kind: d.type === 'site' ? 'SITE_VISIT' : d.type.toUpperCase(), start_time: d.time || null, end_time: d.endTime || null, details: d.detail, pic: d.pic, location: d.location });
+  const saveRemote = async (d: Draft) => {
+    const payload = payloadFor(d);
+    if (d.id) {
+      const { event_id: _eventId, ...fields } = payload;
+      void _eventId;
+      await updateMutation.mutateAsync({ id: d.id, payload: { ...fields, status: d.status.toUpperCase() } });
+    } else {
+      await createMutation.mutateAsync(payload);
+    }
+  };
+
   const blank = (date: string): Draft => ({ eventId: event.id, eventName: event.name, date, time: '', endTime: '', type: 'client', title: '', detail: '', pic: '', location: '', status: 'planned' });
   const fmtDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const rel = (iso: string) => { if (!eventDay) return ''; const n = Math.round((new Date(`${iso}T12:00:00`).getTime() - new Date(`${eventDay}T12:00:00`).getTime()) / 86_400_000); return n === 0 ? t('timeline.dDay') : n < 0 ? `H${n}` : `H+${n}`; };
@@ -128,19 +161,19 @@ export default function EventTimelinePanel({ event, mode = 'edit' }: { event: Ti
   const nextUp = shown.find((a) => a.date >= tday && a.status === 'planned');
   const doneCount = agenda.filter((a) => a.status === 'done').length;
   const overdue = agenda.filter((a) => a.status === 'planned' && a.date < tday).length;
-  const applyTemplate = () => {
+  const applyTemplate = async () => {
     if (!eventDay) return;
     // steps whose date has already passed are skipped (a plan started late should not open with a wall of "overdue")
     const steps = PREP_TEMPLATE.filter((p) => addDaysIso(eventDay, p.offset) >= tday);
     const skipped = PREP_TEMPLATE.length - steps.length;
     if (skipped) toast.info(t('timeline.skipped', { count: skipped }));
-    addAgenda(steps.map((p) => ({ eventId: event.id, eventName: event.name, date: addDaysIso(eventDay, p.offset), time: p.time, endTime: '', type: p.type, title: t(`timeline.tpl.${p.key}`), detail: '', pic: '', location: '', status: 'planned' as const })));
+    try { for (const p of steps) await createMutation.mutateAsync(payloadFor({ eventId: event.id, eventName: event.name, date: addDaysIso(eventDay, p.offset), time: p.time, endTime: '', type: p.type, title: t(`timeline.tpl.${p.key}`), detail: '', pic: '', location: '', status: 'planned' })); } catch { toast.error(t('recovery.saveFailed')); }
   };
   const whLabel = (m: Milestone) => t(`timeline.wh.${m.kind}`, { detail: m.detail });
 
   const agendaCard = (a: AgendaItem) => (
     <li key={a.id} className={`tl-item t-${a.type} s-${a.status}${a.status === 'planned' && a.date < tday ? ' overdue' : ''}`}>
-      {mode === 'edit' && <button type="button" className="tl-check" aria-pressed={a.status === 'done'} title={a.status === 'done' ? t('timeline.markPlanned') : t('timeline.markDone')} onClick={() => updateAgenda(a.id, { status: a.status === 'done' ? 'planned' : 'done' })}>{a.status === 'done' ? '✓' : ''}</button>}
+      {mode === 'edit' && <button type="button" className="tl-check" aria-pressed={a.status === 'done'} title={a.status === 'done' ? t('timeline.markPlanned') : t('timeline.markDone')} onClick={() => { void updateMutation.mutateAsync({ id: a.id, payload: { status: a.status === 'done' ? 'PLANNED' : 'DONE' } }).catch(() => toast.error(t('recovery.saveFailed'))); }}>{a.status === 'done' ? '✓' : ''}</button>}
       <div className="tl-item-body" onClick={() => mode === 'edit' && setDraft(a)} role={mode === 'edit' ? 'button' : undefined} tabIndex={mode === 'edit' ? 0 : -1} onKeyDown={(e) => { if (mode === 'edit' && e.key === 'Enter') setDraft(a); }}>
         <div className="tl-item-top">
           <span className="tl-time">{a.time ? `${a.time}${a.endTime ? `–${a.endTime}` : ''}` : t('timeline.allDay')}</span>
@@ -199,7 +232,6 @@ export default function EventTimelinePanel({ event, mode = 'edit' }: { event: Ti
     <section className="card tl-panel">
       <header className="tl-head">
         <div>
-          <span className="ck-preview-badge" title={t('timeline.previewNote')}>{t('whLayout.previewBadge')}</span>
           <h3>{t('timeline.title')}</h3>
           <p>{agenda.length ? t('timeline.summary', { count: agenda.length, done: doneCount }) : t('timeline.emptySub')}{overdue ? ` · ${t('timeline.overdueCount', { count: overdue })}` : ''}</p>
         </div>
@@ -219,7 +251,9 @@ export default function EventTimelinePanel({ event, mode = 'edit' }: { event: Ti
         <label className="tl-toggle"><input type="checkbox" checked={showWh} onChange={(e) => setShowWh(e.target.checked)} />{t('timeline.showWarehouse')}</label>
       </div>
 
-      {agenda.length === 0 && (
+      {(view === 'calendar' ? calendarQuery.isError : listQuery.isError) && <p role="alert">{t('recovery.loadFailed')} <button type="button" onClick={() => (view === 'calendar' ? calendarQuery : listQuery).refetch()}>{t('recovery.retry')}</button></p>}
+      {(view === 'calendar' ? calendarQuery.isLoading : listQuery.isLoading) && <p>{t('wording.loading')}</p>}
+      {(view === 'calendar' ? calendarQuery.isSuccess : listQuery.isSuccess) && types.size === 0 && agenda.length === 0 && (
         <div className="tl-start">
           <b>{t('timeline.startTitle')}</b>
           <p>{eventDay ? t('timeline.startBody', { date: fmtDay(eventDay) }) : t('timeline.startNoDate')}</p>
@@ -248,7 +282,7 @@ export default function EventTimelinePanel({ event, mode = 'edit' }: { event: Ti
           ))}
         </ol>
       )}
-      {draft && <AgendaForm draft={draft} onClose={() => setDraft(null)} />}
+      {draft && <AgendaForm draft={draft} onClose={() => setDraft(null)} onSave={saveRemote} onDelete={async (id) => { await deleteMutation.mutateAsync(id); }} />}
     </section>
   );
 }
