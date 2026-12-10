@@ -83,10 +83,11 @@ Sebelum: plan dan foto event tersimpan di browser dengan label Preview. Sesudah:
   **Report**, Required/Optional, due offset; *Add template task* form.
 
 ### Checklist Settings (`/event-checklist-settings`, admins)
-- Sections: Evidence (photos, notes), Task statuses (N/A, Issue), **Group sign-off**, **Notifications**
-  (*E-mail admins when a task is ticked*: Every task / Required tasks only, recipient list from the users,
-  preview note, "Latest e-mails that would be sent"), Planning (due dates, assignees), Permissions
-  (add tasks, who can delete). Sticky save bar; Reset to recommended defaults.
+- Sections: Evidence (photos, notes), Task statuses (N/A, Issue), Group sign-off, Notifications,
+  Planning (due dates, assignees), Permissions (add tasks, who can delete).
+- GET/PUT persist tenant settings on the server. Notifications show recipients returned by the BE.
+- Loading/retry state, form disabled during Save, sticky Save/Discard bar; Reset changes the draft only.
+- Task operations remain a browser preview; the page explains that preview actions do not send e-mails.
 
 ### AI Tools (`/ai-tools`) and 3 Star Protection (`/ai/three-star`, Event Detail → 3 Star) — preview
 - Sidebar: purple "AI Tools" card above System (hub link + 3 Star Protection + Material Analyzer).
@@ -115,6 +116,10 @@ Sebelum: plan dan foto event tersimpan di browser dengan label Preview. Sesudah:
 - Edit: elements now include **Buffet line**, **Photo booth**, **Photo / note pin**; round table 1.8 m, long table 2.4 × 0.75 m; table generator has **Table size** presets (Ø150 cm 8 pax, Ø180 cm 10 pax, banquet 180/240 × 75 cm, cocktail Ø80). Checks add "Tables too close (chairs can't pass)", "Not enough guest exits", "More seats than the floor fits". Status bar adds "1320 m² · fits ~1100 seated / ~2030 standing".
 
 ## UI change log (newest first)
+
+### 2026-12-10 — Checklist Settings via API
+
+- Removed the settings mock badge and local e-mail outbox. Added server recipients, loading/retry, saving state, and an explicit task-preview explanation. Existing sections and Save/Discard/Reset are retained.
 
 ### 2026-12-04 — Layout editor full screen; vendor sort & actions
 - Event layout editing opens full screen (event page and menu hidden) with a sticky top bar (name, Preview, Cancel, Save); toolbar = tools · undo/redo/history · full-screen toggle · zoom · More (export/import). Venue settings appear in the right panel when nothing is selected.

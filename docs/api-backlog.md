@@ -18,7 +18,7 @@ Last updated: 2026-11-23.
 
 | # | Feature (business) | Status in the app | What the backend must build | Priority | Contract |
 |---|---|---|---|---|---|
-| 1 | **Event Checklist** (groups, assign, photo/report proof, admin e-mail, untick history) | Preview (browser only) | New checklist tables + endpoints + e-mail + file storage | **High** — the feature cannot be used by a team until this exists | `src/hooks/api/eventChecklistContract.ts` |
+| 1 | **Event Checklist** (groups, assign, photo/report proof, admin e-mail, untick history) | Tasks/templates preview; settings integrated | Checklist task/template endpoints + e-mail + file storage | **High** — the feature cannot be used by a team until this exists | `src/hooks/api/eventChecklistContract.ts`; [Checklist Settings](api-requirement-checklist-settings.md) |
 | 2 | **Event History** (what happened on an event) | Dummy data | Activity log table written on every change + 1 read endpoint | High | `src/hooks/api/eventHistoryContract.ts` |
 | 3 | **Overdue tab** on Events | Not built (chip only) | Lifecycle `overdue` or an end-date filter on `/v2/event-filter` | Medium — also needs an owner decision | — |
 | 4 | **Event Calendar filters** (stage, lifecycle, PIC, warehouse, category) | Not built | Extra fields or params on `/v1/event-calendar` and `/clashes` | Low | — |
@@ -45,8 +45,7 @@ Last updated: 2026-11-23.
 A task can be unticked, but everything stays in the history.
 Used on **Event Checklist** (sidebar) and in **Event Detail → Event Checklist** tab (same data).
 
-**Today:** all of it works in the browser only (`localStorage['emi.checklist.v2']`); nothing is shared
-between users. E-mails are **not sent**; they are only listed on *Checklist Settings* as "would be sent".
+**Today:** tasks/templates remain in browser storage (`localStorage['emi.checklist.v2']`). Settings use GET/PUT `/v1/event-checklist-settings` since 2026-12-10 and show the recipients supplied by the BE. Preview task actions do **not send e-mails**; the settings page no longer presents a simulated delivery list.
 
 **Reused, no change needed:** `GET /v1/get-all-user` (assignee picker; admins = `is_admin = 1` or
 `user_type = ADMIN`, their `email` is the recipient list), `GET /v2/event-filter`, `GET /v1/event/{id}`.
@@ -70,7 +69,7 @@ between users. E-mails are **not sent**; they are only listed on *Checklist Sett
   photos upload (multipart) / delete; item activity; group sign-off create / remove.
 - Overview: `GET /v1/event-checklists/summary` (progress per event, `required_open`, `my_open_items`,
   filter `assignee_id` for "only events with tasks for me").
-- Settings: `GET/PUT /v1/event-checklist-settings`.
+- Settings: `GET/PUT /v1/event-checklist-settings`. Requirement terperinci: [Checklist Settings](api-requirement-checklist-settings.md) — 17 field/default, konfigurasi tenant, penerima admin, validasi, sign-off/lock, dan notifikasi. Kontrak `data.settings` diverifikasi di Swagger dan halaman sudah terintegrasi pada 2026-12-10. Aturan aksi tugas dan pengiriman e-mail belum diverifikasi melalui endpoint tugas.
 
 **Rules the server must enforce (same as the UI):**
 1. Ticking (`status = done`) is refused (422) if the task needs a photo and has none, or needs a report and

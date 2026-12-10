@@ -9,6 +9,20 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-12-10 — Integrasi Checklist Settings
+
+- GET dan PUT `/v1/event-checklist-settings` memakai hook terpisah, interface response, serta mapper 17 field sesuai Swagger. Nilai `false`, enum, dan batas foto 1–20 divalidasi.
+- Pengaturan memakai server dan cache React Query per user; Save memperbarui cache lalu refetch. Discard mengembalikan data server; Reset hanya mengubah draft sampai Save. Draft dipertahankan jika gagal.
+- Daftar penerima e-mail berasal dari response BE. Halaman memiliki loading, retry, dan form terkunci selama Save. Konsumen checklist memakai hook settings yang sama.
+- **Masih preview:** tugas/template/sign-off checklist dan aksi pengiriman e-mail dari tugas. Data settings browser lama tidak dimigrasikan otomatis.
+- Validasi: TypeScript, build, dan 6 tes integrasi lulus. Lint masih menghasilkan baseline 12 error dan 1 warning pada file lain. Belum diuji dengan request tenant terautentikasi atau browser visual.
+
+## 2026-12-08 — Requirement API Checklist Settings (usulan)
+
+- **Needs API — menunggu implementasi/konfirmasi BE.** GET/PUT `/v1/event-checklist-settings`; detail: [api-requirement-checklist-settings.md](api-requirement-checklist-settings.md).
+- PUT menerima 17 field flat sesuai `ChecklistSettingsDTO`; response yang diusulkan membungkus DTO di `data.settings`, disertai metadata update dan penerima notifikasi khusus admin. Ini memperinci kontrak awal; adapter FE nantinya perlu membaca wrapper tersebut.
+- BE perlu menerapkan konfigurasi pada aksi checklist dan queue e-mail transisi done. Tidak ada request/endpoint runtime yang diubah atau diuji langsung pada pekerjaan ini.
+
 ## 2026-12-07 — Event Layout (terintegrasi)
 
 GET/PUT/DELETE `/v1/events/{event_id}/layout`; POST `/v1/events/{event_id}/layout/photos` (multipart `file`); DELETE `/v1/events/{event_id}/layout/photos/{photo_id}`. Setiap endpoint memiliki file hook sendiri. PUT mengirim `version` dan seluruh `spaces`, termasuk background, `area_assignments`, shapes, `photos`, dan `items`. Foto JPEG/PNG/WebP dibatasi 10 MB per file sesuai Swagger. Assignment menggunakan `event_item_id` dari barang event, bukan ID master barang. Refetch dilakukan setelah Save/Delete; 409 versi mempertahankan draft dan tidak otomatis mengganti base version.

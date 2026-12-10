@@ -1,23 +1,23 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { isAxiosError } from 'axios';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { IconArrowLeft } from '../components/icons';
 import {
   DEFAULT_CHECKLIST_SETTINGS,
-  saveChecklistSettings,
-  useChecklistSettings,
   type ChecklistSettings,
   type DeletePermission,
   type SignerMode,
 } from '../lib/checklistSettings';
 import { isTenantAdminUser } from '../lib/tenantUser';
-import { useChecklistStore } from '../lib/checklistStore';
-import { useChecklistUsers } from '../components/checklist/useChecklistUsers';
+import useGetChecklistSettings from '../hooks/api/useGetChecklistSettings';
+import useUpdateChecklistSettings from '../hooks/api/useUpdateChecklistSettings';
+import { checklistSettingsFromApi, checklistSettingsToApi } from '../lib/checklistSettingsApi';
 import '../eventChecklist.css';
 
 // Admin page that switches Event Checklist features on/off.
-// Preview: saved in this browser. Backend: GET/PUT /v1/event-checklist-settings (tenant-wide).
+// GET/PUT /v1/event-checklist-settings (tenant-wide). Task/template CRUD is still preview.
 
 function SwitchRow({ label, description, checked, disabled, onChange, children }: {
   label: string;
@@ -60,21 +60,36 @@ function Choice<T extends string>({ label, value, options, onChange }: {
 
 export default function EventChecklistSettingsPage() {
   const { t } = useTranslation();
-  const saved = useChecklistSettings();
-  const [draft, setDraft] = useState<ChecklistSettings>(saved);
   const isAdmin = isTenantAdminUser();
-  const people = useChecklistUsers();
-  const { outbox } = useChecklistStore();
+  const query = useGetChecklistSettings({ options: { enabled: isAdmin } });
+  const update = useUpdateChecklistSettings();
+  const saved = useMemo(() => query.data
+    ? checklistSettingsFromApi(query.data.data.settings)
+    : DEFAULT_CHECKLIST_SETTINGS, [query.data]);
+  const [editedDraft, setDraft] = useState<ChecklistSettings | null>(null);
+  const draft = editedDraft ?? saved;
+  const recipients = query.data?.data.notification_recipients ?? [];
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const k = (key: string) => t(`checklistSettings.${key}`);
 
   function patch<K extends keyof ChecklistSettings>(key: K, value: ChecklistSettings[K]) {
-    setDraft((current) => ({ ...current, [key]: value }));
+    setDraft((current) => ({ ...(current ?? saved), [key]: value }));
   }
 
-  function save() {
-    saveChecklistSettings(draft);
-    toast.success(k('saved'));
+  async function save() {
+    if (update.isLoading || !dirty || !query.data) return;
+    try {
+      await update.mutateAsync(checklistSettingsToApi(draft));
+      setDraft(null);
+      toast.success(k('saved'));
+    } catch (error) {
+      const response = isAxiosError(error) ? error.response?.data : null;
+      const validation = Array.isArray(response?.errors)
+        ? response.errors.map((entry: { message?: string }) => entry.message).filter(Boolean).join(' · ') : '';
+      const message = validation
+        || response?.message || (error instanceof Error ? error.message : null);
+      toast.error(message ? t(message) : k('saveFailed'));
+    }
   }
 
   if (!isAdmin) {
@@ -87,6 +102,19 @@ export default function EventChecklistSettingsPage() {
     );
   }
 
+  if (query.isError || !query.data) {
+    return (
+      <div className="cks">
+        <Link to="/event-checklist" className="cks-back"><IconArrowLeft /> {t('navigation.items.eventChecklist')}</Link>
+        <h1 className="page-title">{t('navigation.items.checklistSettings')}</h1>
+        <div className="card ck-empty-state" role={query.isError ? 'alert' : 'status'}>
+          <p>{k(query.isError ? 'loadFailed' : 'loading')}</p>
+          {query.isError && <button className="btn btn-ghost" type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>{t('recovery.retry')}</button>}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="cks">
       <Link to="/event-checklist" className="cks-back"><IconArrowLeft /> {t('navigation.items.eventChecklist')}</Link>
@@ -95,9 +123,9 @@ export default function EventChecklistSettingsPage() {
           <h1 className="page-title" style={{ margin: 0 }}>{t('navigation.items.checklistSettings')}</h1>
           <p className="ck-intro">{k('intro')}</p>
         </div>
-        <span className="ck-preview-badge" title={k('previewHint')}>{t('eventChecklist.preview')}</span>
       </div>
 
+      <fieldset className="cks-fields" disabled={update.isLoading} aria-busy={update.isLoading}>
       <section className="card cks-group">
         <h2>{k('groups.evidence')}</h2>
         <SwitchRow label={k('photos.label')} description={k('photos.description')} checked={draft.photos.enabled} onChange={(enabled) => patch('photos', { ...draft.photos, enabled })}>
@@ -160,23 +188,9 @@ export default function EventChecklistSettingsPage() {
               { value: 'required', label: k('notifyAdmins.required') },
             ]}
           />
-          <p className="cks-note">{k('notifyAdmins.recipients')}{people.admins.length ? ` ${people.admins.map((admin) => admin.email).filter(Boolean).join(', ')}` : ` ${k('notifyAdmins.noAdmins')}`}</p>
-          <p className="cks-note">{k('notifyAdmins.previewNote')}</p>
+          <p className="cks-note">{k('notifyAdmins.recipients')}{recipients.length ? ` ${recipients.map((admin) => admin.email).filter(Boolean).join(', ')}` : ` ${k('notifyAdmins.noAdmins')}`}</p>
+          <p className="cks-note">{k('notifyAdmins.integrationNote')}</p>
         </SwitchRow>
-        {outbox.length > 0 && (
-          <div className="cks-outbox">
-            <h3>{k('notifyAdmins.outbox')}</h3>
-            <ul>
-              {outbox.slice(0, 10).map((mail) => (
-                <li key={mail.id}>
-                  <strong>{mail.taskTitle}</strong>
-                  <span>{mail.eventName} · {mail.by} · {new Date(mail.at).toLocaleString()}</span>
-                  <span>{k('notifyAdmins.to')} {mail.to.length ? mail.to.join(', ') : '—'}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
       </section>
 
       <section className="card cks-group">
@@ -204,8 +218,8 @@ export default function EventChecklistSettingsPage() {
 
       <div className={`cks-savebar${dirty ? ' visible' : ''}`} aria-hidden={!dirty}>
         <span>{k('unsaved')}</span>
-        <button type="button" className="btn btn-ghost" onClick={() => setDraft(saved)} tabIndex={dirty ? 0 : -1}>{k('discard')}</button>
-        <button type="button" className="btn btn-primary" onClick={save} tabIndex={dirty ? 0 : -1}>{k('save')}</button>
+        <button type="button" className="btn btn-ghost" onClick={() => setDraft(null)} tabIndex={dirty ? 0 : -1}>{k('discard')}</button>
+        <button type="button" className="btn btn-primary" onClick={save} tabIndex={dirty ? 0 : -1} disabled={!dirty || update.isLoading}>{k(update.isLoading ? 'saving' : 'save')}</button>
       </div>
 
       <button
@@ -216,6 +230,7 @@ export default function EventChecklistSettingsPage() {
       >
         {k('resetDefaults')}
       </button>
+      </fieldset>
     </div>
   );
 }

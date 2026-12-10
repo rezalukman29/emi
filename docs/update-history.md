@@ -11,6 +11,20 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-12-10 — Integrasi Checklist Settings
+
+- GET dan PUT `/v1/event-checklist-settings` memakai hook terpisah, interface response, serta mapper 17 field sesuai Swagger. Nilai `false`, enum, dan batas foto 1–20 divalidasi.
+- Pengaturan memakai server dan cache React Query per user; Save memperbarui cache lalu refetch. Discard mengembalikan data server; Reset hanya mengubah draft sampai Save. Draft dipertahankan jika gagal.
+- Daftar penerima e-mail berasal dari response BE. Halaman memiliki loading, retry, dan form terkunci selama Save. Konsumen checklist memakai hook settings yang sama.
+- **Masih preview:** tugas/template/sign-off checklist dan aksi pengiriman e-mail dari tugas. Data settings browser lama tidak dimigrasikan otomatis.
+- Validasi: TypeScript, build, dan 6 tes integrasi lulus. Lint masih menghasilkan baseline 12 error dan 1 warning pada file lain. Belum diuji dengan request tenant terautentikasi atau browser visual.
+
+## 2026-12-08 — Requirement API Checklist Settings
+
+- Menambahkan spesifikasi berbahasa Indonesia berdasarkan UI Checklist Settings dan kontrak DTO existing: [api-requirement-checklist-settings.md](api-requirement-checklist-settings.md).
+- Mendefinisikan konfigurasi singleton per tenant, GET/PUT, payload/default, response realistis, penerima e-mail dari admin tenant, aturan validasi, dan perilaku Save/Discard/Reset.
+- Tidak mengubah UI, hook, atau integrasi API. Pemeriksaan: konsistensi field/default dan JSON contoh, serta diff whitespace.
+
 ## 2026-12-07 — Integrasi Event Layout
 
 - Panel Layout memuat plan dari API, menyimpan seluruh space dan geometri, serta menghapus plan melalui backend.

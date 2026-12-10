@@ -4,6 +4,20 @@ Running log for AI agents (any model) so work can continue safely after a hand-o
 Standing rules are in [`/CLAUDE.md`](../CLAUDE.md). Newest entry first.
 Each entry: what changed, files, why, state left behind, open items.
 
+## 2026-12-10 — Integrasi Checklist Settings
+
+- GET dan PUT `/v1/event-checklist-settings` memakai hook terpisah, interface response, serta mapper 17 field sesuai Swagger. Nilai `false`, enum, dan batas foto 1–20 divalidasi.
+- Pengaturan memakai server dan cache React Query per user; Save memperbarui cache lalu refetch. Discard mengembalikan data server; Reset hanya mengubah draft sampai Save. Draft dipertahankan jika gagal.
+- Daftar penerima e-mail berasal dari response BE. Halaman memiliki loading, retry, dan form terkunci selama Save. Konsumen checklist memakai hook settings yang sama.
+- **Masih preview:** tugas/template/sign-off checklist dan aksi pengiriman e-mail dari tugas. Data settings browser lama tidak dimigrasikan otomatis.
+- Validasi: TypeScript, build, dan 6 tes integrasi lulus. Lint masih menghasilkan baseline 12 error dan 1 warning pada file lain. Belum diuji dengan request tenant terautentikasi atau browser visual.
+
+## 2026-12-08 — Requirement API Checklist Settings
+
+- Dokumen BE: [api-requirement-checklist-settings.md](api-requirement-checklist-settings.md), mencakup GET/PUT konfigurasi tenant, 17 field/default dari UI, metadata penerima admin, validasi, dan acceptance criteria.
+- Aturan endpoint checklist dijelaskan untuk foto/catatan, status N/A/Issue, sign-off/lock/reopen, planning, izin hapus, dan notifikasi e-mail berbasis transisi done.
+- Dokumentasi saja; halaman settings tetap preview browser. Ketersediaan API belum diverifikasi dan tidak ada perubahan runtime.
+
 ## 2026-12-07 — Event Layout terintegrasi backend
 
 Event Detail → Layout memakai hook terpisah: `useGetEventLayout`, `useUpdateEventLayout`, `useDeleteEventLayout`, `useUploadEventLayoutPhoto`, dan `useDeleteEventLayoutPhoto`. Adapter `eventLayoutApi.ts` menerjemahkan geometri, assignment barang event, serta beberapa foto per objek. Save mengirim seluruh space dengan versi GET saat mulai edit; konflik 409 mempertahankan draft dan meminta Cancel untuk memuat versi terbaru. Foto yang dilepas baru dibersihkan setelah Save sukses; Cancel membersihkan upload baru. Warehouse Layout tetap memakai penyimpanan lokal. Layout preview lama tidak dimigrasikan otomatis; copy lintas event dari browser tidak ditawarkan pada panel backend.
