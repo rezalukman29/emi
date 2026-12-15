@@ -117,6 +117,9 @@ Sebelum: plan dan foto event tersimpan di browser dengan label Preview. Sesudah:
 
 ## UI change log (newest first)
 
+### 2026-12-15 — Inventory detail: 5 proposals (preview)
+- Current page unchanged; Preview 1–5 bar added on top. `?v=1..5` shows Product page / Dashboard / Tabs / Warehouse focus / Profile + activity. Owner to choose; the rest will be removed.
+
 ### 2026-12-15 — Add Items B only; Event Summary list; clash cards
 - Add Items: A/B switch removed, B for everyone. Event Summary: table of links → KPI cards, lifecycle chips, event cards with scan progress, attention flag. Calendar clash card: left colour border removed, cleaner pill, meter, per-event list. Why: owner feedback.
 

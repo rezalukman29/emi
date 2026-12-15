@@ -85,6 +85,12 @@ Real-data screens that are slow until an API exists:
 
 ---
 
+## 2026-12-15 — Inventory detail: 5 layout proposals (preview, owner to choose)
+- Who: Claude, on PM request ("buatkan 5 variasi detail page"). Status: kept as preview until the owner picks one; the chosen one replaces the current page and the rest are removed.
+- `/inventory-detail?id=…&v=1..5` (`src/pages/InventoryDetailVariants.tsx`, `src/inventoryVariants.css`); a Preview 1–5 bar on top of the current page and of each variant. 1 Product page · 2 Dashboard · 3 Tabs · 4 Warehouse focus ("Can I book it now?", spot per warehouse, link to map) · 5 Profile + activity feed. All use the same real data (GET `/v1/barang/{id}`: stock summary, stock per warehouse) and the item history line.
+- Also: master item panel now reads warehouse stock from `stok` (field name in the API) — it showed 0 before.
+- API: none changed. Checks: tsc 0, build OK, lint 12/1 (unchanged), tests 89/89, browser 1440 + 390 px. Photos fall back to initials when the image server is unreachable.
+
 ## 2026-12-15 — Add Items = version B; Event Summary list redesigned; calendar clash cards cleaned up
 - Who: Claude, on PM request (head-of-product pass).
 - Add Items: version B is now the only version (A/B switch for Add Items removed; Event Detail switch stays). `src/lib/uiVariant.ts` always returns B for `addItems`.

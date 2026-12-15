@@ -9,6 +9,8 @@ import { getPhotoUrl } from "../utils/function";
 import { useUnitController } from "./lib/useUnitController";
 import { useCategoryController } from "./lib/useCategoryController";
 import { useTranslation } from "react-i18next";
+import InventoryDetailVariants from "./InventoryDetailVariants";
+import "../inventoryVariants.css";
 
 function statusBadge(s: string) {
   if (s === "Available") return <span className="badge badge-green">{s}</span>;
@@ -52,6 +54,13 @@ function getImageUrl(photo?: string) {
 }
 
 export default function InventoryDetailPage() {
+  const [vp, setVp] = useSearchParams();
+  const variant = Number(vp.get("v"));
+  if (variant >= 1 && variant <= 5) return <InventoryDetailVariants v={variant} />;
+  return <><div className="iv-bar"><span className="iv-bar-label">Preview</span>{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" onClick={() => { vp.set('v', String(n)); setVp(vp, { replace: true }); }}>{n}</button>)}</div><InventoryDetailCurrent /></>;
+}
+
+function InventoryDetailCurrent() {
   const { t } = useTranslation();
   const { id: routeInventoryId } = useParams<{ id: string }>();
   const [params] = useSearchParams();

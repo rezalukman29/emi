@@ -9,6 +9,9 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-12-15 — Inventory detail variants (preview)
+- Endpoints: none changed (GET `/v1/barang/{id}` as before).
+
 ## 2026-12-15 — Add Items B, Event Summary list, clash cards
 - Endpoints: none changed. Event Summary list reads existing fields of GET `/v2/event-filter`.
 
