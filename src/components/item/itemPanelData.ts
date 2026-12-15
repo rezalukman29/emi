@@ -52,7 +52,7 @@ export function eventLinePanel(r: Record<string, unknown>, t: TFunction, statusN
 /** Master item (Inventory). `barang_gudang` = its stock rows per warehouse. */
 export function masterItemPanel(r: Record<string, any>, t: TFunction, category: string): Panel {
   const rows: Array<Record<string, any>> = Array.isArray(r.barang_gudang) ? r.barang_gudang : [];
-  const total = rows.reduce((a, x) => a + (nv(x.stok_gudang) ?? 0), 0);
+  const total = rows.reduce((a, x) => a + (nv(x.stok_gudang ?? x.stok) ?? 0), 0);
   const used = rows.reduce((a, x) => a + (nv(x.stock_used) ?? 0), 0);
   const stock = nv(r.stok_barang) ?? nv(r.stok) ?? total;
   return {
@@ -64,7 +64,7 @@ export function masterItemPanel(r: Record<string, any>, t: TFunction, category: 
       { label: t('itemPanel.inUse'), value: used || 0 },
     ],
     facts: [
-      ...rows.map((x) => ({ label: sv(x.gudang?.nama ?? x.gudang_name) || `#${sv(x.gudang_id)}`, value: t('itemPanel.qtyIn', { count: nv(x.stok_gudang) ?? 0 }) })),
+      ...rows.map((x) => ({ label: sv(x.gudang?.nama ?? x.gudang_name) || `#${sv(x.gudang_id)}`, value: t('itemPanel.qtyIn', { count: nv(x.stok_gudang ?? x.stok) ?? 0 }) })),
       { label: t('itemPanel.description'), value: sv(r.detail), wide: true },
       { label: t('itemPanel.added'), value: when(r.created_at) },
       { label: t('itemPanel.updated'), value: when(r.updated_at) },
