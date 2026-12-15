@@ -214,12 +214,18 @@ export default function EventCalendarPage() {
           })}</ul>
           <div className="cal-side-title">{t('calendarUi.itemClashes')} <span>{clashesQuery.isLoading || clashesQuery.isError ? '—' : fmtNum(selectedClashes.length)}</span></div>
           {clashesQuery.isError ? <p className="cal-muted">{t('calendarUi.clashLoadError')}</p> : clashesQuery.isLoading ? <p className="cal-muted">{t('wording.loading')}</p> : selectedClashes.length === 0 ? <p className="cal-muted">{t('calendarUi.noDayClashes')}</p> : <div className="cal-clash-list">
-            {selectedClashes.map(row => <div className={`cal-clash-row ${isShort(row) ? 'shortage' : 'shared'}`} key={`${row.item_id}-${row.from}`}>
-              <div className="cal-clash-item"><strong>{row.item_name}</strong><span className={`badge ${isShort(row) ? 'badge-red' : 'badge-orange'}`}>{isShort(row) ? `${t('calendarUi.short')} ${fmtNum(row.shortage)}` : t('calendarUi.shared')}</span></div>
-              <div className="cal-muted">{row.events.map(event => `${event.name}: ${fmtNum(event.qty)}`).join(' · ')}</div>
-              <div className="cal-clash-bar"><div style={{ width: `${Math.min(100, row.stock ? row.demand / row.stock * 100 : 100)}%` }} /></div>
-              <div className="cal-muted">{t('calendarUi.needed')} {fmtNum(row.demand)} · {t('calendarUi.inStock')} {fmtNum(row.stock)}</div>
-            </div>)}
+            {selectedClashes.map(row => {
+              const short = isShort(row);
+              const covered = row.demand > 0 ? Math.min(100, (row.stock / row.demand) * 100) : 100;
+              return <div className={`cal-clash-row ${short ? 'shortage' : 'shared'}`} key={`${row.item_id}-${row.from}`}>
+                <div className="cal-clash-item"><strong>{row.item_name}</strong><span className="cal-clash-pill">{short ? t('calendarUi.shortBy', { count: row.shortage }) : t('calendarUi.shared')}</span></div>
+                <div className="cal-clash-meter" role="img" aria-label={`${t('calendarUi.needed')} ${row.demand} · ${t('calendarUi.inStock')} ${row.stock}`}>
+                  <div className="cal-clash-fill" style={{ width: `${short ? covered : Math.min(100, row.stock ? (row.demand / row.stock) * 100 : 100)}%` }} />
+                </div>
+                <div className="cal-clash-nums"><span>{t('calendarUi.needed')} <b>{fmtNum(row.demand)}</b></span><span>{t('calendarUi.inStock')} <b>{fmtNum(row.stock)}</b></span></div>
+                <ul className="cal-clash-events">{row.events.map((event, i) => <li key={i}><span>{event.name}</span><b>{fmtNum(event.qty)}</b></li>)}</ul>
+              </div>;
+            })}
           </div>}
         </>}
       </aside>

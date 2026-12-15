@@ -16,6 +16,7 @@ export const UI_VARIANT_KEYS: Record<UiScope, string> = {
 };
 
 function read(scope: UiScope): UiVariant {
+  if (scope === 'addItems') return 'B'; // owner 2026-12-15: Add Items uses version B for everyone; A is retired
   try {
     return window.localStorage.getItem(UI_VARIANT_KEYS[scope]) === 'B' ? 'B' : 'A';
   } catch {
@@ -28,6 +29,7 @@ const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((listener) => listener());
 
 export function setUiVariant(next: UiVariant, scope: UiScope = 'eventDetail') {
+  if (scope === 'addItems') next = 'B';
   current[scope] = next;
   try { window.localStorage.setItem(UI_VARIANT_KEYS[scope], next); } catch { /* private mode */ }
   notify();
