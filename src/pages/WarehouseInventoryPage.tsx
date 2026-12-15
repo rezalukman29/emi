@@ -61,8 +61,10 @@ import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import { usePageSize } from "../lib/pageSize";
 import ItemHistoryDrawer, { type HistoryItem } from "../components/warehouse/ItemHistoryDrawer";
+import ItemDetailPanel from "../components/item/ItemDetailPanel";
+import { stockRowPanel } from "../components/item/itemPanelData";
 import DataToolbar from "../components/data/DataToolbar";
-import AutoDetail, { rowClick } from "../components/data/AutoDetail";
+import { rowClick } from "../components/data/AutoDetail";
 import { autoColumns } from "../lib/dataKit";
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -383,6 +385,7 @@ function ImageViewerModal({ open, name, src, onClose }: any) {
 export default function WarehouseInventoryPage() {
   const [dkRow, setDkRow] = useState<any>(null);
   const [historyItem, setHistoryItem] = useState<HistoryItem | null>(null);
+  const [panelTab, setPanelTab] = useState<'overview' | 'history'>('overview');
   const PAGE_SIZE = usePageSize(DEFAULT_PAGE_SIZE);
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -418,7 +421,6 @@ export default function WarehouseInventoryPage() {
   const [itemSearch, setItemSearch] = useState("");
   const [selectedItemId, setSelectedItemId] = useState(null);
   const [inventory, setInventory] = useState<any | null>(null);
-  const [detailRow, setDetailRow] = useState<any | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -1153,7 +1155,7 @@ export default function WarehouseInventoryPage() {
               </label>
             </div>
           )}
-          <div className="dk-table-tools"><DataToolbar rows={setupRows} columns={autoColumns(setupRows as any[])} name={t("dataKit.names.warehouseInventory")} total={total} /><AutoDetail row={dkRow} title={dkRow?.nama_barang} onClose={() => setDkRow(null)} /></div>
+          <div className="dk-table-tools"><DataToolbar rows={setupRows} columns={autoColumns(setupRows as any[])} name={t("dataKit.names.warehouseInventory")} total={total} /></div>
           <div className="table-wrap">
             <table>
               <thead>
@@ -1329,7 +1331,7 @@ export default function WarehouseInventoryPage() {
                   setupRows.map((r: any) => (
                     <tr
                       key={r.barang_gudang_id}
-                      onClick={rowClick(() => setDkRow(r))}
+                      onClick={rowClick(() => { setPanelTab('overview'); setDkRow(r); })}
                       className={`dk-clickable${needsInventorySetup(r) ? " row-needs-setup" : ""}`}
                     >
                       <td className="name-cell">
@@ -1488,7 +1490,7 @@ export default function WarehouseInventoryPage() {
                             title={t("itemHistory.open")}
                             aria-label={t("itemHistory.open")}
                             style={{ color: "var(--brand)" }}
-                            onClick={() => setHistoryItem({ bgId: Number(r.barang_gudang_id), name: String(r.nama_barang ?? ""), gudangId: Number(r.gudang_id), warehouse: String(r.gudang_name ?? ""), stock: Number(r.stok_gudang ?? r.stok ?? 0), unit: r.nama_satuan })}
+                            onClick={(e) => { e.stopPropagation(); setPanelTab('history'); setDkRow(r); }}
                           >
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 15, height: 15 }}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
                           </button>
@@ -1496,7 +1498,7 @@ export default function WarehouseInventoryPage() {
                             className="btn-icon"
                             title={t("wording.detail")}
                             style={{ color: "var(--green)" }}
-                            onClick={() => setDetailRow(r)}
+                            onClick={(e) => { e.stopPropagation(); setPanelTab('overview'); setDkRow(r); }}
                           >
                             <svg
                               viewBox="0 0 24 24"
@@ -1787,100 +1789,6 @@ export default function WarehouseInventoryPage() {
         </div>
       </Modal>
 
-      <Modal
-        open={Boolean(detailRow)}
-        title={t("wording.warehouseItemDetail")}
-        onClose={() => setDetailRow(null)}
-        footer={
-          <button
-            className="btn-cancel-modal"
-            onClick={() => setDetailRow(null)}
-          >
-            <IconClose /> {t("wording.close")}
-          </button>
-        }
-      >
-        {detailRow && (
-          <div className="item-detail-grid">
-            <div className="item-detail-row">
-              <span>{t("wording.name")}</span>
-              <strong>{detailRow.nama_barang}</strong>
-            </div>
-            <div className="item-detail-row">
-              <span>{t("wording.warehouse")}</span>
-              <strong>
-                {detailRow.gudang_name ?? detailRow.gudang?.gudang_name ?? "-"}
-              </strong>
-            </div>
-            <div className="item-detail-row">
-              <span>{t("wording.warehouseStock")}</span>
-              <strong>{fmtDisplayNumber(detailRow.stok_gudang)}</strong>
-            </div>
-            <div className="item-detail-row">
-              <span>{t("wording.itemStockTitle")}</span>
-              <strong>{fmtDisplayNumber(detailRow.stok_barang)}</strong>
-            </div>
-            <div className="item-detail-row">
-              <span>{t("wording.minimumStock")}</span>
-              <strong>{fmtDisplayNumber(detailRow.stok_minimum)}</strong>
-            </div>
-            <div className="item-detail-row">
-              <span>{t("wording.used")}</span>
-              <strong>{detailRow.stock_used}</strong>
-            </div>
-            <div className="item-detail-row">
-              <span>{t("wording.valuation")}</span>
-              <strong>
-                {detailRow.valuation
-                  ? currency(Number(detailRow.valuation))
-                  : "0"}
-              </strong>
-            </div>
-            <div className="item-detail-row">
-              <span>{t("wording.totalValuation")}</span>
-              <strong>
-                {detailRow.valuation
-                  ? currency(
-                      Number(detailRow.valuation) *
-                        Number(detailRow.stok_gudang),
-                    )
-                  : "0"}
-              </strong>
-            </div>
-            <div className="item-detail-row">
-              <span>{t("wording.status")}</span>
-              <span>{statusBadge(detailRow.status)}</span>
-            </div>
-            <div className="item-detail-row">
-              <span>{t("wording.flag1Flag2")}</span>
-              <strong>
-                {detailRow.flag_1 || "—"} / {detailRow.flag_2 || "—"}
-              </strong>
-            </div>
-            <div className="item-detail-row">
-              <span>{t("wording.aisleRackLevel")}</span>
-              <strong>
-                {detailRow.asile || "—"} / {detailRow.rack || "—"} /{" "}
-                {detailRow.level || "—"}
-              </strong>
-            </div>
-            <div className="item-detail-row">
-              <span>{t("wording.floorLane")}</span>
-              <strong>
-                {detailRow.lantai || "—"} / {detailRow.lorong || "—"}
-              </strong>
-            </div>
-            <div className="item-detail-row">
-              <span>{t("wording.updatedAt")}</span>
-              <strong>
-                {detailRow.updated_at
-                  ? moment(detailRow.updated_at).format("D MMM YYYY, HH:mm")
-                  : "-"}
-              </strong>
-            </div>
-          </div>
-        )}
-      </Modal>
 
       <Modal
         open={Boolean(deleteTarget)}
@@ -2652,6 +2560,7 @@ export default function WarehouseInventoryPage() {
         )}
       </Modal>
       <ItemHistoryDrawer item={historyItem} onClose={() => setHistoryItem(null)} />
+      <ItemDetailPanel open={Boolean(dkRow)} onClose={() => setDkRow(null)} kind="stock" initialTab={panelTab} {...(dkRow ? stockRowPanel(dkRow, t, (n) => String(currency(n))) : { name: '', stats: [], facts: [] })} />
     </>
   );
 }

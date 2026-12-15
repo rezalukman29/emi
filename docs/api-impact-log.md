@@ -9,6 +9,9 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-12-15 — Item panel + sticky fix
+- Endpoints: none changed. Butuh API (nice to have): one endpoint for an item's history (`GET /v1/barang-gudang/{id}/history`: events with qty/scan out/back, stock counts, stock changes) — today the web scans every event, which is slow the first time.
+
 ## 2026-12-15 — Warehouse Hub picker
 - Endpoints: none. UI only (reads the same warehouse list).
 
