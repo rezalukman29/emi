@@ -1979,13 +1979,21 @@ td.id-cell   { color: var(--text-muted); font-size: 12px; }
 .event-calendar-page .cal-side-events li > div { min-width: 0; }
 .event-calendar-page .cal-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
 .event-calendar-page .cal-clash-list { display: flex; flex-direction: column; gap: 8px; }
-.event-calendar-page .cal-clash-row { border: 1px solid var(--border); border-left: 3px solid var(--orange); border-radius: 6px; padding: 7px 9px; font-size: 12.5px; }
-.event-calendar-page .cal-clash-row.shortage { border-left-color: var(--red); }
-.event-calendar-page .cal-clash-item { display: flex; justify-content: space-between; gap: 6px; align-items: center; }
-.event-calendar-page .cal-clash-item strong { overflow-wrap: anywhere; }
-.event-calendar-page .cal-clash-bar { height: 5px; background: var(--bg); border-radius: 999px; overflow: hidden; margin: 5px 0 3px; }
-.event-calendar-page .cal-clash-bar div { height: 100%; background: var(--orange); }
-.event-calendar-page .cal-clash-row.shortage .cal-clash-bar div { background: var(--red); }
+.event-calendar-page .cal-clash-row { border: 1px solid var(--border); border-radius: 12px; padding: 12px; font-size: 12.5px; background: var(--white); display: flex; flex-direction: column; gap: 8px; } /* 2026-12-15: clean card, no coloured side border */
+.event-calendar-page .cal-clash-item { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.event-calendar-page .cal-clash-item strong { overflow-wrap: anywhere; font-size: 13.5px; color: var(--text); line-height: 1.35; }
+.event-calendar-page .cal-clash-pill { flex: none; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--orange-bg); color: var(--orange); white-space: nowrap; }
+.event-calendar-page .cal-clash-row.shortage .cal-clash-pill { background: var(--red-bg); color: var(--red); }
+.event-calendar-page .cal-clash-meter { height: 6px; border-radius: 99px; background: var(--bg); overflow: hidden; }
+.event-calendar-page .cal-clash-row.shortage .cal-clash-meter { background: var(--red-bg); }
+.event-calendar-page .cal-clash-fill { height: 100%; border-radius: 99px; background: var(--orange); }
+.event-calendar-page .cal-clash-row.shortage .cal-clash-fill { background: var(--text-muted); }
+.event-calendar-page .cal-clash-nums { display: flex; justify-content: space-between; gap: 8px; color: var(--text-muted); font-size: 12px; }
+.event-calendar-page .cal-clash-nums b { color: var(--text); font-variant-numeric: tabular-nums; }
+.event-calendar-page .cal-clash-events { list-style: none; margin: 0; padding: 8px 0 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+.event-calendar-page .cal-clash-events li { display: flex; justify-content: space-between; gap: 10px; color: var(--text-2); font-size: 12px; }
+.event-calendar-page .cal-clash-events li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.event-calendar-page .cal-clash-events li b { font-variant-numeric: tabular-nums; color: var(--text); }
 .event-calendar-page .cal-table-card { margin-top: 16px; min-width: 0; }
 .event-calendar-page .cal-table-card td { vertical-align: top; }
 .event-calendar-page .cal-number { text-align: right; white-space: nowrap; }
@@ -2583,3 +2591,4 @@ th.sortable.sorted { color: var(--brand); }
 .del-blocked { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; margin-top: 10px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--orange); background: var(--orange-bg); color: var(--text-1, inherit); }
 .del-blocked p { margin: 0; font-size: 13px; }
 .del-blocked small { color: var(--text-2, inherit); }
+.event-calendar-page aside a { color: var(--text); text-decoration: none; font-weight: 600; } .event-calendar-page aside a:hover { color: var(--brand); text-decoration: underline; }

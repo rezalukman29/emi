@@ -111,6 +111,9 @@ checked at 390 px and tablets at 768 px.
 
 ## UI change log (newest first)
 
+### 2026-12-15 — Add Items B only; Event Summary list; clash cards
+- Add Items: A/B switch removed, B for everyone. Event Summary: table of links → KPI cards, lifecycle chips, event cards with scan progress, attention flag. Calendar clash card: left colour border removed, cleaner pill, meter, per-event list. Why: owner feedback.
+
 ### 2026-12-15 — Item detail panel + sticky
 - Before: Event Inventory / Inventory / Warehouse Inventory details showed raw fields (Fix event list ID, Barang gudang ID, Is checking…) in a grid; Warehouse Inventory had a separate modal and a separate history drawer. After: one panel everywhere — header with photo/initials and chips, key numbers, scan progress, plain-language details, latest activity, History tab, technical IDs folded. Event Checklist event list (and other sticky panels) now stay in view while scrolling. Why: owner found the old detail unclear and wanted history and consistency.
 

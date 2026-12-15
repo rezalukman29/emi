@@ -11,6 +11,13 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-12-15 — Add Items = version B; Event Summary list redesigned; calendar clash cards cleaned up
+- Who: Claude, on PM request (head-of-product pass).
+- Add Items: version B is now the only version (A/B switch for Add Items removed; Event Detail switch stays). `src/lib/uiVariant.ts` always returns B for `addItems`.
+- Event Summary (`/event-report`): before = plain table of links + date. After = KPIs (running now, starting in 30 days, need attention = ended but units still out, units still out), search by event/location/PIC, sort (newest, oldest, name, most items), lifecycle chips with counts incl. "Need attention", one card per event (date block, name + status, dates + "in N days / N days ago" + location + PIC, item count, scan out / back bars), CSV export, loading skeleton, empty and error states. Uses the same GET `/v2/event-filter` fields (`lifecycle_status`, `total_items`, `scan_out_total`, `scan_in_total`, `PIC`, `address`).
+- Event Calendar → Item clashes: card without the coloured left border; soft "Short N / Shared" pill; one thin meter; "Needed · In stock" on one line; events listed one per line with qty right-aligned. Event links in the side panel no longer default blue/underlined.
+- API: none changed. Checks: tsc 0, build OK, lint 12/1 (unchanged), tests 89/89, browser 1440 + 390 px (no sideways scroll, no errors). Not tested on a real phone.
+
 ## 2026-12-15 — One item panel (master, warehouse, event) with history; sticky panels fixed app-wide
 - Who: Claude, on PM request (screenshots of Event Inventory / Inventory detail: raw database fields, no history; checklist event list not sticky).
 - New `src/components/item/ItemDetailPanel.tsx` + `itemPanelData.ts` + `src/itemPanel.css`: same panel for Inventory (master item), Warehouse Inventory (stock row) and Event Inventory (booked line). Order: photo/initials + name + code + chips (event, status, warehouse, category, low/out of stock) → key numbers → scan progress bars (event line: out / back, units still at the event) → human details → "Latest activity" (3 newest history entries) → tabs Overview / History (full item history line, reused from Warehouse Inventory) → IDs folded under "Technical details". Event line with 0 booked shows a hint. Master item history combines all its warehouse rows.
