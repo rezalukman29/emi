@@ -171,7 +171,7 @@ body {
 /* =========================================================
    MAIN
    ========================================================= */
-.main { flex: 1; overflow-y: auto; padding: 24px 26px; }
+.main { flex: 1; min-width: 0; overflow: visible; overflow-x: clip; padding: 24px 26px; } /* 2026-12-15: the window scrolls, not .main — overflow-y:auto here silently broke every position:sticky inside pages */
 .page-title {
   font-size: 17px;
   font-weight: 700;

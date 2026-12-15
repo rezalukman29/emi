@@ -65,6 +65,14 @@ Real-data screens that are slow until an API exists:
 
 ---
 
+## 2026-12-15 — One item panel (master, warehouse, event) with history; sticky panels fixed app-wide
+- Who: Claude, on PM request (screenshots of Event Inventory / Inventory detail: raw database fields, no history; checklist event list not sticky).
+- New `src/components/item/ItemDetailPanel.tsx` + `itemPanelData.ts` + `src/itemPanel.css`: same panel for Inventory (master item), Warehouse Inventory (stock row) and Event Inventory (booked line). Order: photo/initials + name + code + chips (event, status, warehouse, category, low/out of stock) → key numbers → scan progress bars (event line: out / back, units still at the event) → human details → "Latest activity" (3 newest history entries) → tabs Overview / History (full item history line, reused from Warehouse Inventory) → IDs folded under "Technical details". Event line with 0 booked shows a hint. Master item history combines all its warehouse rows.
+- Warehouse Inventory: row click, the detail icon and the history icon all open the new panel (history icon opens the History tab); the old detail modal is removed.
+- Sticky bug: `.main` had `overflow-y: auto` but the window is what scrolls, so every `position: sticky` inside pages silently did nothing (Event Checklist event list, layout editor side panels, …). Now `overflow: visible; overflow-x: clip`. Checked 12 pages at 390 and 1280 px: no sideways scroll.
+- API: none changed (same GETs; history uses the existing event index, counts and stock changes).
+- Checks: tsc 0, build OK, lint 12/1 (unchanged), browser checks with screenshots. Not tested on a real phone. History still loads by scanning events (slow the first time: "Checking events… x of y") — a per-item history endpoint would make it instant (see backend notes F-ITEM-HISTORY).
+
 ## 2026-12-15 — Warehouse Hub: new warehouse picker
 - Who: Claude, on PM request (screenshot: native dropdown not wanted).
 - Before: the browser's own dropdown; "Gudang C9" appeared 3× with no way to tell them apart; labels (Rent, Buy, Venue, Outsource…) mixed in the same long list.

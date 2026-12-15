@@ -1,3 +1,5 @@
+import ItemDetailPanel from '../components/item/ItemDetailPanel';
+import { eventLinePanel } from '../components/item/itemPanelData';
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -14,7 +16,7 @@ import useSearchEvents from "../hooks/api/useSearchEvents";
 import { useTranslation } from "react-i18next";
 import { usePageSize } from "../lib/pageSize";
 import DataToolbar from "../components/data/DataToolbar";
-import AutoDetail, { rowClick } from "../components/data/AutoDetail";
+import { rowClick } from "../components/data/AutoDetail";
 import { autoColumns } from "../lib/dataKit";
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -184,7 +186,8 @@ export default function EventInventoryPage() {
 
         <div className="dk-table-tools">
           <DataToolbar rows={rows} columns={autoColumns(rows as any[])} name={t("dataKit.names.eventInventory")} />
-          <AutoDetail row={dkRow} onClose={() => setDkRow(null)} />
+          <ItemDetailPanel open={Boolean(dkRow)} onClose={() => setDkRow(null)} kind="event" {...(dkRow ? eventLinePanel(dkRow, t, getEventStatusName(dkRow)) : { name: '', stats: [], facts: [] })}
+            actions={dkRow ? <>{Number(dkRow.fix_event_list_id) > 0 && <button type="button" className="btn btn-primary" onClick={() => navigate(`/event-detail?id=${dkRow.fix_event_list_id}`)}>{t('itemPanel.openEvent')}</button>}</> : undefined} />
         </div>
         <div className="table-wrap">
           <table>

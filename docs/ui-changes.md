@@ -111,6 +111,9 @@ checked at 390 px and tablets at 768 px.
 
 ## UI change log (newest first)
 
+### 2026-12-15 — Item detail panel + sticky
+- Before: Event Inventory / Inventory / Warehouse Inventory details showed raw fields (Fix event list ID, Barang gudang ID, Is checking…) in a grid; Warehouse Inventory had a separate modal and a separate history drawer. After: one panel everywhere — header with photo/initials and chips, key numbers, scan progress, plain-language details, latest activity, History tab, technical IDs folded. Event Checklist event list (and other sticky panels) now stay in view while scrolling. Why: owner found the old detail unclear and wanted history and consistency.
+
 ### 2026-12-15 — Warehouse Hub: warehouse picker
 - Before: native dropdown, duplicate names, labels mixed with places. After: searchable picker with city, item count, ID for duplicates, labels folded. Why: owner did not want the old look.
 
