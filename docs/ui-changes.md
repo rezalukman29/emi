@@ -117,6 +117,9 @@ Sebelum: plan dan foto event tersimpan di browser dengan label Preview. Sesudah:
 
 ## UI change log (newest first)
 
+### 2026-12-15 — Warehouse Hub: warehouse picker
+- Before: native dropdown, duplicate names, labels mixed with places. After: searchable picker with city, item count, ID for duplicates, labels folded. Why: owner did not want the old look.
+
 ### 2026-12-10 — Checklist Settings via API
 
 - Removed the settings mock badge and local e-mail outbox. Added server recipients, loading/retry, saving state, and an explicit task-preview explanation. Existing sections and Save/Discard/Reset are retained.

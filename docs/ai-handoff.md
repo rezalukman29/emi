@@ -85,6 +85,13 @@ Real-data screens that are slow until an API exists:
 
 ---
 
+## 2026-12-15 — Warehouse Hub: new warehouse picker
+- Who: Claude, on PM request (screenshot: native dropdown not wanted).
+- Before: the browser's own dropdown; "Gudang C9" appeared 3× with no way to tell them apart; labels (Rent, Buy, Venue, Outsource…) mixed in the same long list.
+- After: own picker (`src/components/warehouse/WarehousePicker.tsx`): button shows the chosen warehouse with city; panel with search (name, city or ID), "All physical warehouses" on top, each warehouse with city + item-type count ("empty" in red), ID shown only when names repeat, labels folded behind "Show N labels"; keyboard (↑ ↓ Enter Esc), closes on outside click, fits phone width. Panel is drawn on top of the page so the header card no longer cuts it.
+- API: none. Local data: same key as before.
+- Checks: tsc 0, build OK, browser at 1440 and 390 px (no sideways scroll, no errors). Not tested on a real phone.
+
 ## 2026-12-05 — API contracts hand-off for FE and BE devs
 - Who: Claude. Why: PM asked for API contracts for all new features, clearly marked, so the FE and BE devs understand the hand-off.
 - `docs/api-contracts-handoff-2026-12-05.md` + PDF `docs/qa/EMI-Kontrak-API-Handoff-2026-12-05.pdf`: conventions (headers, envelope, paging, error codes), feature index (route, FE files, local key, status 🟢/🟡/🔴/🆕, priority), P0 fixes to existing endpoints with error codes, new contracts with JSON examples (availability, warehouse schedule, item timeline, agenda, layouts, file upload, parties, finance, checklist/history/3 Star pointers, RFID, bulk import/export, delete with password), FE swap tasks per feature, browser-data migration plan, hand-off checklist.

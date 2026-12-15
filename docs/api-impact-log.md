@@ -9,6 +9,9 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-12-15 — Warehouse Hub picker
+- Endpoints: none. UI only (reads the same warehouse list).
+
 ## 2026-12-10 — Integrasi Checklist Settings
 
 - GET dan PUT `/v1/event-checklist-settings` memakai hook terpisah, interface response, serta mapper 17 field sesuai Swagger. Nilai `false`, enum, dan batas foto 1–20 divalidasi.
