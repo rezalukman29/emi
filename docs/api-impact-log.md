@@ -9,6 +9,9 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-12-15 — Warehouse Hub picker
+- Endpoints: none. UI only (reads the same warehouse list).
+
 ## 2026-12-05 — API contracts hand-off
 - Docs only: proposed contracts in `docs/api-contracts-handoff-2026-12-05.md`.
 

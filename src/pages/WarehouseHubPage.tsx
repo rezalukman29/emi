@@ -1,3 +1,4 @@
+import WarehousePicker from '../components/warehouse/WarehousePicker';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueries, useQuery } from 'react-query';
@@ -160,14 +161,7 @@ export default function WarehouseHubPage() {
           title={t('whHub.title')}
           subtitle={selected ? whName(selected) : t('whHub.subtitle')}
           controls={(
-            <label className="wh-picker">
-              <span>{t('whHub.activeWarehouse')}</span>
-              <select id="wh-active" value={selected} onChange={(e) => choose(Number(e.target.value))}>
-                <option value={0}>{t('whHub.allPhysical')}</option>
-                <optgroup label={t('whHub.physical')}>{physical.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</optgroup>
-                {virtual.length > 0 && <optgroup label={t('whHub.virtualGroup')}>{virtual.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</optgroup>}
-              </select>
-            </label>
+            <WarehousePicker warehouses={warehouses} value={selected} onChange={choose} />
           )}
           actions={(
             <>

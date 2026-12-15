@@ -111,6 +111,9 @@ checked at 390 px and tablets at 768 px.
 
 ## UI change log (newest first)
 
+### 2026-12-15 — Warehouse Hub: warehouse picker
+- Before: native dropdown, duplicate names, labels mixed with places. After: searchable picker with city, item count, ID for duplicates, labels folded. Why: owner did not want the old look.
+
 ### 2026-12-04 — Layout editor full screen; vendor sort & actions
 - Event layout editing opens full screen (event page and menu hidden) with a sticky top bar (name, Preview, Cancel, Save); toolbar = tools · undo/redo/history · full-screen toggle · zoom · More (export/import). Venue settings appear in the right panel when nothing is selected.
 - Vendor tables: click a column header to sort (↑/↓). Each vendor row: edit icon + ⋯ menu (open, call, WhatsApp, copy phone, see orders, delete).
