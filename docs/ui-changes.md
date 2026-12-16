@@ -13,11 +13,18 @@ checked at 390 px and tablets at 768 px.
 
 ---
 
+## 2026-12-16 — Migrasi empat commit UI dari daniel-staging-web ke staging
+
+- Empat commit 15 Desember (`1d7732b`, `5414b26`, `5af9dfa`, `249cd37`) di-cherry-pick ke staging. Rincian, mapping commit, lokasi UI, dan batas integrasi: [source-migration-2026-12-16.md](source-migration-2026-12-16.md).
+- Warehouse picker, panel barang terpadu/History, Add Items B, Event Summary, clash kalender, dan lima alternatif Inventory Detail dipindahkan. **Lima alternatif tetap Preview UI dengan data BE**, bukan data dummy. History memakai agregasi GET existing dan dapat lambat pada pemuatan awal.
+- Hook, interface, service, serta integrasi staging Finance/Layout/Timeline/Parties/Checklist Settings dipertahankan. Konflik hanya dokumen log dan kedua riwayat disimpan. Tidak membuat requirement BE baru pada tahap ini.
+- Verifikasi migrasi: build dan TypeScript lulus; 100/100 tes lulus. Lint tetap baseline 12 error/1 warning pada file lama yang tidak berubah. Belum diuji visual di browser atau memakai request tenant terautentikasi.
+
 ## 2026-12-07 — Event Layout
 
 Sebelum: plan dan foto event tersimpan di browser dengan label Preview. Sesudah: plan dan foto memakai API, dengan loading/retry serta peringatan konflik versi. Save/Cancel menunggu upload selesai; foto tersimpan tetap ada bila edit dibatalkan. UI editor, banyak space, geometri, dan undo/redo dipertahankan. Copy antar event yang bergantung penyimpanan lokal tidak lagi ditampilkan.
 
-## UI map (current state, 2026-11-23)
+## UI map (updated for this migration, 2026-12-16)
 
 ### Sidebar and header
 - Sidebar groups fold open/closed (remembered per browser). Events group: Event Calendar, Event,
@@ -34,7 +41,7 @@ Sebelum: plan dan foto event tersimpan di browser dengan label Preview. Sesudah:
 ### Event Detail (`/event-detail?id=`) — A/B test
 - **Layout:** plan dari backend, loading/retry, Save/Delete dengan konflik versi, upload banyak foto dan assignment barang event; editor dikunci selama request. Data preview lama tidak dimigrasikan.
 - Floating **A/B switcher** (admins only, bottom-left, draggable, × hides it, `?ab=1` brings it back):
-  rows *Event Detail A|B* and *Add Items A|B*.
+  row *Event Detail A|B*. Add Items selalu versi B dan tidak lagi memiliki selector A/B.
 - **A (default):** original layout; header buttons Outsource / Rent / Request Production / Files /
   Add Item / ⋯; stage tabs; Items / Event Checklist tabs.
 - **B:** hero card (name, status, date range · venue · PIC · code, current stage with next action and a hint),
@@ -44,15 +51,20 @@ Sebelum: plan dan foto event tersimpan di browser dengan label Preview. Sesudah:
 - Item drawer: compact header, Qty/Status/Ownership strip, Location, Progress, Remove / Go to item detail, ⋯.
 - **Event Checklist tab:** the same checklist panel as the Event Checklist page (see below).
 
-### Add Items from Inventory (modal in Event Detail) — A/B test
-- Both: a grey note "Stock = what is in the warehouse now… check the dates" and orange **clash pills** on items that
-  clash with other events on this event's dates (count in the note).
-- Both: search, category, **Available / Out of Stock tabs** with counts ("+" = more pages), a warehouse
-  pre-selected (the one with the most stock), "Load more items".
-- **A:** original table-like rows with a warehouse dropdown.
-- **B:** one row per item — photo, name, SKU · category, warehouse, stock (green / orange / red), − qty +,
-  Add; "N in cart" badge; out-of-stock rows offer Rent Item / Request Production; cart shows total pcs and
-  a warning for items without an area; phones switch between *Browse* and *Cart (n)*.
+### Add Items from Inventory (modal in Event Detail) — version B only
+- Versi B berlaku untuk semua pengguna; selector Add Items A/B dihapus. API create/refetch, stok, pemilihan gudang, dan validasi existing tetap dipakai.
+- Pencarian, kategori, tab Available / Out of Stock, info benturan jadwal, pemilih gudang, kontrol kuantitas, dan cart; pada ponsel ada perpindahan Browse / Cart.
+
+### Warehouse Hub picker
+- Panel pencarian nama/kota/ID gudang, jumlah jenis barang, ID untuk nama duplikat, dan label virtual yang dilipat; daftar berasal dari BE existing.
+
+### Item detail and Inventory Detail proposals
+- Inventory, Warehouse Inventory, dan Event Inventory memakai panel bersama: Overview / History, angka utama, detail, aktivitas terbaru, dan ID teknis yang dilipat. Data berasal dari BE; History diagregasi dari GET existing.
+- `/inventory-detail?id=…&v=1..5`: lima proposal berlabel Preview memakai data BE; halaman existing tetap dapat dibuka tanpa `v`.
+
+### Event Summary list and calendar clashes
+- `/event-report`: KPI, lifecycle chips, search/sort, attention flag, progress scan, kartu event, pagination, ekspor CSV, loading/error/empty states. Memakai seluruh halaman event BE existing.
+- Item clashes kalender memakai kartu tanpa border kiri, badge Shared/Short, meter stok, serta daftar event dengan kuantitas rata kanan.
 
 ### Event History (`/event-history?id=`) — preview, dummy data
 - Back to Events, Open event, "Preview · dummy data" badge; search; type chips (All, Event, Stage, Item,

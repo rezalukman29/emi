@@ -4,6 +4,13 @@ Running log for AI agents (any model) so work can continue safely after a hand-o
 Standing rules are in [`/CLAUDE.md`](../CLAUDE.md). Newest entry first.
 Each entry: what changed, files, why, state left behind, open items.
 
+## 2026-12-16 — Migrasi empat commit UI dari daniel-staging-web ke staging
+
+- Empat commit 15 Desember (`1d7732b`, `5414b26`, `5af9dfa`, `249cd37`) di-cherry-pick ke staging. Rincian, mapping commit, lokasi UI, dan batas integrasi: [source-migration-2026-12-16.md](source-migration-2026-12-16.md).
+- Warehouse picker, panel barang terpadu/History, Add Items B, Event Summary, clash kalender, dan lima alternatif Inventory Detail dipindahkan. **Lima alternatif tetap Preview UI dengan data BE**, bukan data dummy. History memakai agregasi GET existing dan dapat lambat pada pemuatan awal.
+- Hook, interface, service, serta integrasi staging Finance/Layout/Timeline/Parties/Checklist Settings dipertahankan. Konflik hanya dokumen log dan kedua riwayat disimpan. Tidak membuat requirement BE baru pada tahap ini.
+- Verifikasi migrasi: build dan TypeScript lulus; 100/100 tes lulus. Lint tetap baseline 12 error/1 warning pada file lama yang tidak berubah. Belum diuji visual di browser atau memakai request tenant terautentikasi.
+
 ## 2026-12-10 — Integrasi Checklist Settings
 
 - GET dan PUT `/v1/event-checklist-settings` memakai hook terpisah, interface response, serta mapper 17 field sesuai Swagger. Nilai `false`, enum, dan batas foto 1–20 divalidasi.
@@ -42,13 +49,9 @@ availability depends on dates. The product truth is `docs/prd/PRD-2026-11-27.md`
 | API impact per change | `docs/api-impact-log.md` |
 | Changelog | `docs/update-history.md` |
 
-**Preview features.** These keep their data in localStorage and show a Preview badge; the keys are in PRD §12:
-- Event Checklist;
-- 3 Star;
-- Finance;
-- Warehouse Layout;
-- Event Layout;
-- Event Timeline.
+**Status integrasi staging (2026-12-16).** Finance, Event Layout, Event Timeline, Event Parties, dan Checklist Settings sudah memakai BE; baca entri integrasi Desember dan catatan migrasi terbaru.
+
+**Masih preview/lokal:** tugas/template/sign-off Event Checklist dan notifikasi dari tugas, 3 Star, Warehouse Layout, RFID, serta Event History dummy. Lima alternatif Inventory Detail adalah preview desain dengan data BE, bukan seed dummy.
 
 Real-data screens that are slow until an API exists:
 - Warehouse Hub schedule;

@@ -11,6 +11,13 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-12-16 — Migrasi empat commit UI dari daniel-staging-web ke staging
+
+- Empat commit 15 Desember (`1d7732b`, `5414b26`, `5af9dfa`, `249cd37`) di-cherry-pick ke staging. Rincian, mapping commit, lokasi UI, dan batas integrasi: [source-migration-2026-12-16.md](source-migration-2026-12-16.md).
+- Warehouse picker, panel barang terpadu/History, Add Items B, Event Summary, clash kalender, dan lima alternatif Inventory Detail dipindahkan. **Lima alternatif tetap Preview UI dengan data BE**, bukan data dummy. History memakai agregasi GET existing dan dapat lambat pada pemuatan awal.
+- Hook, interface, service, serta integrasi staging Finance/Layout/Timeline/Parties/Checklist Settings dipertahankan. Konflik hanya dokumen log dan kedua riwayat disimpan. Tidak membuat requirement BE baru pada tahap ini.
+- Verifikasi migrasi: build dan TypeScript lulus; 100/100 tes lulus. Lint tetap baseline 12 error/1 warning pada file lama yang tidak berubah. Belum diuji visual di browser atau memakai request tenant terautentikasi.
+
 ## 2026-12-15 — Inventory detail: 5 layout proposals (preview, owner to choose)
 - Who: Claude, on PM request ("buatkan 5 variasi detail page"). Status: kept as preview until the owner picks one; the chosen one replaces the current page and the rest are removed.
 - `/inventory-detail?id=…&v=1..5` (`src/pages/InventoryDetailVariants.tsx`, `src/inventoryVariants.css`); a Preview 1–5 bar on top of the current page and of each variant. 1 Product page · 2 Dashboard · 3 Tabs · 4 Warehouse focus ("Can I book it now?", spot per warehouse, link to map) · 5 Profile + activity feed. All use the same real data (GET `/v1/barang/{id}`: stock summary, stock per warehouse) and the item history line.
