@@ -4,6 +4,20 @@ Running log for AI agents (any model) so work can continue safely after a hand-o
 Standing rules are in [`/CLAUDE.md`](../CLAUDE.md). Newest entry first.
 Each entry: what changed, files, why, state left behind, open items.
 
+## 2026-12-16 — Analisis dan requirement BE Warehouse Layout
+
+- Dokumen berbahasa Indonesia: [api-requirement-warehouse-layout.md](api-requirement-warehouse-layout.md), berdasarkan editor, daftar layout, peta Warehouse Hub, Rack Elevation, dan AttachPanel existing.
+- Membedakan lokasi utama barang gudang (rack/bulk/slot) dari lampiran barang dengan qty pada objek; keduanya tidak mengubah stok. Mencakup beberapa foto/caption per objek, background, katalog barang, statistik live, checks, dan kebutuhan ID untuk pick route.
+- Usulan endpoint list/detail/save/delete, upload/delete foto, serta katalog barang. Save snapshot atomik dengan revision, pembatasan tenant/role, unassign eksplisit terhadap fallback rack legacy, dan cleanup foto agar draft/Cancel tidak merusak denah tersimpan. Backlog bagian 16 diperbarui.
+- Denah/foto masih preview browser; stok existing tetap dari BE. Dokumentasi saja, tanpa perubahan runtime atau klaim endpoint tersedia. Validasi: parsing contoh JSON dan `git diff --check`.
+
+## 2026-12-16 — Requirement BE Project Finance overview
+
+- Dokumen berbahasa Indonesia: [api-requirement-project-finance.md](api-requirement-project-finance.md). Usulan GET `/v1/project-finance` dan `/v1/project-finance/export` untuk KPI, counts tab, tabel, search/filter/sort/pagination, serta CSV seluruh hasil filter.
+- Memperjelas status: overview masih memakai browser untuk finance; **Finance pada Event Detail sudah BE**. Requirement memakai sumber Finance event yang sama, tanpa CRUD kedua atau migrasi otomatis data browser.
+- Rumus mencakup biaya rental/outsource otomatis per event, invoice draft, overdue/due soon WIB, overpayment, dan margin tertimbang. Akses ADMIN diperiksa server. Backlog bagian 14 diperbarui.
+- Dokumentasi saja; belum melakukan integrasi runtime atau mengklaim endpoint tersedia. Validasi: contoh JSON/formula dan `git diff --check`.
+
 ## 2026-12-16 — Migrasi empat commit UI dari daniel-staging-web ke staging
 
 - Empat commit 15 Desember (`1d7732b`, `5414b26`, `5af9dfa`, `249cd37`) di-cherry-pick ke staging. Rincian, mapping commit, lokasi UI, dan batas integrasi: [source-migration-2026-12-16.md](source-migration-2026-12-16.md).

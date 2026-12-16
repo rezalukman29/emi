@@ -10,7 +10,7 @@ change in `docs/api-impact-log.md`); when the backend ships it, move it to "Done
   and devices do not see it. Every preview screen shows a **Preview** badge.
 - Detailed TypeScript contracts live next to the hooks in `src/hooks/api/*Contract.ts`.
 
-Last updated: 2026-11-23.
+Last updated: 2026-12-16 (Project Finance dan Warehouse Layout; bagian lain mempertahankan catatan sebelumnya).
 
 ---
 
@@ -30,8 +30,9 @@ Last updated: 2026-11-23.
 | 11 | **Availability by date** (lending model) | Clash pill only | Per-item available qty for a date range; add-to-event checks by dates | **High** | — |
 | 12 | **3 Star Protection** (AI assistant per event) | Preview: mock AI rules in the browser | Settings, event brief, analyze endpoint with an LLM, suggestion states | Medium | `src/hooks/api/threeStarContract.ts` |
 | 13 | **Warehouse schedule** (out / back per warehouse, returns overdue) | Derived from event dates in the browser | `GET /v1/gudang/{id}/schedule`, `expected_return_date` per line, `?gudang_id=` on the summary | Medium | — |
-| 14 | **Project Finance** (contract, costs, invoices, payments) | Preview: browser only; vendor costs real | Client, contract, quotes, invoices + payments, manual costs, rental/replacement prices, PDF, reminders | High | — |
+| 14 | **Project Finance overview** | Overview masih preview browser; Finance per event sudah BE | GET agregasi ringkasan/tab/tabel, pagination, filter, sorting, export CSV; gunakan data Finance event existing | High | [Requirement](api-requirement-project-finance.md) |
 | 15 | **Data validation** (event dates, stock never below 0) | FE hides bad values ("—"), Dashboard still shows −97 | Reject invalid `date_event`/`event_start`; refuse moves/outs that push stock below 0; fix existing rows | Medium | — |
+| 16 | **Warehouse Layout** (denah, slot, barang gudang, foto) | Denah/foto preview browser; stok dari BE | Snapshot atomik per gudang, primary placement dan attachment, multifoto/background, revision, katalog dan statistik live | High | [Requirement](api-requirement-warehouse-layout.md) |
 | 17 | **Event layout map** (venue plan per event, items per area, setup progress) | Preview: browser only; items + scans real | Save/load layout per event, item ↔ zone placement, venue photo file | Medium | `src/lib/eventLayout.ts` |
 | 10 | **Deleting an event that has items** | UI asks to type the name | Answer: what happens to items, stock and scans? Should the server refuse? | Question | — |
 
@@ -179,16 +180,21 @@ warehouses — question for the owner).
   FE matches these names for now. Backend: add `type: "physical" | "label" | "outsource"` (or `is_label`) on
   `/v1/gudang`, editable in the Warehouse form. Status: **Butuh API — waiting for backend**.
 
-## 14. Project Finance (owner 2026-11-26)
+## 14. Project Finance (diperbarui 2026-12-16)
 
-**Today:** preview. Contract value, client name, invoices (DP / final, VAT), payments, manual costs and extra charges are in
-`localStorage['emi.finance.v1']`; invoice numbers `INV-YYMM-###` per browser. Vendor costs are real: `GET /v1/loan-items`
-(`rental_cost`, `event_id`) and `GET /v1/outsource-items` (`total_cost`, `event_id`).
-**Needed:** `client` entity (+ `event.client_id`, NPWP, billing address); `/v1/events/{id}/finance` (contract value, tax rate);
-`/v1/events/{id}/costs` (manual costs with category and receipt); `/v1/invoices` (+ items, numbering per tenant, status,
-due date, PDF) and `/v1/invoices/{id}/payments`; extra charges linked to broken/lost reports; item `rental_price` and
-`replacement_price`; production cost; quotes with versions; due-date reminders; CSV export; finance permission
-(ADMIN or new FINANCE role) enforced on the server.
+**Kondisi:** Finance pada Event Detail sudah terintegrasi backend. Halaman overview
+`src/pages/FinancePage.tsx` masih memakai `localStorage['emi.finance.v1']` untuk kontrak,
+invoice, pembayaran, biaya manual, dan extra charges; daftar event dan biaya vendor berasal dari BE.
+
+**Butuh API — usulan untuk BE:** [api-requirement-project-finance.md](api-requirement-project-finance.md).
+GET `/v1/project-finance` untuk empat KPI, jumlah tab, tabel per event, search/filter/sort/pagination;
+GET `/v1/project-finance/export` untuk seluruh hasil filter dalam CSV. Gunakan sumber perhitungan
+Finance event existing, termasuk rental/outsource otomatis. Hanya ADMIN, diperiksa server.
+Requirement ini belum diverifikasi tersedia dan belum diintegrasikan ke overview.
+
+Referensi CRUD yang dipakai kembali: [api-requirement-event-finance.md](api-requirement-event-finance.md).
+Tidak meminta CRUD finance kedua atau migrasi otomatis data browser. Wishlist lama (client master,
+quotes, PDF, reminder, harga rental/replacement, production cost) berada di luar scope overview ini.
 
 ---
 
@@ -207,26 +213,18 @@ _(Nothing yet. Move rows here with the date and the backend version when an API 
 - Duplicate warehouses: three warehouses named "Gudang C9" (owner 2026-11-27: probably duplicates). Backend: merge
   their stock into one and remove the others (or mark inactive); optionally refuse a new warehouse with an existing name.
 
-## 16. Warehouse layout + item locations (owner 2026-11-27)
+## 16. Warehouse layout + item locations (diperbarui 2026-12-16)
 
-**Status: Butuh API — waiting for backend.** UI is built as a preview (menu Warehouse Layout `/warehouse-layout`, editor `/warehouse-layout/edit`; browser storage).
-- **Layout per warehouse:** `GET /v1/gudang/{id}/layout`, `PUT /v1/gudang/{id}/layout` with
-  `{ cols, rows, shapes: [{ id, kind: rack|bulk|zone|dock, role?, code, name, x, y, w, h, levels, capacity }] }`
-  (FE shape is `Layout` in `src/lib/warehouseLayout.ts`; a JSON column is enough to start). Admin only to write.
-- **Item placement:** today the FE matches `barang_gudang.rack` to a block `code`, plus manual assignments stored in
-  the browser. Backend: let the item location point at a block (`location_code` or `shape_id`) and expose a bulk
-  update `PATCH /v1/barang-gudang/locations` `[{ barang_gudang_id, shape_code, level }]` so the editor can save
-  assignments. Optional validation: `rack` must be a known code of that warehouse.
-- **Data clean-up:** on staging `rack`/`asile`/`level` are mostly empty or "TBC"; `lantai`, `lorong`,
-  `internal_location` are empty. Decide one location scheme (block code + level) and migrate.
-- **Capacity:** units (or m³) per block for the "how full" heatmap; today an admin types it in the editor.
-- **Later:** aisle graph for real walking routes; scan events per location for live "where is the picker".
-- **v2 additions (2026-11-27):** a layout now also has `bg` (floor-plan image, store as a file URL, not base64),
-  rack `bays`, `locked`, `note`, kinds `aisle | wall | column`. Item placement can be a slot:
-  `{ barang_gudang_id, shape_code, bay, level }` (slot code `A01-03-2`). The export file
-  (`format: "emi-warehouse-layout", version: 1`) can be the API payload as-is.
-- **v3 (2026-12-01), Butuh API:** layout also has `equipment` (manual | handPallet | reach | forklift — sets the aisle rule), `locZone` (location prefix, codes `GD1-A01-03-2`), kind `pin`, and `shape.attach = { images: [{ id, caption }], items: [{ key: 'bg:<barang_gudang_id>', name, qty }] }`. Images need an upload endpoint; store file ids/URLs, not base64. See backend-notes F-20.
-- **Bug to fix:** `GET /v1/barang-gudang/gudang/{id}` returns 400 for an empty warehouse; should be 200 with `[]`.
+Requirement terperinci berbahasa Indonesia: [api-requirement-warehouse-layout.md](api-requirement-warehouse-layout.md). Ini **usulan BE**, bukan endpoint yang sudah diverifikasi tersedia.
+
+- Denah/assignment memakai localStorage; foto objek IndexedDB dan background data URL. Daftar gudang serta stok sudah memakai BE existing; pertahankan sumber tersebut.
+- Usulan GET `/v1/warehouse-layouts`, GET/PUT/DELETE `/v1/gudang/{warehouse_id}/layout`, GET `/layout/items`, serta POST `/layout/photos` dan DELETE `/layout/photos/{photo_id}` di bawah gudang yang sama.
+- Save satu snapshot atomik: ukuran/outline/equipment/prefix, seluruh shape, slot rack, primary placement, lampiran barang dengan qty, beberapa foto/caption, dan background. Revision mencegah admin saling menimpa.
+- Gunakan `barang_gudang_id`, bukan ID master saja atau barang event. Primary placement menentukan heatmap/route; attachment qty adalah referensi objek dan tidak dihitung lagi sebagai stok. Tidak mengubah stok/transaksi/field lokasi legacy diam-diam.
+- Unassign eksplisit harus mengalahkan fallback field rack lama. File diunggah sebagai asset berizin; penghapusan/cleanup tidak boleh merusak saved layout atau foto yang masih digunakan.
+- Kontrak JSON API terpisah dari format export browser; perlu adapter import/export dan ID lintas gudang tidak boleh disalin langsung. Kapasitas saat ini berupa unit, bukan m³.
+- Gudang kosong harus mendapat 200 dengan array kosong, bukan 400. Statistik/heatmap harus mencakup seluruh baris stok; pick route memerlukan ID barang gudang/gudang yang akurat, bukan pencocokan nama.
+- Generator, undo/redo, pan/zoom, minimap, CSV label dan routing awal dapat tetap FE. Detail payload, response, validasi dan checklist penerimaan ada pada dokumen requirement.
 
 ## 17. Event layout map (owner 2026-11-27)
 
