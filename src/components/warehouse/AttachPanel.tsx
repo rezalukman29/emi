@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { ImageStoreError, deleteImage, imageUrl, putImage } from '../../lib/layoutImages';
 import { MAX_IMAGES, addImages, addItem, removeImage, setCaption, setItemQty, type AttachImage, type ShapeAttach } from '../../lib/layoutAttachments';
 import type { Shape } from '../../lib/warehouseLayout';
+import { getPhotoUrl } from '../../utils/function';
 
 // Photos + items attached to one layout block or pin (owner 2026-12-01). Shared by the warehouse and event editors
 // (editable) and their read-only map views. Event and warehouse photos use their respective backend
@@ -16,7 +17,7 @@ export function Thumb({ id, alt, className = '', src }: { id: string; alt: strin
   useEffect(() => { if (src) { setUrl(src); return; } let live = true; void imageUrl(id).then((u) => { if (live) setUrl(u); }); return () => { live = false; }; }, [id, src]);
   if (url === undefined) return <span className={`wl-att-thumb loading ${className}`} aria-hidden="true" />;
   if (!url) return <span className={`wl-att-thumb missing ${className}`} title={alt}>?</span>;
-  return <img className={`wl-att-thumb ${className}`} src={url} alt={alt} loading="lazy" />;
+  return <img className={`wl-att-thumb ${className}`} src={getPhotoUrl(url)} alt={alt} loading="lazy" />;
 }
 
 export function Lightbox({ images, start, onClose, onCaption }: { images: AttachImage[]; start: number; onClose: () => void; onCaption?: (id: string, caption: string) => void }) {
@@ -139,7 +140,7 @@ export default function AttachPanel({ shape, editable, onChange, catalog, totals
             const over = (totals.get(it.key) ?? it.qty) > avail;
             return (
               <li key={it.key} className={over ? 'over' : ''}>
-                {it.photo || c?.photo ? <img className="wl-att-thumb sm" src={it.photo || c?.photo} alt="" loading="lazy" /> : <span className="wl-att-thumb sm initial" aria-hidden="true">{it.name.slice(0, 1).toUpperCase()}</span>}
+                {it.photo || c?.photo ? <img className="wl-att-thumb sm" src={getPhotoUrl(it.photo || c?.photo)} alt="" loading="lazy" /> : <span className="wl-att-thumb sm initial" aria-hidden="true">{it.name.slice(0, 1).toUpperCase()}</span>}
                 <span className="wl-att-name">{it.name}
                   <small>{over ? t(source === 'stock' ? 'layoutAttach.overStock' : 'layoutAttach.overBooked', { total: totals.get(it.key) ?? it.qty, avail }) : t(source === 'stock' ? 'layoutAttach.inStock' : 'layoutAttach.booked', { avail })}</small>
                 </span>

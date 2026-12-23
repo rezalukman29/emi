@@ -4,6 +4,13 @@ Running log for AI agents (any model) so work can continue safely after a hand-o
 Standing rules are in [`/CLAUDE.md`](../CLAUDE.md). Newest entry first.
 Each entry: what changed, files, why, state left behind, open items.
 
+## 2026-12-23 — URL foto Event Layout dan Warehouse Layout
+
+- Tetap di staging. `AttachPanel.Thumb` memakai `getPhotoUrl` untuk thumbnail dan lightbox kedua fitur; foto barang lampiran, background `LayoutCanvas`, dan thumbnail daftar Warehouse Layout memakai helper yang sama.
+- Path `users/…` diarahkan ke storage Booqable, URL storage IP lama diganti host storage, dan path foto legacy mengikuti helper existing. `blob:` / `data:image/…` dipertahankan untuk preview lokal.
+- Normalisasi hanya saat render; URL/ID foto asli dalam adapter, cache, draft dan payload save BE tidak diganti. Tidak ada endpoint baru.
+- Validasi: TypeScript/build lulus; 113/113 tes lulus; lint tetap baseline 12 error + 1 warning. Tes URL mencakup storage lama/relatif, preview lokal dan round-trip payload. Uji browser lokal memuat gambar pada thumbnail/lightbox Event + Warehouse, foto barang, kedua background SVG serta preview blob/data; tidak menulis tenant staging.
+
 ## 2026-12-23 — Integrasi Project Finance + Warehouse Layout di staging
 
 - Port commit `9d2b816` ke **staging** atas koreksi pengguna; jangan memakai branch daniel-staging-web untuk tugas ini. Integrasi Finance/Layout/Timeline/Parties/Checklist Settings existing dipertahankan.

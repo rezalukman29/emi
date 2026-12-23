@@ -97,6 +97,8 @@ export const formatLocalDate = (value?: string | null) => {
 
 export const getPhotoUrl = (photo?: string): string => {
   if (!photo) return noImage;
+  // Layout drafts can contain an IndexedDB object URL or a local floor-plan preview.
+  if (/^(blob:|data:image\/)/i.test(photo)) return photo;
 
   if (isValidUrl(photo)) {
     return photo.replace(

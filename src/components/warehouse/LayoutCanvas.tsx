@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { baysOf, formOf, isPlainRect, shapePolygon, type Layout, type Shape, type ShapeStat } from '../../lib/warehouseLayout';
+import { getPhotoUrl } from '../../utils/function';
 
 const polyPath = (pts: Array<[number, number]>) => `M${pts.map(([x, y]) => `${x.toFixed(3)} ${y.toFixed(3)}`).join(' L')} Z`;
 
@@ -237,7 +238,7 @@ export default function LayoutCanvas({ layout, editable, selected, onSelect, onM
         <pattern id="wl-aisle" width="1.2" height="1.2" patternUnits="userSpaceOnUse"><rect x="0.5" y="0.55" width="0.2" height="0.1" className="wl-aisle-dash" /></pattern>
         <filter id="wl-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="0.35" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
       </defs>
-      {layout.bg?.src && <image href={layout.bg.src} x="0" y="0" width={layout.cols} height={layout.rows} preserveAspectRatio="none" opacity={layout.bg.opacity} />}
+      {layout.bg?.src && <image href={getPhotoUrl(layout.bg.src)} x="0" y="0" width={layout.cols} height={layout.rows} preserveAspectRatio="none" opacity={layout.bg.opacity} />}
       <rect x="0" y="0" width={layout.cols} height={layout.rows} fill="url(#wl-grid)" />
       <rect x="0" y="0" width={layout.cols} height={layout.rows} fill="url(#wl-grid5)" />
       {layout.outline && layout.outline.length >= 3 ? <>

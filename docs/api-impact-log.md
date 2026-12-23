@@ -9,6 +9,13 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-12-23 — Layout photo URL rendering (`getPhotoUrl`)
+
+- **No API contract impact.** Endpoint, upload, response parsing, query/cache keys, ID foto dan payload save tidak berubah.
+- Thumbnail/lightbox Event Layout + Warehouse Layout, foto barang lampiran, background canvas dan thumbnail daftar gudang menormalisasi sumber gambar saat render melalui `getPhotoUrl` existing. URL/path mentah BE tetap disimpan dan dikirim saat save.
+- Helper mempertahankan `blob:` dan `data:image/…` untuk preview lokal. Tidak meminta perubahan BE atau memigrasikan data.
+
+
 ## 2026-12-23 — Project Finance dan Warehouse Layout pada staging
 
 - GET `/v1/project-finance` (summary/counts/table, search/filter/sort/page/limit), GET `/v1/project-finance/export` (CSV tanpa pagination).

@@ -11,6 +11,13 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-12-23 — Perbaiki tampilan foto kedua layout
+
+- Event Layout dan Warehouse Layout sekarang menggunakan `getPhotoUrl` pada thumbnail, lightbox, foto barang lampiran dan background; thumbnail daftar gudang juga memakai helper yang sama.
+- Sebelumnya URL/path mentah BE dapat menghasilkan foto rusak. Sekarang storage lama dan path relatif mengikuti pemetaan storage existing. Preview `blob:` / data gambar lokal tetap berfungsi.
+- Perubahan hanya URL tampilan; endpoint, payload save, ID dan URL asli foto BE tetap dipertahankan. TypeScript/build serta 113 tes lulus; lint tetap baseline.
+
+
 ## 2026-12-23 — Project Finance + Warehouse Layout terintegrasi pada staging
 
 - Memindahkan integrasi dari commit `9d2b816` ke branch yang diminta pengguna: **staging**. Semua integrasi BE existing tetap dipertahankan.
