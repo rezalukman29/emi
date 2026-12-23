@@ -1,37 +1,35 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery } from 'react-query';
 import { useTranslation } from 'react-i18next';
-import LayoutThumb from '../components/warehouse/LayoutThumb';
 import WarehouseMap from '../components/warehouse/WarehouseMap';
-import { fetchSchedule, fetchWarehouseStock, fetchWarehouses } from '../lib/warehouseHub';
-import { metrics, useAllLayouts } from '../lib/warehouseLayout';
+import { fetchSchedule } from '../lib/warehouseHub';
+import useGetWarehouseLayouts from '../hooks/api/useGetWarehouseLayouts';
+import { warehouseFromApi } from '../lib/warehouseLayoutApi';
 import { isTenantAdminUser } from '../lib/tenantUser';
 import '../warehouseHub.css';
 import '../warehouseLayout.css';
-import { sweepOrphanImages } from '../lib/layoutImages';
 
 // Warehouse Layout (owner 2026-11-27: "layouting is better as its own menu, not tied to Warehouse Hub").
 // One place for floor plans: every physical warehouse with a small picture of its plan and its status, and the
 // live map of the selected one (stock heatmap, issues, pick route, item search). Editor: /warehouse-layout/edit.
-// PREVIEW: layouts are stored in this browser until the API in docs/api-backlog.md §16 exists.
+// Layout readiness and thumbnails come from the Warehouse Layout API.
 
 export default function WarehouseLayoutsPage() {
-  useEffect(() => { void sweepOrphanImages(); }, []); // review 2026-12-02: free photos of deleted blocks
   const { t, i18n } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const layouts = useAllLayouts();
   const admin = isTenantAdminUser();
-  const whQuery = useQuery(['whHubWarehouses'], fetchWarehouses, { staleTime: 60_000 });
-  const physical = useMemo(() => (whQuery.data ?? []).filter((w) => !w.virtual), [whQuery.data]);
+  const whQuery = useGetWarehouseLayouts({ options: { staleTime: 30_000 } });
+  const summaries = useMemo(() => whQuery.data?.data.data ?? [], [whQuery.data]);
+  const byId = useMemo(() => new Map(summaries.map((w) => [w.warehouse_id, w])), [summaries]);
+  const physical = useMemo(() => summaries.map(warehouseFromApi), [summaries]);
   // warehouses with a plan first, then the biggest
-  const sorted = useMemo(() => [...physical].sort((a, b) => Number(Boolean(layouts[b.id])) - Number(Boolean(layouts[a.id])) || b.totalItems - a.totalItems), [physical, layouts]);
+  const sorted = useMemo(() => [...physical].sort((a, b) => Number(Boolean(byId.get(b.id)?.has_layout)) - Number(Boolean(byId.get(a.id)?.has_layout)) || b.totalItems - a.totalItems), [physical, byId]);
   const selectedId = Number(params.get('wh')) || sorted[0]?.id || 0;
   const selected = physical.find((w) => w.id === selectedId) ?? null;
-  const stock = useQuery(['whHubStock', selectedId], () => fetchWarehouseStock(selectedId), { enabled: selectedId > 0, staleTime: 60_000 });
   const schedule = useQuery(['whHubSchedule', 14], () => fetchSchedule(14), { staleTime: 60_000 });
   const locale = i18n.language === 'id' ? 'id-ID' : 'en-GB';
-  const withPlan = physical.filter((w) => layouts[w.id]).length;
+  const summary = whQuery.data?.data.summary;
 
   return (
     <div className="wlx-page">
@@ -41,27 +39,27 @@ export default function WarehouseLayoutsPage() {
           <p className="wh-sub">{t('wlx.subtitle')}</p>
         </div>
         <div className="wlx-head-meta">
-          <span className="ck-preview-badge" title={t('whLayout.previewHint')}>{t('whLayout.previewBadge')}</span>
-          <span className="wh-muted">{t('wlx.progress', { done: withPlan, total: physical.length })}</span>
+          <span className="wh-muted">{t('wlx.progress', { done: summary?.with_layout ?? 0, total: summary?.total_warehouses ?? 0 })}</span>
         </div>
       </header>
 
-      {whQuery.isLoading ? <p className="wh-muted">{t('wording.loading')}</p> : (
+      {whQuery.isError ? <p className="wh-error" role="alert">{t('whHub.loadError')} <button className="btn btn-ghost" onClick={() => void whQuery.refetch()}>{t('whHub.retry')}</button></p> : whQuery.isLoading ? <p className="wh-muted">{t('wording.loading')}</p> : (
         <div className="wlx-body">
+          {physical.length === 0 && <p className="wh-muted">{t('integration.noWarehouses')}</p>}
           <nav className="wlx-list" aria-label={t('wlx.listAria')}>
-            {[{ key: 'with', list: sorted.filter((w) => layouts[w.id]) }, { key: 'without', list: sorted.filter((w) => !layouts[w.id]) }].filter((g) => g.list.length).map((g) => (
+            {[{ key: 'with', list: sorted.filter((w) => byId.get(w.id)?.has_layout) }, { key: 'without', list: sorted.filter((w) => !byId.get(w.id)?.has_layout) }].filter((g) => g.list.length).map((g) => (
               <div key={g.key} className="wlx-group">
                 <h3>{t(`wlx.group.${g.key}`, { count: g.list.length })}</h3>
                 {g.list.map((w) => {
-                  const l = layouts[w.id];
-                  const m = l ? metrics(l) : null;
+                  const info = byId.get(w.id)!;
+                  const l = info.has_layout;
                   return (
                     <button key={w.id} type="button" className={`wlx-card${w.id === selectedId ? ' on' : ''}${l ? '' : ' empty'}`} aria-current={w.id === selectedId} onClick={() => setParams({ wh: String(w.id) })}>
-                      {l && <div className="wlx-thumb-wrap"><LayoutThumb layout={l} /></div>}
+                      {info.thumbnail_url && <div className="wlx-thumb-wrap"><img src={info.thumbnail_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /></div>}
                       <div className="wlx-card-text">
                         <b>{w.name}</b>
-                        <span>{m ? t('wlx.stats', { racks: m.racks, slots: m.slots }) : t('wlx.items', { count: w.totalItems })}</span>
-                        {l?.updatedAt && <small>{t('wlx.updated', { when: new Date(l.updatedAt).toLocaleDateString(locale, { day: 'numeric', month: 'short' }) })}</small>}
+                        <span>{l ? t('wlx.stats', { racks: info.rack_count, slots: info.slot_count }) : t('wlx.items', { count: w.totalItems })}</span>
+                        {info.updated_at && <small>{t('wlx.updated', { when: new Date(info.updated_at!).toLocaleDateString(locale, { day: 'numeric', month: 'short' }) })}</small>}
                       </div>
                     </button>
                   );
@@ -71,6 +69,7 @@ export default function WarehouseLayoutsPage() {
           </nav>
 
           <main className="wlx-main">
+            {!selected && physical.length > 0 && <p className="wh-muted">{t('integration.noWarehouses')}</p>}
             {selected && (
               <>
                 <div className="wlx-main-head">
@@ -80,11 +79,11 @@ export default function WarehouseLayoutsPage() {
                   </div>
                   <div className="wh-quick">
                     <Link className="btn btn-ghost" to={`/warehouse-hub`} onClick={() => { try { localStorage.setItem('emi.whHub.warehouse.v1', String(selected.id)); } catch { /* ignore */ } }}>{t('wlx.openHub')}</Link>
-                    {admin && <Link className="btn btn-primary" to={`/warehouse-layout/edit?wh=${selected.id}`}>{layouts[selected.id] ? t('whLayout.map.edit') : t('whLayout.map.create')}</Link>}
+                    {admin && <Link className="btn btn-primary" to={`/warehouse-layout/edit?wh=${selected.id}`}>{byId.get(selected.id)?.has_layout ? t('whLayout.map.edit') : t('whLayout.map.create')}</Link>}
                   </div>
                 </div>
                 {selected.totalItems === 0 && <p className="wl-note">{t('wlx.emptyWarehouse')}</p>}
-                <WarehouseMap warehouse={selected} physical={physical} rows={stock.data ?? []} movements={schedule.data ?? []} loading={stock.isLoading} onPick={(id) => setParams({ wh: String(id) })} canEdit={admin} embedded />
+                <WarehouseMap warehouse={selected} physical={physical} rows={[]} movements={schedule.data ?? []} loading={false} onPick={(id) => setParams({ wh: String(id) })} canEdit={admin} embedded />
               </>
             )}
           </main>

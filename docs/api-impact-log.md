@@ -9,6 +9,13 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-12-23 — Project Finance + Warehouse Layout connected to delivered APIs
+- Project Finance: GET `/v1/project-finance` (server summary/counts, search/filter/sort/page/limit) and GET `/v1/project-finance/export` (CSV, no pagination).
+- Warehouse: GET `/v1/warehouse-layouts`; GET/PUT/DELETE `/v1/gudang/{warehouse_id}/layout`; GET `…/layout/items`; POST `…/layout/photos`; DELETE `…/layout/photos/{photo_id}`. PUT/DELETE preserve the current revision; photo upload is multipart with OBJECT/FLOOR_PLAN purpose. No inventory write endpoint was changed.
+- Separate hooks per endpoint/method, typed Swagger DTOs, explicit adapter, shared axios authentication. Layout mutations replace detail cache and invalidate list/catalogue. API errors and 409 preserve drafts; failed catalogue blocks save. Object file deletion follows successful snapshot unlinking.
+- Active overview/warehouse screens no longer use browser finance/layout as their source. Existing Event Finance tab remains visibly preview in this branch. JSON layout import is geometry-only; no automatic browser-data migration.
+- Backend action: no new API required for this integration. Authenticated staging smoke test remains. Details: `docs/integration-project-finance-warehouse-layout.md`.
+
 ## 2026-12-15 — Inventory detail variants (preview)
 - Endpoints: none changed (GET `/v1/barang/{id}` as before).
 

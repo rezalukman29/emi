@@ -4,6 +4,13 @@ Running log for AI agents (any model) so work can continue safely after a hand-o
 Standing rules are in [`/CLAUDE.md`](../CLAUDE.md). Newest entry first.
 Each entry: what changed, files, why, state left behind, open items.
 
+## 2026-12-23 — Project Finance + Warehouse Layout API integration
+- Work on `daniel-staging-web`; synced with origin, main had no new commits. API checked from staging Swagger.
+- Read `docs/integration-project-finance-warehouse-layout.md` for endpoint mapping, cache keys, version conflicts, photo lifecycle, import policy and QA scope. Dedicated GET/PUT/POST/DELETE hook files; `warehouseLayoutApi.ts` maps server DTOs to existing canvas geometry.
+- `/finance` is server-backed overview + CSV; warehouse list/editor/map are server-backed, without automatic migration of browser layouts. Existing shared event editor/photo storage behavior remains compatible.
+- **Watch scope:** Event Detail → Finance is still the existing local preview in this checkout; do not claim it writes the server. Keep its preview badge until that separate integration is migrated. Warehouse schedule/pick route remains derived from existing event endpoints.
+- Validated production build, TypeScript, unit/contract tests and mocked browser flows. Authenticated staging writes were not tested; no credentials or real tenant records used.
+
 ## Start here (updated 2026-11-27)
 
 > **Dev hand-off (2026-12-05):** API contracts for every new feature, marked FE / BE and by status → `docs/api-contracts-handoff-2026-12-05.md` (PDF in `docs/qa/`).
@@ -25,8 +32,7 @@ availability depends on dates. The product truth is `docs/prd/PRD-2026-11-27.md`
 **Preview features.** These keep their data in localStorage and show a Preview badge; the keys are in PRD §12:
 - Event Checklist;
 - 3 Star;
-- Finance;
-- Warehouse Layout;
+- Event Detail → Finance (the `/finance` overview and Warehouse Layout are now server-backed);
 - Event Layout;
 - Event Timeline.
 

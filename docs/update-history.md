@@ -11,6 +11,12 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-12-23 — Integrate Project Finance and Warehouse Layout
+- `/finance` now uses server totals, counts, search/filter/sort, pages and complete CSV export; preview badge removed from this overview.
+- Warehouse list/editor/map now load and save through the delivered layout APIs, including rack/slot assignments, attached stock items, object photos and floor-plan background. Version conflicts preserve drafts; retries and file cleanup are safe. Hook methods live in separate files.
+- Existing stock APIs, event integrations and browser preview data are preserved. Event Detail → Finance is still a separate preview on this branch. Imported layouts bring geometry only, with clear instructions to add this warehouse's items/photos.
+- Checks: TypeScript/build pass; 97/97 unit tests pass; lint stays at 12 existing errors + 1 warning; local mocked browser flows pass. Full integration and verification scope: `docs/integration-project-finance-warehouse-layout.md`.
+
 ## 2026-12-15 — Inventory detail: 5 layout proposals (preview, owner to choose)
 - Who: Claude, on PM request ("buatkan 5 variasi detail page"). Status: kept as preview until the owner picks one; the chosen one replaces the current page and the rest are removed.
 - `/inventory-detail?id=…&v=1..5` (`src/pages/InventoryDetailVariants.tsx`, `src/inventoryVariants.css`); a Preview 1–5 bar on top of the current page and of each variant. 1 Product page · 2 Dashboard · 3 Tabs · 4 Warehouse focus ("Can I book it now?", spot per warehouse, link to map) · 5 Profile + activity feed. All use the same real data (GET `/v1/barang/{id}`: stock summary, stock per warehouse) and the item history line.

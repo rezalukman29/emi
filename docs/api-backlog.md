@@ -30,7 +30,8 @@ Last updated: 2026-11-23.
 | 11 | **Availability by date** (lending model) | Clash pill only | Per-item available qty for a date range; add-to-event checks by dates | **High** | — |
 | 12 | **3 Star Protection** (AI assistant per event) | Preview: mock AI rules in the browser | Settings, event brief, analyze endpoint with an LLM, suggestion states | Medium | `src/hooks/api/threeStarContract.ts` |
 | 13 | **Warehouse schedule** (out / back per warehouse, returns overdue) | Derived from event dates in the browser | `GET /v1/gudang/{id}/schedule`, `expected_return_date` per line, `?gudang_id=` on the summary | Medium | — |
-| 14 | **Project Finance** (contract, costs, invoices, payments) | Preview: browser only; vendor costs real | Client, contract, quotes, invoices + payments, manual costs, rental/replacement prices, PDF, reminders | High | — |
+| 14 | **Project Finance** (contract, costs, invoices, payments) | Overview + CSV integrated 2026-12-23; separate event tab still preview in this branch | Remaining per-event integration / later quotes, PDF and reminders | High | `docs/integration-project-finance-warehouse-layout.md` |
+| 16 | **Warehouse Layout** | Layout/list/catalogue/photos integrated 2026-12-23 | Authenticated staging smoke test; later routing/location data cleanup | Medium | `src/hooks/api/warehouseLayoutContract.ts` |
 | 15 | **Data validation** (event dates, stock never below 0) | FE hides bad values ("—"), Dashboard still shows −97 | Reject invalid `date_event`/`event_start`; refuse moves/outs that push stock below 0; fix existing rows | Medium | — |
 | 17 | **Event layout map** (venue plan per event, items per area, setup progress) | Preview: browser only; items + scans real | Save/load layout per event, item ↔ zone placement, venue photo file | Medium | `src/lib/eventLayout.ts` |
 | 10 | **Deleting an event that has items** | UI asks to type the name | Answer: what happens to items, stock and scans? Should the server refuse? | Question | — |
@@ -182,6 +183,8 @@ warehouses — question for the owner).
 
 ## 14. Project Finance (owner 2026-11-26)
 
+**Update 2026-12-23:** Overview and filtered CSV now use the delivered Project Finance APIs. The separate Event Finance tab is still a browser preview in this checkout. See `docs/integration-project-finance-warehouse-layout.md`; the original wider feature proposal follows.
+
 **Today:** preview. Contract value, client name, invoices (DP / final, VAT), payments, manual costs and extra charges are in
 `localStorage['emi.finance.v1']`; invoice numbers `INV-YYMM-###` per browser. Vendor costs are real: `GET /v1/loan-items`
 (`rental_cost`, `event_id`) and `GET /v1/outsource-items` (`total_cost`, `event_id`).
@@ -210,7 +213,7 @@ _(Nothing yet. Move rows here with the date and the backend version when an API 
 
 ## 16. Warehouse layout + item locations (owner 2026-11-27)
 
-**Status: Butuh API — waiting for backend.** UI is built as a preview (menu Warehouse Layout `/warehouse-layout`, editor `/warehouse-layout/edit`; browser storage).
+**Status 2026-12-23: Integrated against the delivered Warehouse Layout APIs.** List, detail, versioned save/delete, placements, stock attachments, object/background photos now use the server. Authenticated staging smoke test remains; see `docs/integration-project-finance-warehouse-layout.md`. The original proposal below is historical; the delivered snapshot API replaces the proposed bulk location PATCH.
 - **Layout per warehouse:** `GET /v1/gudang/{id}/layout`, `PUT /v1/gudang/{id}/layout` with
   `{ cols, rows, shapes: [{ id, kind: rack|bulk|zone|dock, role?, code, name, x, y, w, h, levels, capacity }] }`
   (FE shape is `Layout` in `src/lib/warehouseLayout.ts`; a JSON column is enough to start). Admin only to write.
