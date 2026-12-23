@@ -5,20 +5,26 @@ import LayoutCanvas, { type MapMode } from './LayoutCanvas';
 import RackElevation from './RackElevation';
 import AttachPanel from './AttachPanel';
 import { attachedTotals } from '../../lib/layoutAttachments';
-import { pickRoute, placementForItem, shapeForItem, slotCode, statsByShape, useLayout } from '../../lib/warehouseLayout';
+import { pickRoute, placementForItem, shapeForItem, slotCode, statsByShape } from '../../lib/warehouseLayout';
+import useGetWarehouseLayout from '../../hooks/api/useGetWarehouseLayout';
+import useGetWarehouseLayoutItems from '../../hooks/api/useGetWarehouseLayoutItems';
+import { layoutFromApi, stockFromApi } from '../../lib/warehouseLayoutApi';
 import type { Movement, StockRow, Warehouse } from '../../lib/warehouseHub';
 
 // Warehouse Hub map (owner 2026-11-27): live floor plan of one warehouse — stock heatmap, issues, pick route for an
-// event going out, item search. Layout comes from the layout editor (browser preview, api-backlog §16); stock and
-// movements are real (existing endpoints).
+// event going out, item search. Layout and stock catalogue come from the Warehouse Layout API;
+// movements still use the existing event schedule.
 
-export default function WarehouseMap({ warehouse, physical, rows, movements, loading, onPick, canEdit, embedded = false }: {
+export default function WarehouseMap({ warehouse, physical, rows: fallbackRows, movements, loading, onPick, canEdit, embedded = false }: {
   warehouse: Warehouse | null; physical: Warehouse[]; rows: StockRow[]; movements: Movement[]; loading: boolean; onPick: (id: number) => void; canEdit: boolean;
   /** inside the Warehouse Layout page: the page shows the name and the edit button */
   embedded?: boolean;
 }) {
   const { t, i18n } = useTranslation();
-  const layout = useLayout(warehouse?.id ?? 0);
+  const detail = useGetWarehouseLayout({ warehouseId: warehouse?.id ?? 0 });
+  const catalog = useGetWarehouseLayoutItems({ warehouseId: warehouse?.id ?? 0 });
+  const layout = useMemo(() => layoutFromApi(detail.data?.data), [detail.data]);
+  const rows = useMemo(() => catalog.data?.data.data.filter((it) => !it.is_missing).map((it) => stockFromApi(it)) ?? fallbackRows, [catalog.data, fallbackRows]);
   const [mode, setMode] = useState<MapMode>('stock');
   const [zoom, setZoom] = useState(1);
   const [picked, setPicked] = useState<string | null>(null);
@@ -52,6 +58,8 @@ export default function WarehouseMap({ warehouse, physical, rows, movements, loa
       </section>
     );
   }
+  if (detail.isError || catalog.isError) return <p className="wh-error" role="alert">{t('whHub.loadError')} <button type="button" className="btn btn-ghost" onClick={() => { void detail.refetch(); void catalog.refetch(); }}>{t('whHub.retry')}</button></p>;
+  if (detail.isLoading || catalog.isLoading) return <p className="wh-muted">{t('wording.loading')}</p>;
   if (!layout) {
     return (
       <section className={`wl-map wl-map-empty${embedded ? ' embedded' : ' card'}`}>

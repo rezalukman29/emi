@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useQuery } from 'react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import Modal from '../components/Modal';
@@ -8,10 +7,20 @@ import LayoutCanvas, { type CanvasTool } from '../components/warehouse/LayoutCan
 import RackElevation from '../components/warehouse/RackElevation';
 import AttachPanel, { type CatalogItem } from '../components/warehouse/AttachPanel';
 import { attachedTotals, overAttached } from '../lib/layoutAttachments';
-import { fetchWarehouseStock, fetchWarehouses } from '../lib/warehouseHub';
+import type { Warehouse } from '../lib/warehouseHub';
+import useGetWarehouseLayouts from '../hooks/api/useGetWarehouseLayouts';
+import useGetWarehouseLayout from '../hooks/api/useGetWarehouseLayout';
+import useGetWarehouseLayoutItems from '../hooks/api/useGetWarehouseLayoutItems';
+import usePutWarehouseLayout from '../hooks/api/usePutWarehouseLayout';
+import useDeleteWarehouseLayout from '../hooks/api/useDeleteWarehouseLayout';
+import usePostWarehouseLayoutPhoto from '../hooks/api/usePostWarehouseLayoutPhoto';
+import useDeleteWarehouseLayoutPhoto from '../hooks/api/useDeleteWarehouseLayoutPhoto';
+import { geometryOnly, layoutFromApi, layoutToApi, layoutPhotoIds, photoFromApi, stockFromApi, warehouseFromApi } from '../lib/warehouseLayoutApi';
+import type { AttachImage } from '../lib/layoutAttachments';
+import axios from 'axios';
 import {
-  KIND_DEFAULTS, STORAGE, baysOf, blankLayout, deleteLayout, exportLayout, generateRow, importLayout, metrics, newId,
-  placementForItem, saveLayout, slotCode, statsByShape, templateLayout, useLayout, validate,
+  KIND_DEFAULTS, STORAGE, baysOf, blankLayout, exportLayout, generateRow, importLayout, metrics, newId,
+  placementForItem, slotCode, statsByShape, templateLayout, validate,
   type Layout, type RowSpec, type Shape, type ShapeKind, type ZoneRole,
 } from '../lib/warehouseLayout';
 import { alignShapes, type Align } from '../lib/warehouseLayout';
@@ -20,12 +29,11 @@ import { AISLE_MIN, EQUIPMENTS, RACK_PRESETS, equipmentOf, locationCsv, location
 import '../warehouseHub.css';
 import '../warehouseLayout.css';
 
-// Warehouse layout editor (owner 2026-11-27, v2 "much more advanced and detailed"). PREVIEW — stored in this
-// browser until the layout API exists (docs/api-backlog.md §16). Route: /warehouse-layout/edit?wh=<id> (list + map: /warehouse-layout)
+// Warehouse layout editor: versioned server snapshots; local state is an unsaved draft only.
 
 const ROLES: ZoneRole[] = ['receiving', 'shipping', 'staging', 'qa', 'returns', 'charging', 'office', 'other'];
 const KINDS: ShapeKind[] = ['rack', 'bulk', 'zone', 'aisle', 'wall', 'column', 'dock', 'pin'];
-const MAX_BG = 1_500_000;
+const MAX_BG = 2 * 1024 * 1024;
 
 function RowGenerator({ layout, onClose, onCreate }: { layout: Layout; onClose: () => void; onCreate: (s: Shape[]) => void }) {
   const { t } = useTranslation();
@@ -72,11 +80,36 @@ function RowGenerator({ layout, onClose, onCreate }: { layout: Layout; onClose: 
 export default function WarehouseLayoutPage() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const whQuery = useQuery(['whHubWarehouses'], fetchWarehouses, { staleTime: 60_000 });
-  const physical = (whQuery.data ?? []).filter((w) => !w.virtual);
-  const whId = Number(params.get('wh')) || physical[0]?.id || 0;
-  const saved = useLayout(whId);
-  const [draft, setDraft] = useState<Layout | null>(saved);
+  const admin = isTenantAdminUser();
+  const warehouses = useGetWarehouseLayouts({ options: { enabled: admin } });
+  const physical = (warehouses.data?.data.data ?? []).map(warehouseFromApi);
+  const requested = Number(params.get('wh'));
+  const whId = requested || physical[0]?.id || 0;
+  if (!admin) return <div className="card"><h1 className="page-title">{t('whLayout.title')}</h1><p>{t('whLayout.adminOnly')}</p></div>;
+  if (warehouses.isError && !warehouses.data) return <p className="wh-error" role="alert">{t('whHub.loadError')} <button className="btn btn-ghost" onClick={() => void warehouses.refetch()}>{t('whHub.retry')}</button></p>;
+  if (warehouses.isLoading) return <p className="wh-muted">{t('wording.loading')}</p>;
+  if (!physical.some((w) => w.id === whId)) return <p className="wh-muted">{t('integration.noWarehouses')}</p>;
+  return <WarehouseLayoutEditor key={whId} whId={whId} physical={physical} setParams={setParams} />;
+}
+function WarehouseLayoutEditor({ whId, physical, setParams }: { whId: number; physical: Warehouse[]; setParams: ReturnType<typeof useSearchParams>[1] }) {
+  const { t } = useTranslation();
+  const detail = useGetWarehouseLayout({ warehouseId: whId, options: { refetchOnWindowFocus: false } });
+  const stock = useGetWarehouseLayoutItems({ warehouseId: whId });
+  const put = usePutWarehouseLayout();
+  const remove = useDeleteWarehouseLayout();
+  const upload = usePostWarehouseLayoutPhoto();
+  const removePhoto = useDeleteWarehouseLayoutPhoto();
+  const [saved, setSaved] = useState<Layout | null>(null);
+  const [draft, setDraft] = useState<Layout | null>(null);
+  const [revision, setRevision] = useState(0);
+  const [hydrated, setHydrated] = useState(false);
+  const [conflict, setConflict] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [writing, setWriting] = useState(false);
+  const operation = useRef(false);
+  const uploads = useRef(new Set<number>());
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const [past, setPast] = useState<Layout[]>([]);
   const [future, setFuture] = useState<Layout[]>([]);
   const [sel, setSel] = useState<Set<string>>(new Set());
@@ -94,7 +127,12 @@ export default function WarehouseLayoutPage() {
   const bgRef = useRef<HTMLInputElement>(null);
   const admin = isTenantAdminUser();
 
-  useEffect(() => { setDraft(saved); setPast([]); setFuture([]); setSel(new Set()); }, [whId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!hydrated && detail.isSuccess && detail.data) {
+      const initial = layoutFromApi(detail.data.data);
+      setSaved(initial); setDraft(initial); setRevision(detail.data.data.version); setHydrated(true);
+    }
+  }, [hydrated, detail.isSuccess, detail.data]);
   useEffect(() => { document.body.classList.add('layout-focus'); return () => document.body.classList.remove('layout-focus'); }, []); // owner 2026-12-03: focus mode in the editor
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   useEffect(() => {
@@ -104,13 +142,12 @@ export default function WarehouseLayoutPage() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
-  const stock = useQuery(['whHubStock', whId], () => fetchWarehouseStock(whId), { enabled: whId > 0, staleTime: 60_000 });
-  const rows = useMemo(() => stock.data ?? [], [stock.data]);
+  const rows = useMemo(() => (stock.data?.data.data ?? []).filter((it) => !it.is_missing).map((it) => stockFromApi(it, new Set(Object.keys(saved?.assign ?? {}).map(Number)))), [stock.data, saved]);
   const stats = useMemo(() => (draft ? statsByShape(draft, rows) : null), [draft, rows]);
   const issues = useMemo(() => (draft ? validate(draft) : []), [draft]);
   const badIds = useMemo(() => new Set(issues.flatMap((i) => i.ids)), [issues]);
   const m = draft ? metrics(draft) : null;
-  const catalog = useMemo<CatalogItem[]>(() => rows.map((r) => ({ key: `bg:${r.bgId}`, name: r.name, available: Math.max(0, r.stock), hint: r.rack && r.rack !== '-' ? r.rack : undefined })), [rows]);
+  const catalog = useMemo<CatalogItem[]>(() => (stock.data?.data.data ?? []).filter((it) => !it.is_missing).map((it) => ({ key: `bg:${it.barang_gudang_id}`, name: it.name, unit: it.unit, photo: it.photo, available: Math.max(0, it.stock), hint: it.sku })), [stock.data]);
   const attTotals = useMemo(() => attachedTotals(draft?.shapes ?? []), [draft]);
   const overList = useMemo(() => (draft && rows.length ? overAttached(draft.shapes, new Map(catalog.map((c) => [c.key, c.available]))) : []), [draft, rows.length, catalog]);
   const selected = draft ? draft.shapes.filter((s) => sel.has(s.id)) : [];
@@ -180,7 +217,7 @@ export default function WarehouseLayoutPage() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
-      if (!draft || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable || document.querySelector('.modal-overlay, [role="dialog"]')) return;
+      if (writing || photoBusy || !draft || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable || document.querySelector('.modal-overlay, [role="dialog"]')) return;
       const mod = e.metaKey || e.ctrlKey;
       const k = e.key.toLowerCase();
       if (mod && k === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
@@ -205,10 +242,56 @@ export default function WarehouseLayoutPage() {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  function save() {
-    if (!draft) return;
-    if (saveLayout(draft)) toast.success(t('whLayout.saved'));
-    else toast.error(t('whLayout.saveFailed'));
+  function showError(error: unknown) {
+    if (axios.isAxiosError(error) && error.response?.status === 409) { setConflict(true); toast.error(t('integration.layoutConflict')); }
+    else {
+      const body = axios.isAxiosError(error) ? error.response?.data : undefined;
+      const fields = body?.errors?.map((e: { path?: string; field?: string; message: string }) => `${e.path || e.field || ''}: ${e.message}`).join('; ');
+      toast.error(fields || body?.message || t('whLayout.saveFailed'));
+    }
+  }
+  async function cleanPhotos(previous: Layout | null, next: Layout | null) {
+    const retained = layoutPhotoIds(next);
+    const old = new Set([...layoutPhotoIds(previous), ...uploads.current]);
+    for (const photoId of old) if (!retained.has(photoId)) {
+      try { await removePhoto.mutateAsync({ warehouseId: whId, photoId }); uploads.current.delete(photoId); }
+      catch { /* Another object may still reference this photo. Never undo a successful save. */ }
+    }
+  }
+  async function save() {
+    if (!draft || operation.current || photoBusy || conflict || !hydrated || stock.isLoading || stock.isError) return;
+    operation.current = true; setWriting(true);
+    try {
+      const result = await put.mutateAsync({ warehouseId: whId, payload: layoutToApi(draft, revision) });
+      const next = layoutFromApi(result.data);
+      if (mounted.current) { setDraft(next); setSaved(next); setRevision(result.data.version); setPast([]); setFuture([]); toast.success(t('whLayout.saved')); }
+      void cleanPhotos(saved, next);
+    } catch (error) { if (mounted.current) showError(error); }
+    finally { operation.current = false; if (mounted.current) setWriting(false); }
+  }
+  async function resetLayout() {
+    if (operation.current || photoBusy || conflict || !window.confirm(t('whLayout.resetConfirm'))) return;
+    if (!saved) { setDraft(null); setPast([]); setFuture([]); await cleanPhotos(null, null); return; }
+    operation.current = true; setWriting(true);
+    try {
+      const result = await remove.mutateAsync({ warehouseId: whId, version: revision });
+      if (mounted.current) { setDraft(null); setSaved(null); setRevision(result.data.version); setPast([]); setFuture([]); setSel(new Set()); }
+      void cleanPhotos(saved, null);
+    } catch (error) { if (mounted.current) showError(error); }
+    finally { operation.current = false; if (mounted.current) setWriting(false); }
+  }
+  async function reloadLatest() {
+    if (dirty && !window.confirm(t('integration.reloadConfirm'))) return;
+    const result = await detail.refetch();
+    if (result.isSuccess && result.data && mounted.current) {
+      const next = layoutFromApi(result.data.data);
+      setDraft(next); setSaved(next); setRevision(result.data.data.version); setConflict(false); setPast([]); setFuture([]); setSel(new Set());
+    }
+  }
+  async function uploadObject(file: File): Promise<AttachImage> {
+    const result = await upload.mutateAsync({ warehouseId: whId, file, purpose: 'OBJECT' });
+    uploads.current.add(result.data.photo_id);
+    return photoFromApi(result.data);
   }
   function assign(bgId: number, target: string | null) {
     if (!draft) return;
@@ -217,31 +300,37 @@ export default function WarehouseLayoutPage() {
   }
   async function onImport(file: File | undefined) {
     if (!file || !draft && !whId) return;
-    try { const l = await importLayout(file, whId); commit(l); setSel(new Set()); toast.success(t('whLayout.io.imported', { count: l.shapes.length })); }
+    try { const imported = await importLayout(file, whId); const l = geometryOnly(imported); commit(l); setSel(new Set()); toast.success(t('integration.geometryImported', { count: l.shapes.length })); }
     catch { toast.error(t('whLayout.io.importFailed')); }
   }
-  function onBackground(file: File | undefined) {
-    if (!file || !draft) return;
-    if (file.size > MAX_BG) { toast.error(t('whLayout.bg.tooBig')); return; }
-    const reader = new FileReader();
-    reader.onload = () => commit({ ...draft, bg: { src: String(reader.result), opacity: 0.35 } });
-    reader.readAsDataURL(file);
+  async function onBackground(file: File | undefined) {
+    if (!file || !draft || photoBusy) return;
+    if (file.size > MAX_BG || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { toast.error(t('integration.photoRules')); return; }
+    setPhotoBusy(true);
+    try {
+      const result = await upload.mutateAsync({ warehouseId: whId, file, purpose: 'FLOOR_PLAN' });
+      uploads.current.add(result.data.photo_id);
+      if (mounted.current) commit({ ...draft, bg: { src: result.data.file_url, photoId: result.data.photo_id, opacity: 0.35 } });
+    } catch { toast.error(t('integration.photoError')); }
+    finally { if (mounted.current) setPhotoBusy(false); }
   }
 
   if (!admin) return <div className="card"><h1 className="page-title">{t('whLayout.title')}</h1><p>{t('whLayout.adminOnly')}</p></div>;
 
+  if (detail.isError && !hydrated) return <p className="wh-error" role="alert">{t('whHub.loadError')} <button className="btn btn-ghost" onClick={() => void detail.refetch()}>{t('whHub.retry')}</button></p>;
+  if (!hydrated) return <p className="wh-muted">{t('wording.loading')}</p>;
   const whName = physical.find((w) => w.id === whId)?.name ?? '';
   const placed = rows.length - (stats?.unplaced ?? rows.length);
   const oneStat = one && stats ? stats.map.get(one.id) : undefined;
   const slotItems = (oneStat?.items ?? []).filter((it) => !slot || `${it.placement?.bay}.${it.placement?.level}` === slot);
   const needle = itemQ.trim().toLowerCase();
-  const candidates = one && draft && needle.length >= 2 ? rows.filter((r) => r.name.toLowerCase().includes(needle) && placementForItem(draft, r)?.shape.id !== one.id).slice(0, 8) : [];
+  const candidates = one && draft && needle.length >= 2 ? rows.filter((r) => r.name.toLowerCase().includes(needle) && (placementForItem(draft, r)?.shape.id !== one.id || Boolean(slot && `${placementForItem(draft, r)?.bay}.${placementForItem(draft, r)?.level}` !== slot))).slice(0, 8) : [];
   const layerNeedle = layerQ.trim().toLowerCase();
   const layers = draft ? draft.shapes.filter((s) => !layerNeedle || `${s.name} ${s.code}`.toLowerCase().includes(layerNeedle)) : [];
   const grouped = KINDS.map((k) => ({ k, list: layers.filter((s) => s.kind === k) })).filter((g) => g.list.length);
 
   return (
-    <div className="wl-page">
+    <div className="wl-page" inert={writing || photoBusy} aria-busy={writing || photoBusy}>
       <header className="wl-head">
         <div>
           <Link to={`/warehouse-layout${whId ? `?wh=${whId}` : ''}`} className="wl-back">← {t('wlx.title')}</Link>
@@ -249,16 +338,19 @@ export default function WarehouseLayoutPage() {
           <p className="wh-sub">{t('whLayout.subtitle')}</p>
         </div>
         <div className="wl-head-actions">
-          <span className="ck-preview-badge" title={t('whLayout.previewHint')}>{t('whLayout.previewBadge')}</span>
           <select className="wl-select" value={whId} onChange={(e) => { if (dirty && !window.confirm(t('whLayout.discardConfirm'))) return; setParams({ wh: e.target.value }); }} aria-label={t('whHub.activeWarehouse')}>
             {physical.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
           </select>
-          {draft && <button type="button" className="btn btn-primary" onClick={save} disabled={!dirty}>{dirty ? t('whLayout.save') : t('whLayout.savedShort')}</button>}
+          {draft && <button type="button" className="btn btn-primary" onClick={() => void save()} disabled={!dirty || conflict || writing || photoBusy || stock.isLoading || stock.isError}>{dirty ? t('whLayout.save') : t('whLayout.savedShort')}</button>}
         </div>
       </header>
 
+      {detail.isError && <p className="wh-error" role="alert">{t('whHub.loadError')} <button className="btn btn-ghost" onClick={() => void reloadLatest()}>{t('whHub.retry')}</button></p>}
+      {conflict && <div className="wh-error" role="alert">{t('integration.layoutConflict')} <button type="button" className="btn btn-ghost" onClick={() => void reloadLatest()}>{t('integration.reloadLatest')}</button></div>}
+      {stock.isError && <p className="wh-error" role="alert">{t('integration.catalogError')} <button className="btn btn-ghost" onClick={() => void stock.refetch()}>{t('whHub.retry')}</button></p>}
+      {!!detail.data?.data.warnings?.length && <ul className="wl-note">{detail.data.data.warnings.map((warning, i) => <li key={i}>{warning.message}</li>)}</ul>}
       <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => { void onImport(e.target.files?.[0]); e.target.value = ''; }} />
-      <input ref={bgRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => { onBackground(e.target.files?.[0]); e.target.value = ''; }} />
+      <input ref={bgRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => { void onBackground(e.target.files?.[0]); e.target.value = ''; }} />
 
       {!draft ? (
         <div className="wl-start">
@@ -384,7 +476,7 @@ export default function WarehouseLayoutPage() {
                   </div>
                   <p className="wl-tip">{t('whLayout.tip')}</p>
                   <details className="wl-keys"><summary>{t('whLayout.keys.title')}</summary><ul>{['select', 'move', 'resize', 'copy', 'undo', 'delete', 'all', 'save'].map((k) => <li key={k}>{t(`whLayout.keys.${k}`)}</li>)}</ul></details>
-                  <button type="button" className="btn btn-ghost danger" onClick={() => { if (window.confirm(t('whLayout.resetConfirm'))) { deleteLayout(whId); setDraft(null); setPast([]); setFuture([]); } }}>{t('whLayout.reset')}</button>
+                  <button type="button" className="btn btn-ghost danger" disabled={conflict} onClick={() => void resetLayout()}>{t('whLayout.reset')}</button>
                 </>
               )}
 
@@ -459,7 +551,7 @@ export default function WarehouseLayoutPage() {
                       )}
                     </div>
                   )}
-                  <AttachPanel shape={one} editable onChange={(attach) => patchOne({ attach })} catalog={catalog} totals={attTotals} source="stock" loadingCatalog={stock.isLoading} />
+                  <AttachPanel shape={one} editable onChange={(attach) => patchOne({ attach })} catalog={catalog} totals={attTotals} source="stock" loadingCatalog={stock.isLoading} uploadPhoto={uploadObject} onBusyChange={setPhotoBusy} />
                 </>
               )}
             </aside>

@@ -4,8 +4,8 @@ import { normalizeShapes, type ShapeAttach } from './layoutAttachments';
 import { AISLE_MIN, equipmentOf, tightAisles, type Equipment } from './layoutStandards';
 
 // Warehouse layout (owner 2026-11-27: layout setup, then "much more advanced and detailed").
-// PREVIEW: layouts are stored in THIS browser (localStorage `emi.whLayout.v1`) until the layout API exists
-// (docs/api-backlog.md §16). Nothing is written to the server.
+// The UI reads/writes the Warehouse Layout API through dedicated hooks. The legacy localStorage
+// helpers below remain only for compatibility with old browser exports; active warehouse screens do not use them.
 //
 // Model: 1 grid unit = 1 metre. Racks are split into bays (along the long side) × levels; a slot is
 // `<rack code>-<bay 2 digits>-<level>` e.g. "A-03-2". Items are placed (1) by a manual assignment made in the
@@ -29,6 +29,7 @@ export interface Shape {
   role?: ZoneRole;
   locked?: boolean;
   note?: string;
+  roundCorners?: number[]; // opaque server corner metadata, retained across snapshot saves
   round?: boolean; // drawn as an ellipse (round tables, pillars) — same as form 'ellipse'
   form?: ShapeForm; // outline inside the w × h box (default rect)
   points?: Array<[number, number]>; // form 'poly': points relative to the box, 0..1
@@ -62,6 +63,7 @@ function emit(): boolean {
 window.addEventListener('storage', (e) => { if (e.key === KEY) { state = load(); listeners.forEach((l) => l()); } });
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 
+/** @deprecated Legacy browser preview only; use useGetWarehouseLayout for server layouts. */
 export function useLayout(warehouseId: number): Layout | null {
   return useSyncExternalStore(subscribe, () => state.layouts[warehouseId] ?? null);
 }

@@ -6,7 +6,8 @@ import { MAX_IMAGES, addImages, addItem, removeImage, setCaption, setItemQty, ty
 import type { Shape } from '../../lib/warehouseLayout';
 
 // Photos + items attached to one layout block or pin (owner 2026-12-01). Shared by the warehouse and event editors
-// (editable) and their read-only map views. Event photos use uploadPhoto; warehouse photos use IndexedDB.
+// (editable) and their read-only map views. Event and warehouse photos use their respective backend
+// uploadPhoto callbacks; browser previews keep the IndexedDB fallback.
 
 export interface CatalogItem { key: string; name: string; unit?: string; photo?: string; available: number; hint?: string }
 

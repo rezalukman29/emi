@@ -4,6 +4,14 @@ Running log for AI agents (any model) so work can continue safely after a hand-o
 Standing rules are in [`/CLAUDE.md`](../CLAUDE.md). Newest entry first.
 Each entry: what changed, files, why, state left behind, open items.
 
+## 2026-12-23 — Integrasi Project Finance + Warehouse Layout di staging
+
+- Port commit `9d2b816` ke **staging** atas koreksi pengguna; jangan memakai branch daniel-staging-web untuk tugas ini. Integrasi Finance/Layout/Timeline/Parties/Checklist Settings existing dipertahankan.
+- `/finance` sekarang memakai summary/counts, search/filter/sort/pagination dan CSV BE. **Finance per event sudah BE di staging**; mutation existing juga menginvalidasi cache overview agar total tidak tertinggal.
+- Warehouse list/editor/map menggunakan API layout, katalog barang, primary rack/slot placement, lampiran barang, upload foto objek/background dan revision save/delete. Komponen foto memakai callback existing Event Layout; URL foto event dan `onBusyChange` dipertahankan.
+- Browser preview lama tidak dimigrasikan otomatis; import layout membawa geometri saja. Event Layout/Finance tidak diturunkan menjadi preview.
+- Validasi: TypeScript/build lulus; 110/110 tes lulus; lint tetap baseline 12 error + 1 warning. Rincian kontrak/QA: `docs/integration-project-finance-warehouse-layout.md`. Tidak melakukan write tenant ke staging untuk pengujian.
+
 ## 2026-12-16 — Analisis dan requirement BE Warehouse Layout
 
 - Dokumen berbahasa Indonesia: [api-requirement-warehouse-layout.md](api-requirement-warehouse-layout.md), berdasarkan editor, daftar layout, peta Warehouse Hub, Rack Elevation, dan AttachPanel existing.

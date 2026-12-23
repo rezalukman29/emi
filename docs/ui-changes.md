@@ -112,7 +112,8 @@ Sebelum: plan dan foto event tersimpan di browser dengan label Preview. Sesudah:
 
 ---
 
-### Warehouse Layout editor (`/warehouse-layout/edit?wh=`) — preview, browser only (updated 2026-12-01)
+### Warehouse Layout editor (`/warehouse-layout/edit?wh=`) — API connected (updated 2026-12-23)
+- Server-backed list/map, catalogue, versioned Save/Delete and photo uploads (2 MiB JPEG/PNG/WebP). No preview badge. Conflict/error states preserve the draft and offer explicit reload. JSON import carries geometry only; add items/photos for the target warehouse.
 - Toolbar: Select/Pan, Undo/Redo, zoom, floor-plan photo, Export / Import, **Location list (CSV)** (every slot code for shelf labels).
 - Left: Add — rack row generator, Rack, **Shelving 1.0 × 0.5 m / Long-span 2.0 × 0.6 m / Pallet rack 2.7 × 1.1 m** presets, Bulk, Aisle, Wall, Column, Entrance/dock, **Photo / note pin**; zones; Layers / Checks tabs (checks include "Aisle too narrow for the equipment").
 - Right, nothing selected: Overview KPIs, **Real-world standards** (Equipment in the aisles → aisle minimum; Location prefix with a live example code), "Attached more than available" list, floor size.
@@ -127,7 +128,13 @@ Sebelum: plan dan foto event tersimpan di browser dengan label Preview. Sesudah:
 - Selected block (view): name, seats, items linked by area, **Photos** / **Items needed** read-only; on phones a bottom sheet with a × close.
 - Edit: elements now include **Buffet line**, **Photo booth**, **Photo / note pin**; round table 1.8 m, long table 2.4 × 0.75 m; table generator has **Table size** presets (Ø150 cm 8 pax, Ø180 cm 10 pax, banquet 180/240 × 75 cm, cocktail Ø80). Checks add "Tables too close (chairs can't pass)", "Not enough guest exits", "More seats than the floor fits". Status bar adds "1320 m² · fits ~1100 seated / ~2030 standing".
 
+### Project Finance (`/finance`) — API connected (2026-12-23)
+- Server KPIs and filter counts, searchable paginated event table, sort field/direction and complete CSV export. Loading/error/retry states; no browser-preview badge on this overview. Event Detail → Finance remains integrated with BE; its mutations invalidate this overview.
+
 ## UI change log (newest first)
+
+### 2026-12-23 — Project Finance + Warehouse Layout server integration
+- Before: browser finance/layout with Preview badges and local-only saves. After: server overview totals/filter/page/export and shared warehouse layouts with item/photo persistence; failed loads and version conflicts are explicit. Existing BE Event Finance/Layout behavior is preserved. Why: delivered APIs now support collaboration across devices.
 
 ### 2026-12-15 — Inventory detail: 5 proposals (preview)
 - Current page unchanged; Preview 1–5 bar added on top. `?v=1..5` shows Product page / Dashboard / Tabs / Warehouse focus / Profile + activity. Owner to choose; the rest will be removed.

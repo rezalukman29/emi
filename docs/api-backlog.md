@@ -30,7 +30,7 @@ Last updated: 2026-12-16 (Project Finance dan Warehouse Layout; bagian lain memp
 | 11 | **Availability by date** (lending model) | Clash pill only | Per-item available qty for a date range; add-to-event checks by dates | **High** | — |
 | 12 | **3 Star Protection** (AI assistant per event) | Preview: mock AI rules in the browser | Settings, event brief, analyze endpoint with an LLM, suggestion states | Medium | `src/hooks/api/threeStarContract.ts` |
 | 13 | **Warehouse schedule** (out / back per warehouse, returns overdue) | Derived from event dates in the browser | `GET /v1/gudang/{id}/schedule`, `expected_return_date` per line, `?gudang_id=` on the summary | Medium | — |
-| 14 | **Project Finance overview** | Overview masih preview browser; Finance per event sudah BE | GET agregasi ringkasan/tab/tabel, pagination, filter, sorting, export CSV; gunakan data Finance event existing | High | [Requirement](api-requirement-project-finance.md) |
+| 14 | **Project Finance** (overview lintas event) | Overview + CSV terintegrasi 2026-12-23; Finance per event tetap BE | Smoke test tenant terautentikasi | High | `docs/integration-project-finance-warehouse-layout.md` |
 | 15 | **Data validation** (event dates, stock never below 0) | FE hides bad values ("—"), Dashboard still shows −97 | Reject invalid `date_event`/`event_start`; refuse moves/outs that push stock below 0; fix existing rows | Medium | — |
 | 16 | **Warehouse Layout** (denah, slot, barang gudang, foto) | Denah/foto preview browser; stok dari BE | Snapshot atomik per gudang, primary placement dan attachment, multifoto/background, revision, katalog dan statistik live | High | [Requirement](api-requirement-warehouse-layout.md) |
 | 17 | **Event layout map** (venue plan per event, items per area, setup progress) | Preview: browser only; items + scans real | Save/load layout per event, item ↔ zone placement, venue photo file | Medium | `src/lib/eventLayout.ts` |
@@ -182,6 +182,9 @@ warehouses — question for the owner).
 
 ## 14. Project Finance (diperbarui 2026-12-16)
 
+**Update 2026-12-23:** Overview dan CSV sudah terintegrasi BE; Finance per event existing tetap BE dan mutation-nya memperbarui cache overview. Lihat `docs/integration-project-finance-warehouse-layout.md`. Requirement awal berikut disimpan sebagai riwayat.
+
+
 **Kondisi:** Finance pada Event Detail sudah terintegrasi backend. Halaman overview
 `src/pages/FinancePage.tsx` masih memakai `localStorage['emi.finance.v1']` untuk kontrak,
 invoice, pembayaran, biaya manual, dan extra charges; daftar event dan biaya vendor berasal dari BE.
@@ -214,6 +217,9 @@ _(Nothing yet. Move rows here with the date and the backend version when an API 
   their stock into one and remove the others (or mark inactive); optionally refuse a new warehouse with an existing name.
 
 ## 16. Warehouse layout + item locations (diperbarui 2026-12-16)
+
+**Update 2026-12-23:** Warehouse Layout sudah memakai API list/detail/katalog/foto dan snapshot versioned. Penempatan/lampiran tidak mengubah stok; import membawa geometri tanpa referensi barang/foto gudang lain. Lihat `docs/integration-project-finance-warehouse-layout.md`. Requirement awal berikut disimpan sebagai riwayat.
+
 
 Requirement terperinci berbahasa Indonesia: [api-requirement-warehouse-layout.md](api-requirement-warehouse-layout.md). Ini **usulan BE**, bukan endpoint yang sudah diverifikasi tersedia.
 

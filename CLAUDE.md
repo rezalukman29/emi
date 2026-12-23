@@ -12,6 +12,8 @@ keep the engineering safe (build, lint, no API breakage).
 
 ## Branch & git rules (set by the owner)
 
+> **Owner correction, 2026-12-23:** the active target for Project Finance / Warehouse Layout integration is **`staging`**. Stay on `staging`, sync with `origin/staging`, and commit/push there. This explicit instruction overrides the older `daniel-staging-web` workflow below for this work. Preserve staging BE integrations; do not merge another branch wholesale.
+
 - Working branch: **`daniel-staging-web`**. Commit and push directly to it.
 - Do **not** open pull requests or merge into other branches unless the owner asks.
 - Before starting work, check that push works (`git push --dry-run origin daniel-staging-web`).

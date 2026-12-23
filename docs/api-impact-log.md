@@ -9,6 +9,15 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-12-23 — Project Finance dan Warehouse Layout pada staging
+
+- GET `/v1/project-finance` (summary/counts/table, search/filter/sort/page/limit), GET `/v1/project-finance/export` (CSV tanpa pagination).
+- GET `/v1/warehouse-layouts`; GET/PUT/DELETE `/v1/gudang/{warehouse_id}/layout`; GET `…/layout/items`; POST `…/layout/photos`; DELETE `…/layout/photos/{photo_id}`. Save/delete membawa revision; upload multipart OBJECT/FLOOR_PLAN, JPEG/PNG/WebP maksimal 2 MiB.
+- Hook endpoint/metode terpisah. Cache detail/list/catalogue diperbarui setelah write. Delapan mutation Finance event existing kini juga menginvalidasi `['useGetProjectFinance']`; **endpoint/payload existing tidak berubah**.
+- Integrasi Event Finance/Layout/Timeline/Parties/Checklist Settings di staging dipertahankan. Komponen attachment mempertahankan URL foto event, callback `onBusyChange`, dan metadata ID foto warehouse.
+- Tidak memigrasikan browser data otomatis atau mengubah stok. Tidak ada API baru yang diminta BE. Rincian: `docs/integration-project-finance-warehouse-layout.md`.
+
+
 ## 2026-12-16 — Analisis dan requirement BE Warehouse Layout
 
 - Dokumen berbahasa Indonesia: [api-requirement-warehouse-layout.md](api-requirement-warehouse-layout.md), berdasarkan editor, daftar layout, peta Warehouse Hub, Rack Elevation, dan AttachPanel existing.

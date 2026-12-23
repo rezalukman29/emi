@@ -11,6 +11,14 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-12-23 — Project Finance + Warehouse Layout terintegrasi pada staging
+
+- Memindahkan integrasi dari commit `9d2b816` ke branch yang diminta pengguna: **staging**. Semua integrasi BE existing tetap dipertahankan.
+- Overview Project Finance kini memakai total server, filter/search/sort/pagination dan CSV seluruh hasil. Mutation Finance event existing memperbarui cache overview; endpoint/payload lama tidak berubah.
+- Warehouse Layout memakai list/detail/katalog/foto dan snapshot versioned. Primary placement rak/slot, lampiran barang, caption, background, conflict/retry, serta cleanup foto tersedia. Foto Event Layout existing tetap berfungsi.
+- Validasi: TypeScript/build lulus; 110/110 tes lulus; lint tetap baseline 12 error + 1 warning. Import geometri tidak membawa referensi barang/foto lintas gudang. Ringkasan dan batas pengujian: `docs/integration-project-finance-warehouse-layout.md`.
+
+
 ## 2026-12-16 — Analisis dan requirement BE Warehouse Layout
 
 - Dokumen berbahasa Indonesia: [api-requirement-warehouse-layout.md](api-requirement-warehouse-layout.md), berdasarkan editor, daftar layout, peta Warehouse Hub, Rack Elevation, dan AttachPanel existing.

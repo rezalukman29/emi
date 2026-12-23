@@ -8,5 +8,5 @@ export default function useCreateEventFinanceCost(eventId: number) {
     const { data } = await ax.post<APIResponse<unknown>>(`/v1/events/${eventId}/finance/costs`, payload);
     if (!data.success) throw new Error(data.message);
     return data;
-  }, { onSuccess: () => { queryClient.invalidateQueries(eventFinanceKey(eventId)); queryClient.invalidateQueries(['useGetInvoiceDetail']); } });
+  }, { onSuccess: () => { queryClient.invalidateQueries(eventFinanceKey(eventId)); queryClient.invalidateQueries(['useGetProjectFinance']); queryClient.invalidateQueries(['useGetInvoiceDetail']); } });
 }
