@@ -6,6 +6,7 @@ import WarehouseMap from '../components/warehouse/WarehouseMap';
 import { fetchSchedule } from '../lib/warehouseHub';
 import useGetWarehouseLayouts from '../hooks/api/useGetWarehouseLayouts';
 import { warehouseFromApi } from '../lib/warehouseLayoutApi';
+import { getPhotoUrl } from '../utils/function';
 import { isTenantAdminUser } from '../lib/tenantUser';
 import '../warehouseHub.css';
 import '../warehouseLayout.css';
@@ -55,7 +56,7 @@ export default function WarehouseLayoutsPage() {
                   const l = info.has_layout;
                   return (
                     <button key={w.id} type="button" className={`wlx-card${w.id === selectedId ? ' on' : ''}${l ? '' : ' empty'}`} aria-current={w.id === selectedId} onClick={() => setParams({ wh: String(w.id) })}>
-                      {info.thumbnail_url && <div className="wlx-thumb-wrap"><img src={info.thumbnail_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /></div>}
+                      {info.thumbnail_url && <div className="wlx-thumb-wrap"><img src={getPhotoUrl(info.thumbnail_url)} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /></div>}
                       <div className="wlx-card-text">
                         <b>{w.name}</b>
                         <span>{l ? t('wlx.stats', { racks: info.rack_count, slots: info.slot_count }) : t('wlx.items', { count: w.totalItems })}</span>

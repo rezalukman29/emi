@@ -9,12 +9,42 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
-## 2026-12-23 — Project Finance + Warehouse Layout connected to delivered APIs
-- Project Finance: GET `/v1/project-finance` (server summary/counts, search/filter/sort/page/limit) and GET `/v1/project-finance/export` (CSV, no pagination).
-- Warehouse: GET `/v1/warehouse-layouts`; GET/PUT/DELETE `/v1/gudang/{warehouse_id}/layout`; GET `…/layout/items`; POST `…/layout/photos`; DELETE `…/layout/photos/{photo_id}`. PUT/DELETE preserve the current revision; photo upload is multipart with OBJECT/FLOOR_PLAN purpose. No inventory write endpoint was changed.
-- Separate hooks per endpoint/method, typed Swagger DTOs, explicit adapter, shared axios authentication. Layout mutations replace detail cache and invalidate list/catalogue. API errors and 409 preserve drafts; failed catalogue blocks save. Object file deletion follows successful snapshot unlinking.
-- Active overview/warehouse screens no longer use browser finance/layout as their source. Existing Event Finance tab remains visibly preview in this branch. JSON layout import is geometry-only; no automatic browser-data migration.
-- Backend action: no new API required for this integration. Authenticated staging smoke test remains. Details: `docs/integration-project-finance-warehouse-layout.md`.
+## 2026-12-23 — Layout photo URL rendering (`getPhotoUrl`)
+
+- **No API contract impact.** Endpoint, upload, response parsing, query/cache keys, ID foto dan payload save tidak berubah.
+- Thumbnail/lightbox Event Layout + Warehouse Layout, foto barang lampiran, background canvas dan thumbnail daftar gudang menormalisasi sumber gambar saat render melalui `getPhotoUrl` existing. URL/path mentah BE tetap disimpan dan dikirim saat save.
+- Helper mempertahankan `blob:` dan `data:image/…` untuk preview lokal. Tidak meminta perubahan BE atau memigrasikan data.
+
+
+## 2026-12-23 — Project Finance dan Warehouse Layout pada staging
+
+- GET `/v1/project-finance` (summary/counts/table, search/filter/sort/page/limit), GET `/v1/project-finance/export` (CSV tanpa pagination).
+- GET `/v1/warehouse-layouts`; GET/PUT/DELETE `/v1/gudang/{warehouse_id}/layout`; GET `…/layout/items`; POST `…/layout/photos`; DELETE `…/layout/photos/{photo_id}`. Save/delete membawa revision; upload multipart OBJECT/FLOOR_PLAN, JPEG/PNG/WebP maksimal 2 MiB.
+- Hook endpoint/metode terpisah. Cache detail/list/catalogue diperbarui setelah write. Delapan mutation Finance event existing kini juga menginvalidasi `['useGetProjectFinance']`; **endpoint/payload existing tidak berubah**.
+- Integrasi Event Finance/Layout/Timeline/Parties/Checklist Settings di staging dipertahankan. Komponen attachment mempertahankan URL foto event, callback `onBusyChange`, dan metadata ID foto warehouse.
+- Tidak memigrasikan browser data otomatis atau mengubah stok. Tidak ada API baru yang diminta BE. Rincian: `docs/integration-project-finance-warehouse-layout.md`.
+
+
+## 2026-12-16 — Analisis dan requirement BE Warehouse Layout
+
+- Dokumen berbahasa Indonesia: [api-requirement-warehouse-layout.md](api-requirement-warehouse-layout.md), berdasarkan editor, daftar layout, peta Warehouse Hub, Rack Elevation, dan AttachPanel existing.
+- Membedakan lokasi utama barang gudang (rack/bulk/slot) dari lampiran barang dengan qty pada objek; keduanya tidak mengubah stok. Mencakup beberapa foto/caption per objek, background, katalog barang, statistik live, checks, dan kebutuhan ID untuk pick route.
+- Usulan endpoint list/detail/save/delete, upload/delete foto, serta katalog barang. Save snapshot atomik dengan revision, pembatasan tenant/role, unassign eksplisit terhadap fallback rack legacy, dan cleanup foto agar draft/Cancel tidak merusak denah tersimpan. Backlog bagian 16 diperbarui.
+- Denah/foto masih preview browser; stok existing tetap dari BE. Dokumentasi saja, tanpa perubahan runtime atau klaim endpoint tersedia. Validasi: parsing contoh JSON dan `git diff --check`.
+
+## 2026-12-16 — Requirement BE Project Finance overview
+
+- Dokumen berbahasa Indonesia: [api-requirement-project-finance.md](api-requirement-project-finance.md). Usulan GET `/v1/project-finance` dan `/v1/project-finance/export` untuk KPI, counts tab, tabel, search/filter/sort/pagination, serta CSV seluruh hasil filter.
+- Memperjelas status: overview masih memakai browser untuk finance; **Finance pada Event Detail sudah BE**. Requirement memakai sumber Finance event yang sama, tanpa CRUD kedua atau migrasi otomatis data browser.
+- Rumus mencakup biaya rental/outsource otomatis per event, invoice draft, overdue/due soon WIB, overpayment, dan margin tertimbang. Akses ADMIN diperiksa server. Backlog bagian 14 diperbarui.
+- Dokumentasi saja; belum melakukan integrasi runtime atau mengklaim endpoint tersedia. Validasi: contoh JSON/formula dan `git diff --check`.
+
+## 2026-12-16 — Migrasi empat commit UI dari daniel-staging-web ke staging
+
+- Empat commit 15 Desember (`1d7732b`, `5414b26`, `5af9dfa`, `249cd37`) di-cherry-pick ke staging. Rincian, mapping commit, lokasi UI, dan batas integrasi: [source-migration-2026-12-16.md](source-migration-2026-12-16.md).
+- Warehouse picker, panel barang terpadu/History, Add Items B, Event Summary, clash kalender, dan lima alternatif Inventory Detail dipindahkan. **Lima alternatif tetap Preview UI dengan data BE**, bukan data dummy. History memakai agregasi GET existing dan dapat lambat pada pemuatan awal.
+- Hook, interface, service, serta integrasi staging Finance/Layout/Timeline/Parties/Checklist Settings dipertahankan. Konflik hanya dokumen log dan kedua riwayat disimpan. Tidak membuat requirement BE baru pada tahap ini.
+- Verifikasi migrasi: build dan TypeScript lulus; 100/100 tes lulus. Lint tetap baseline 12 error/1 warning pada file lama yang tidak berubah. Belum diuji visual di browser atau memakai request tenant terautentikasi.
 
 ## 2026-12-15 — Inventory detail variants (preview)
 - Endpoints: none changed (GET `/v1/barang/{id}` as before).
@@ -27,6 +57,26 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ## 2026-12-15 — Warehouse Hub picker
 - Endpoints: none. UI only (reads the same warehouse list).
+
+## 2026-12-10 — Integrasi Checklist Settings
+
+- GET dan PUT `/v1/event-checklist-settings` memakai hook terpisah, interface response, serta mapper 17 field sesuai Swagger. Nilai `false`, enum, dan batas foto 1–20 divalidasi.
+- Pengaturan memakai server dan cache React Query per user; Save memperbarui cache lalu refetch. Discard mengembalikan data server; Reset hanya mengubah draft sampai Save. Draft dipertahankan jika gagal.
+- Daftar penerima e-mail berasal dari response BE. Halaman memiliki loading, retry, dan form terkunci selama Save. Konsumen checklist memakai hook settings yang sama.
+- **Masih preview:** tugas/template/sign-off checklist dan aksi pengiriman e-mail dari tugas. Data settings browser lama tidak dimigrasikan otomatis.
+- Validasi: TypeScript, build, dan 6 tes integrasi lulus. Lint masih menghasilkan baseline 12 error dan 1 warning pada file lain. Belum diuji dengan request tenant terautentikasi atau browser visual.
+
+## 2026-12-08 — Requirement API Checklist Settings (usulan)
+
+- **Needs API — menunggu implementasi/konfirmasi BE.** GET/PUT `/v1/event-checklist-settings`; detail: [api-requirement-checklist-settings.md](api-requirement-checklist-settings.md).
+- PUT menerima 17 field flat sesuai `ChecklistSettingsDTO`; response yang diusulkan membungkus DTO di `data.settings`, disertai metadata update dan penerima notifikasi khusus admin. Ini memperinci kontrak awal; adapter FE nantinya perlu membaca wrapper tersebut.
+- BE perlu menerapkan konfigurasi pada aksi checklist dan queue e-mail transisi done. Tidak ada request/endpoint runtime yang diubah atau diuji langsung pada pekerjaan ini.
+
+## 2026-12-07 — Event Layout (terintegrasi)
+
+GET/PUT/DELETE `/v1/events/{event_id}/layout`; POST `/v1/events/{event_id}/layout/photos` (multipart `file`); DELETE `/v1/events/{event_id}/layout/photos/{photo_id}`. Setiap endpoint memiliki file hook sendiri. PUT mengirim `version` dan seluruh `spaces`, termasuk background, `area_assignments`, shapes, `photos`, dan `items`. Foto JPEG/PNG/WebP dibatasi 10 MB per file sesuai Swagger. Assignment menggunakan `event_item_id` dari barang event, bukan ID master barang. Refetch dilakukan setelah Save/Delete; 409 versi mempertahankan draft dan tidak otomatis mengganti base version.
+
+Foto lama tidak dihapus sebelum Save sukses. Cleanup foto yang masih direferensikan dapat ditolak BE dengan 409 dan menghasilkan peringatan. Tidak menambah endpoint/field baru. Kontrak diperiksa dari salinan Swagger; request langsung ke staging belum diverifikasi karena koneksi gagal. Data preview lokal tidak dimigrasikan otomatis; copy plan lintas event belum diintegrasikan.
 
 ## 2026-12-05 — API contracts hand-off
 - Docs only: proposed contracts in `docs/api-contracts-handoff-2026-12-05.md`.
@@ -389,3 +439,16 @@ calendar endpoints so the server filters and the summary counts stay server-side
 ## 2026-11-26 — Perbaikan frontend
 
 Login menggunakan `user_type` dari respons yang sudah ada. Pemulihan status memakai endpoint update event yang sudah tersedia dan mempertahankan data event, termasuk `location_id`; tidak ada endpoint baru. Edit barang tetap mengirim stok lama.
+
+## 2026-12-07 — Integrasi Event Parties
+
+Event Detail menggunakan GET/POST `/v1/events/{event_id}/parties` serta PUT/DELETE `/v1/parties/{id}`. Data preview lama di browser tidak dimigrasikan otomatis.
+
+## 2026-12-07 — Timeline Event Detail
+
+Menggunakan GET `/v1/events/{event_id}/timeline` dan `/timeline/calendar`, POST `/v1/event-timeline`, PUT/DELETE `/v1/event-timeline/{id}`; filter kind dan include_milestones dikirim ke server. Agenda lokal lama tidak dimigrasikan otomatis.
+
+
+### Event Finance — 7 Desember 2026
+
+Event Finance memakai GET /v1/events/{event_id}/finance; PUT contract; POST invoice-schedule, costs, extra-charges dan extra-charges/invoice; DELETE costs/{cost_id}; GET/PATCH /v1/invoices/{id}; POST /v1/invoices/{id}/payments. Biaya rental dan outsource berasal dari summary backend.

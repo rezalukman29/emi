@@ -6,6 +6,14 @@ what happened, its impact, and the rule adopted so it does not happen again. New
 
 ---
 
+## 2026-12-23 — Integrasi dikirim ke branch yang salah
+
+- **What:** Project Finance/Warehouse Layout dikerjakan dan di-push sebagai `9d2b816` di daniel-staging-web, mengikuti aturan branch lama tanpa mencocokkan konteks pengguna yang memakai staging. Akibatnya laporan bahwa Finance event masih preview juga keliru untuk staging.
+- **Impact:** staging belum menerima integrasi. Tidak ada data tenant diubah; commit salah branch tetap dalam riwayat bersama dan tidak dihapus/force-push.
+- **Correction:** port perubahan ke staging, pertahankan seluruh integrasi BE existing, gabungkan metadata foto tanpa menghilangkan URL event, dan betulkan dokumentasi/status.
+- **Rule:** target branch eksplisit dari pengguna mengalahkan instruksi branch lama di CLAUDE.md. Periksa branch dan implementasi target sebelum menyimpulkan status preview atau melakukan push.
+
+
 ## 2026-11-20 — Dark mode shipped with white event cards
 
 - **What:** the dark-mode patch scanned CSS files for hard-coded colours but checked pages only with an

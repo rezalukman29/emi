@@ -11,11 +11,41 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
-## 2026-12-23 — Integrate Project Finance and Warehouse Layout
-- `/finance` now uses server totals, counts, search/filter/sort, pages and complete CSV export; preview badge removed from this overview.
-- Warehouse list/editor/map now load and save through the delivered layout APIs, including rack/slot assignments, attached stock items, object photos and floor-plan background. Version conflicts preserve drafts; retries and file cleanup are safe. Hook methods live in separate files.
-- Existing stock APIs, event integrations and browser preview data are preserved. Event Detail → Finance is still a separate preview on this branch. Imported layouts bring geometry only, with clear instructions to add this warehouse's items/photos.
-- Checks: TypeScript/build pass; 97/97 unit tests pass; lint stays at 12 existing errors + 1 warning; local mocked browser flows pass. Full integration and verification scope: `docs/integration-project-finance-warehouse-layout.md`.
+## 2026-12-23 — Perbaiki tampilan foto kedua layout
+
+- Event Layout dan Warehouse Layout sekarang menggunakan `getPhotoUrl` pada thumbnail, lightbox, foto barang lampiran dan background; thumbnail daftar gudang juga memakai helper yang sama.
+- Sebelumnya URL/path mentah BE dapat menghasilkan foto rusak. Sekarang storage lama dan path relatif mengikuti pemetaan storage existing. Preview `blob:` / data gambar lokal tetap berfungsi.
+- Perubahan hanya URL tampilan; endpoint, payload save, ID dan URL asli foto BE tetap dipertahankan. TypeScript/build serta 113 tes lulus; lint tetap baseline.
+
+
+## 2026-12-23 — Project Finance + Warehouse Layout terintegrasi pada staging
+
+- Memindahkan integrasi dari commit `9d2b816` ke branch yang diminta pengguna: **staging**. Semua integrasi BE existing tetap dipertahankan.
+- Overview Project Finance kini memakai total server, filter/search/sort/pagination dan CSV seluruh hasil. Mutation Finance event existing memperbarui cache overview; endpoint/payload lama tidak berubah.
+- Warehouse Layout memakai list/detail/katalog/foto dan snapshot versioned. Primary placement rak/slot, lampiran barang, caption, background, conflict/retry, serta cleanup foto tersedia. Foto Event Layout existing tetap berfungsi.
+- Validasi: TypeScript/build lulus; 110/110 tes lulus; lint tetap baseline 12 error + 1 warning. Import geometri tidak membawa referensi barang/foto lintas gudang. Ringkasan dan batas pengujian: `docs/integration-project-finance-warehouse-layout.md`.
+
+
+## 2026-12-16 — Analisis dan requirement BE Warehouse Layout
+
+- Dokumen berbahasa Indonesia: [api-requirement-warehouse-layout.md](api-requirement-warehouse-layout.md), berdasarkan editor, daftar layout, peta Warehouse Hub, Rack Elevation, dan AttachPanel existing.
+- Membedakan lokasi utama barang gudang (rack/bulk/slot) dari lampiran barang dengan qty pada objek; keduanya tidak mengubah stok. Mencakup beberapa foto/caption per objek, background, katalog barang, statistik live, checks, dan kebutuhan ID untuk pick route.
+- Usulan endpoint list/detail/save/delete, upload/delete foto, serta katalog barang. Save snapshot atomik dengan revision, pembatasan tenant/role, unassign eksplisit terhadap fallback rack legacy, dan cleanup foto agar draft/Cancel tidak merusak denah tersimpan. Backlog bagian 16 diperbarui.
+- Denah/foto masih preview browser; stok existing tetap dari BE. Dokumentasi saja, tanpa perubahan runtime atau klaim endpoint tersedia. Validasi: parsing contoh JSON dan `git diff --check`.
+
+## 2026-12-16 — Requirement BE Project Finance overview
+
+- Dokumen berbahasa Indonesia: [api-requirement-project-finance.md](api-requirement-project-finance.md). Usulan GET `/v1/project-finance` dan `/v1/project-finance/export` untuk KPI, counts tab, tabel, search/filter/sort/pagination, serta CSV seluruh hasil filter.
+- Memperjelas status: overview masih memakai browser untuk finance; **Finance pada Event Detail sudah BE**. Requirement memakai sumber Finance event yang sama, tanpa CRUD kedua atau migrasi otomatis data browser.
+- Rumus mencakup biaya rental/outsource otomatis per event, invoice draft, overdue/due soon WIB, overpayment, dan margin tertimbang. Akses ADMIN diperiksa server. Backlog bagian 14 diperbarui.
+- Dokumentasi saja; belum melakukan integrasi runtime atau mengklaim endpoint tersedia. Validasi: contoh JSON/formula dan `git diff --check`.
+
+## 2026-12-16 — Migrasi empat commit UI dari daniel-staging-web ke staging
+
+- Empat commit 15 Desember (`1d7732b`, `5414b26`, `5af9dfa`, `249cd37`) di-cherry-pick ke staging. Rincian, mapping commit, lokasi UI, dan batas integrasi: [source-migration-2026-12-16.md](source-migration-2026-12-16.md).
+- Warehouse picker, panel barang terpadu/History, Add Items B, Event Summary, clash kalender, dan lima alternatif Inventory Detail dipindahkan. **Lima alternatif tetap Preview UI dengan data BE**, bukan data dummy. History memakai agregasi GET existing dan dapat lambat pada pemuatan awal.
+- Hook, interface, service, serta integrasi staging Finance/Layout/Timeline/Parties/Checklist Settings dipertahankan. Konflik hanya dokumen log dan kedua riwayat disimpan. Tidak membuat requirement BE baru pada tahap ini.
+- Verifikasi migrasi: build dan TypeScript lulus; 100/100 tes lulus. Lint tetap baseline 12 error/1 warning pada file lama yang tidak berubah. Belum diuji visual di browser atau memakai request tenant terautentikasi.
 
 ## 2026-12-15 — Inventory detail: 5 layout proposals (preview, owner to choose)
 - Who: Claude, on PM request ("buatkan 5 variasi detail page"). Status: kept as preview until the owner picks one; the chosen one replaces the current page and the rest are removed.
@@ -44,6 +74,28 @@ explains a few non-obvious conventions that the entries below assume you already
 - After: own picker (`src/components/warehouse/WarehousePicker.tsx`): button shows the chosen warehouse with city; panel with search (name, city or ID), "All physical warehouses" on top, each warehouse with city + item-type count ("empty" in red), ID shown only when names repeat, labels folded behind "Show N labels"; keyboard (↑ ↓ Enter Esc), closes on outside click, fits phone width. Panel is drawn on top of the page so the header card no longer cuts it.
 - API: none. Local data: same key as before.
 - Checks: tsc 0, build OK, browser at 1440 and 390 px (no sideways scroll, no errors). Not tested on a real phone.
+
+## 2026-12-10 — Integrasi Checklist Settings
+
+- GET dan PUT `/v1/event-checklist-settings` memakai hook terpisah, interface response, serta mapper 17 field sesuai Swagger. Nilai `false`, enum, dan batas foto 1–20 divalidasi.
+- Pengaturan memakai server dan cache React Query per user; Save memperbarui cache lalu refetch. Discard mengembalikan data server; Reset hanya mengubah draft sampai Save. Draft dipertahankan jika gagal.
+- Daftar penerima e-mail berasal dari response BE. Halaman memiliki loading, retry, dan form terkunci selama Save. Konsumen checklist memakai hook settings yang sama.
+- **Masih preview:** tugas/template/sign-off checklist dan aksi pengiriman e-mail dari tugas. Data settings browser lama tidak dimigrasikan otomatis.
+- Validasi: TypeScript, build, dan 6 tes integrasi lulus. Lint masih menghasilkan baseline 12 error dan 1 warning pada file lain. Belum diuji dengan request tenant terautentikasi atau browser visual.
+
+## 2026-12-08 — Requirement API Checklist Settings
+
+- Menambahkan spesifikasi berbahasa Indonesia berdasarkan UI Checklist Settings dan kontrak DTO existing: [api-requirement-checklist-settings.md](api-requirement-checklist-settings.md).
+- Mendefinisikan konfigurasi singleton per tenant, GET/PUT, payload/default, response realistis, penerima e-mail dari admin tenant, aturan validasi, dan perilaku Save/Discard/Reset.
+- Tidak mengubah UI, hook, atau integrasi API. Pemeriksaan: konsistensi field/default dan JSON contoh, serta diff whitespace.
+
+## 2026-12-07 — Integrasi Event Layout
+
+- Panel Layout memuat plan dari API, menyimpan seluruh space dan geometri, serta menghapus plan melalui backend.
+- Assignment memakai ID baris barang event; banyak foto dapat di-upload per objek dan sebagai background, lalu dipakai kembali melalui ID/URL dari server.
+- Save dilindungi versi revisi; draft tetap tersedia bila gagal. Editor dinonaktifkan sementara upload/save agar request tidak menimpa edit baru. Foto terlepas dihapus setelah Save; Cancel mempertahankan foto plan tersimpan.
+- Loading/error/retry menggantikan tampilan preview. Data lokal lama tidak dimigrasikan; editor Warehouse Layout tetap lokal.
+- TypeScript, build, dan tes adapter/attachment/layout lolos; belum ada pengujian langsung ke staging.
 
 ## 2026-12-05 — API contracts hand-off for FE and BE devs
 - Who: Claude. Why: PM asked for API contracts for all new features, clearly marked, so the FE and BE devs understand the hand-off.
@@ -970,3 +1022,16 @@ way.
 ## 2026-11-26 — FE fixes
 
 Added role persistence and admin guards, session recovery, mandatory missing-stage selection, safer inventory editing and load/error fallbacks.
+
+## 2026-12-07 — Event Parties
+
+Integrated the Event Detail Parties list and create, update and delete actions with the backend.
+
+## 2026-12-07 — Timeline Event Detail
+
+Integrated list, calendar, agenda CRUD and system milestones with the event timeline API. The global agenda and report remain local previews.
+
+
+### Event Finance — 7 Desember 2026
+
+Integrasi Event Finance: kontrak, biaya manual dan otomatis, invoice, pembayaran, serta extra charges.

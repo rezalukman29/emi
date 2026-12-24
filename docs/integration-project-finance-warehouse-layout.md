@@ -1,13 +1,13 @@
 # Project Finance and Warehouse Layout integration — 2026-12-23
 
-Branch: `daniel-staging-web`. Contract: the delivered [Project Finance](https://booqable-staging.emi.web.id/swagger/index.html#/Project%20Finance) and [Warehouse Layout](https://booqable-staging.emi.web.id/swagger/index.html#/Warehouse%20Layout) Swagger definitions.
+Branch: `staging` (ported from `9d2b816` after the user corrected the target branch). Contract: the delivered [Project Finance](https://booqable-staging.emi.web.id/swagger/index.html#/Project%20Finance) and [Warehouse Layout](https://booqable-staging.emi.web.id/swagger/index.html#/Warehouse%20Layout) Swagger definitions.
 
 ## Project Finance (`/finance`)
 
 - GET `/v1/project-finance` supplies the table, counts, KPI summary, billing totals, next invoice, and pagination. Search, filter, sort and pagination run on the server. Contract `is_set` distinguishes an explicit zero contract from no contract. Average margin uses the server's aggregate percentage.
 - GET `/v1/project-finance/export` downloads the entire filtered/sorted CSV, without page/limit. A separate hook uses an explicit download action so mounting the screen never starts an export.
-- This overview no longer reads browser finance or derives totals from the rental/outsource lists. Loading/errors never masquerade as zero money. Existing event URLs are preserved.
-- **Still preview in this branch:** Event Detail → Finance (`EventFinancePanel.tsx`) retains its existing preview badge and browser data. Changes made there do not update this server overview. This task does not migrate that separate tab or automatically upload browser finance.
+- This overview no longer reads browser finance or derives totals from the rental/outsource lists. Loading/errors never masquerade as zero money. Existing event URLs lead to the integrated Event Finance tab.
+- **Existing BE integrations preserved:** Event Detail → Finance is already server-backed on staging. Its eight existing mutation hooks also invalidate the new overview cache. Event Layout/Timeline/Parties/Checklist Settings remain integrated; no server data or existing API payload is overwritten.
 
 ## Warehouse Layout (`/warehouse-layout`, `/warehouse-layout/edit?wh=…`)
 
@@ -33,7 +33,7 @@ JSON import intentionally brings geometry only: placements, stock attachments, b
 
 - TypeScript: `npx tsc --noEmit` — passed.
 - Production build: `npm run build` — passed (existing bundle-size warning).
-- Unit/contract checks: `node --test tests/*.test.cjs`; 97/97 pass (89 existing + eight new contract tests); new tests cover round trips, references, full pagination, versioned writes, CSV parameters and multipart limits.
+- Unit/contract checks: `node --test tests/*.test.cjs` — 110/110 pass. New tests cover round trips, references, full pagination, versioned writes, CSV parameters, multipart limits, preservation of Event Layout photo URLs, and overview cache invalidation by existing Event Finance mutations.
 - Lint baseline: 12 existing errors + 1 warning in unchanged JSX files.
 - Browser: Playwright against the local Vite server with mocked Swagger-shaped responses. Covers server overview/filter/page/CSV; layout save and 409 draft preservation/reload; photo upload/unlink; slot placement and item quantity; floor plan background; warehouse switching; catalogue failure; delete/create. Desktop and 390px finance in light/dark, with no runtime errors or horizontal page overflow.
 - No authenticated staging write was performed; actual tenant permissions, storage delivery and real calculations still require a staging smoke test with an authorized account. Test fixture data was never sent to staging.

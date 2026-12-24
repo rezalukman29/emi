@@ -13,7 +13,18 @@ checked at 390 px and tablets at 768 px.
 
 ---
 
-## UI map (current state, 2026-11-23)
+## 2026-12-16 — Migrasi empat commit UI dari daniel-staging-web ke staging
+
+- Empat commit 15 Desember (`1d7732b`, `5414b26`, `5af9dfa`, `249cd37`) di-cherry-pick ke staging. Rincian, mapping commit, lokasi UI, dan batas integrasi: [source-migration-2026-12-16.md](source-migration-2026-12-16.md).
+- Warehouse picker, panel barang terpadu/History, Add Items B, Event Summary, clash kalender, dan lima alternatif Inventory Detail dipindahkan. **Lima alternatif tetap Preview UI dengan data BE**, bukan data dummy. History memakai agregasi GET existing dan dapat lambat pada pemuatan awal.
+- Hook, interface, service, serta integrasi staging Finance/Layout/Timeline/Parties/Checklist Settings dipertahankan. Konflik hanya dokumen log dan kedua riwayat disimpan. Tidak membuat requirement BE baru pada tahap ini.
+- Verifikasi migrasi: build dan TypeScript lulus; 100/100 tes lulus. Lint tetap baseline 12 error/1 warning pada file lama yang tidak berubah. Belum diuji visual di browser atau memakai request tenant terautentikasi.
+
+## 2026-12-07 — Event Layout
+
+Sebelum: plan dan foto event tersimpan di browser dengan label Preview. Sesudah: plan dan foto memakai API, dengan loading/retry serta peringatan konflik versi. Save/Cancel menunggu upload selesai; foto tersimpan tetap ada bila edit dibatalkan. UI editor, banyak space, geometri, dan undo/redo dipertahankan. Copy antar event yang bergantung penyimpanan lokal tidak lagi ditampilkan.
+
+## UI map (updated for this migration, 2026-12-16)
 
 ### Sidebar and header
 - Sidebar groups fold open/closed (remembered per browser). Events group: Event Calendar, Event,
@@ -28,8 +39,9 @@ checked at 390 px and tablets at 768 px.
 - Delete: an event with items (or unknown count) asks to **type the event name**; with 0 items a simple confirm.
 
 ### Event Detail (`/event-detail?id=`) — A/B test
+- **Layout:** plan dari backend, loading/retry, Save/Delete dengan konflik versi, upload banyak foto dan assignment barang event; editor dikunci selama request. Data preview lama tidak dimigrasikan.
 - Floating **A/B switcher** (admins only, bottom-left, draggable, × hides it, `?ab=1` brings it back):
-  rows *Event Detail A|B* and *Add Items A|B*.
+  row *Event Detail A|B*. Add Items selalu versi B dan tidak lagi memiliki selector A/B.
 - **A (default):** original layout; header buttons Outsource / Rent / Request Production / Files /
   Add Item / ⋯; stage tabs; Items / Event Checklist tabs.
 - **B:** hero card (name, status, date range · venue · PIC · code, current stage with next action and a hint),
@@ -39,15 +51,20 @@ checked at 390 px and tablets at 768 px.
 - Item drawer: compact header, Qty/Status/Ownership strip, Location, Progress, Remove / Go to item detail, ⋯.
 - **Event Checklist tab:** the same checklist panel as the Event Checklist page (see below).
 
-### Add Items from Inventory (modal in Event Detail) — A/B test
-- Both: a grey note "Stock = what is in the warehouse now… check the dates" and orange **clash pills** on items that
-  clash with other events on this event's dates (count in the note).
-- Both: search, category, **Available / Out of Stock tabs** with counts ("+" = more pages), a warehouse
-  pre-selected (the one with the most stock), "Load more items".
-- **A:** original table-like rows with a warehouse dropdown.
-- **B:** one row per item — photo, name, SKU · category, warehouse, stock (green / orange / red), − qty +,
-  Add; "N in cart" badge; out-of-stock rows offer Rent Item / Request Production; cart shows total pcs and
-  a warning for items without an area; phones switch between *Browse* and *Cart (n)*.
+### Add Items from Inventory (modal in Event Detail) — version B only
+- Versi B berlaku untuk semua pengguna; selector Add Items A/B dihapus. API create/refetch, stok, pemilihan gudang, dan validasi existing tetap dipakai.
+- Pencarian, kategori, tab Available / Out of Stock, info benturan jadwal, pemilih gudang, kontrol kuantitas, dan cart; pada ponsel ada perpindahan Browse / Cart.
+
+### Warehouse Hub picker
+- Panel pencarian nama/kota/ID gudang, jumlah jenis barang, ID untuk nama duplikat, dan label virtual yang dilipat; daftar berasal dari BE existing.
+
+### Item detail and Inventory Detail proposals
+- Inventory, Warehouse Inventory, dan Event Inventory memakai panel bersama: Overview / History, angka utama, detail, aktivitas terbaru, dan ID teknis yang dilipat. Data berasal dari BE; History diagregasi dari GET existing.
+- `/inventory-detail?id=…&v=1..5`: lima proposal berlabel Preview memakai data BE; halaman existing tetap dapat dibuka tanpa `v`.
+
+### Event Summary list and calendar clashes
+- `/event-report`: KPI, lifecycle chips, search/sort, attention flag, progress scan, kartu event, pagination, ekspor CSV, loading/error/empty states. Memakai seluruh halaman event BE existing.
+- Item clashes kalender memakai kartu tanpa border kiri, badge Shared/Short, meter stok, serta daftar event dengan kuantitas rata kanan.
 
 ### Event History (`/event-history?id=`) — preview, dummy data
 - Back to Events, Open event, "Preview · dummy data" badge; search; type chips (All, Event, Stage, Item,
@@ -78,10 +95,11 @@ checked at 390 px and tablets at 768 px.
   **Report**, Required/Optional, due offset; *Add template task* form.
 
 ### Checklist Settings (`/event-checklist-settings`, admins)
-- Sections: Evidence (photos, notes), Task statuses (N/A, Issue), **Group sign-off**, **Notifications**
-  (*E-mail admins when a task is ticked*: Every task / Required tasks only, recipient list from the users,
-  preview note, "Latest e-mails that would be sent"), Planning (due dates, assignees), Permissions
-  (add tasks, who can delete). Sticky save bar; Reset to recommended defaults.
+- Sections: Evidence (photos, notes), Task statuses (N/A, Issue), Group sign-off, Notifications,
+  Planning (due dates, assignees), Permissions (add tasks, who can delete).
+- GET/PUT persist tenant settings on the server. Notifications show recipients returned by the BE.
+- Loading/retry state, form disabled during Save, sticky Save/Discard bar; Reset changes the draft only.
+- Task operations remain a browser preview; the page explains that preview actions do not send e-mails.
 
 ### AI Tools (`/ai-tools`) and 3 Star Protection (`/ai/three-star`, Event Detail → 3 Star) — preview
 - Sidebar: purple "AI Tools" card above System (hub link + 3 Star Protection + Material Analyzer).
@@ -95,6 +113,7 @@ checked at 390 px and tablets at 768 px.
 ---
 
 ### Warehouse Layout editor (`/warehouse-layout/edit?wh=`) — API connected (updated 2026-12-23)
+- Foto objek/lightbox, foto barang, background, dan thumbnail daftar menggunakan `getPhotoUrl`; path relatif/storage lama mengikuti host gambar existing. Preview lokal tetap didukung.
 - Server-backed list/map, catalogue, versioned Save/Delete and photo uploads (2 MiB JPEG/PNG/WebP). No preview badge. Conflict/error states preserve the draft and offer explicit reload. JSON import carries geometry only; add items/photos for the target warehouse.
 - Toolbar: Select/Pan, Undo/Redo, zoom, floor-plan photo, Export / Import, **Location list (CSV)** (every slot code for shelf labels).
 - Left: Add — rack row generator, Rack, **Shelving 1.0 × 0.5 m / Long-span 2.0 × 0.6 m / Pallet rack 2.7 × 1.1 m** presets, Bulk, Aisle, Wall, Column, Entrance/dock, **Photo / note pin**; zones; Layers / Checks tabs (checks include "Aisle too narrow for the equipment").
@@ -105,18 +124,22 @@ checked at 390 px and tablets at 768 px.
 ### Warehouse Hub map (Warehouse Hub → Floor map)
 - Tapping a block shows its detail with × close; blocks/pins with attachments show the read-only Photos / Items panel. On phones (≤ 560 px) the detail is a **bottom sheet**.
 
-### Event Detail → Layout (`/event-detail?id=` → Layout tab) — preview, browser only (updated 2026-12-01)
+### Event Detail → Layout (`/event-detail?id=` → Layout tab) — API connected (updated 2026-12-23)
+- URL thumbnail/lightbox, foto barang dan background ditampilkan lewat `getPhotoUrl` yang sama dengan Warehouse Layout; metadata foto asli untuk save tetap dipertahankan.
 - View: modes Areas & items / Setup progress / Return progress / Load-in route, search, Print, Edit layout. Right panel (nothing selected): areas in this space, **Not on the map yet (n)** (booked lines with no zone link and not attached, "x of y" when partly attached; friendly text when all placed or no bookings), "Attached more than available".
 - Selected block (view): name, seats, items linked by area, **Photos** / **Items needed** read-only; on phones a bottom sheet with a × close.
 - Edit: elements now include **Buffet line**, **Photo booth**, **Photo / note pin**; round table 1.8 m, long table 2.4 × 0.75 m; table generator has **Table size** presets (Ø150 cm 8 pax, Ø180 cm 10 pax, banquet 180/240 × 75 cm, cocktail Ø80). Checks add "Tables too close (chairs can't pass)", "Not enough guest exits", "More seats than the floor fits". Status bar adds "1320 m² · fits ~1100 seated / ~2030 standing".
 
 ### Project Finance (`/finance`) — API connected (2026-12-23)
-- Server KPIs and filter counts, searchable paginated event table, sort field/direction and complete CSV export. Loading/error/retry states; no browser-preview badge on this overview. Existing Event Detail → Finance still visibly preview in this branch.
+- Server KPIs and filter counts, searchable paginated event table, sort field/direction and complete CSV export. Loading/error/retry states; no browser-preview badge on this overview. Event Detail → Finance remains integrated with BE; its mutations invalidate this overview.
 
 ## UI change log (newest first)
 
+### 2026-12-23 — Photo URL rendering for Event/Warehouse Layout
+- Before: raw BE photo paths could produce broken images. After: shared thumbnails/lightboxes, attached-item images, canvas backgrounds and Warehouse Layout list thumbnails use `getPhotoUrl`; local previews remain intact. API payloads are unchanged.
+
 ### 2026-12-23 — Project Finance + Warehouse Layout server integration
-- Before: browser finance/layout with Preview badges and local-only saves. After: server overview totals/filter/page/export and shared warehouse layouts with item/photo persistence; failed loads and version conflicts are explicit. Current event preview behavior remains identified. Why: delivered APIs now support collaboration across devices.
+- Before: browser finance/layout with Preview badges and local-only saves. After: server overview totals/filter/page/export and shared warehouse layouts with item/photo persistence; failed loads and version conflicts are explicit. Existing BE Event Finance/Layout behavior is preserved. Why: delivered APIs now support collaboration across devices.
 
 ### 2026-12-15 — Inventory detail: 5 proposals (preview)
 - Current page unchanged; Preview 1–5 bar added on top. `?v=1..5` shows Product page / Dashboard / Tabs / Warehouse focus / Profile + activity. Owner to choose; the rest will be removed.
@@ -129,6 +152,10 @@ checked at 390 px and tablets at 768 px.
 
 ### 2026-12-15 — Warehouse Hub: warehouse picker
 - Before: native dropdown, duplicate names, labels mixed with places. After: searchable picker with city, item count, ID for duplicates, labels folded. Why: owner did not want the old look.
+
+### 2026-12-10 — Checklist Settings via API
+
+- Removed the settings mock badge and local e-mail outbox. Added server recipients, loading/retry, saving state, and an explicit task-preview explanation. Existing sections and Save/Discard/Reset are retained.
 
 ### 2026-12-04 — Layout editor full screen; vendor sort & actions
 - Event layout editing opens full screen (event page and menu hidden) with a sticky top bar (name, Preview, Cancel, Save); toolbar = tools · undo/redo/history · full-screen toggle · zoom · More (export/import). Venue settings appear in the right panel when nothing is selected.
@@ -374,3 +401,16 @@ dark mode, sidebar redesign).
 ## 2026-11-26 — FE fixes
 
 Admin-only actions are hidden from employees. Added a required event-stage recovery dialog and improved session, error, inventory and navigation feedback.
+
+## 2026-12-07 — Event Parties
+
+Parties displays backend data, loading and retry states; create, edit and delete refresh the list. The preview badge and local-only undo were removed.
+
+## 2026-12-07 — Timeline Event Detail
+
+Timeline event menggunakan data API dan menampilkan pesan saat gagal memuat; indikator preview di tab tersebut dihapus. Agenda global dan laporan masih preview lokal.
+
+
+### Event Finance — 7 Desember 2026
+
+Tab Finance menampilkan data server, status loading/error, dan detail invoice dari backend.

@@ -1,5 +1,6 @@
 /**
- * Event Checklist — proposed backend API contract (NOT IMPLEMENTED YET). v2, owner 2026-11-23.
+ * Event Checklist — proposed task/template API contract. v2, owner 2026-11-23.
+ * Settings GET/PUT are integrated in useGetChecklistSettings/useUpdateChecklistSettings (2026-12-10).
  *
  * The Event Checklist page and the Checklist view in Event Detail run on PREVIEW data kept in the
  * browser (`src/lib/checklistStore.ts`, localStorage `emi.checklist.v2`). This file makes no requests;
@@ -62,8 +63,8 @@
  * ──────────────────────────── Overview, "my tasks", settings ────────────────────────────
  * GET    /v1/event-checklists/summary?page&limit&search&only_attention&assignee_id
  *        → BaseResponsePagination<EventChecklistSummaryDTO>  (left-hand list on the Event Checklist page)
- * GET    /v1/event-checklist-settings          → ChecklistSettingsDTO
- * PUT    /v1/event-checklist-settings          (admin) body ChecklistSettingsDTO
+ * GET    /v1/event-checklist-settings          → APIResponse<ChecklistSettingsData> (implemented; data.settings)
+ * PUT    /v1/event-checklist-settings          (implemented; admin) body ChecklistSettingsDTO
  *
  * Cache keys to use: ["eventChecklist", eventId], ["eventChecklistSummary", params],
  * ["eventChecklistTemplates"], ["eventChecklistSettings"].
@@ -192,22 +193,4 @@ export interface EventChecklistSummaryDTO {
   my_open_items: number;
 }
 
-export interface ChecklistSettingsDTO {
-  photos_enabled: boolean;
-  max_photos_per_task: number;
-  allow_gallery_upload: boolean;
-  notes_enabled: boolean;
-  require_note_for_exception: boolean;
-  not_applicable_enabled: boolean;
-  issues_enabled: boolean;
-  sign_off_enabled: boolean;
-  sign_off_signer: 'supervisor' | 'client' | 'both';
-  require_signature: boolean;
-  lock_after_sign_off: boolean;
-  notify_admins_enabled: boolean;
-  notify_admins_when: 'all' | 'required';
-  due_dates_enabled: boolean;
-  assignees_enabled: boolean;
-  allow_extra_tasks: boolean;
-  delete_permission: 'everyone' | 'admin' | 'nobody';
-}
+export type { ChecklistSettingsDTO } from '../../interfaces/ChecklistSettingsApi';

@@ -551,7 +551,7 @@ function WarehouseLayoutEditor({ whId, physical, setParams }: { whId: number; ph
                       )}
                     </div>
                   )}
-                  <AttachPanel shape={one} editable onChange={(attach) => patchOne({ attach })} catalog={catalog} totals={attTotals} source="stock" loadingCatalog={stock.isLoading} uploadPhoto={uploadObject} onBusy={setPhotoBusy} />
+                  <AttachPanel shape={one} editable onChange={(attach) => patchOne({ attach })} catalog={catalog} totals={attTotals} source="stock" loadingCatalog={stock.isLoading} uploadPhoto={uploadObject} onBusyChange={setPhotoBusy} />
                 </>
               )}
             </aside>

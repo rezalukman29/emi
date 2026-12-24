@@ -115,3 +115,25 @@ test('photo upload sends multipart with purpose and rejects invalid type/oversiz
   assert.ok(body instanceof FormData);
   assert.equal(body.get('purpose'), 'FLOOR_PLAN');
 });
+
+test('shared attachment edits preserve existing Event Layout URLs and Warehouse Layout photo IDs', () => {
+  const attachments = load('lib/layoutAttachments.ts');
+  const before = { images: [{ id: '90', url: 'https://files.test/event.jpg', caption: 'Event' }, { id: 'remote:91', photoId: 91, url: 'https://files.test/warehouse.jpg', caption: 'Warehouse' }] };
+  const edited = attachments.setCaption(before, '90', 'Updated event caption');
+  assert.equal(edited.images[0].url, before.images[0].url);
+  assert.equal(edited.images[0].caption, 'Updated event caption');
+  assert.equal(edited.images[1].photoId, 91);
+  assert.equal(attachments.removeImage(edited, 'remote:91').images[0].url, before.images[0].url);
+});
+
+test('existing Event Finance mutations invalidate the new overview while preserving event cache invalidation', async () => {
+  const invalidations = [];
+  const client = { invalidateQueries: (key) => invalidations.push(json(key)) };
+  const reactQuery = { useQueryClient: () => client, useMutation: (fn, options) => ({ mutateAsync: async (payload) => { const result = await fn(payload); options.onSuccess(); return result; } }) };
+  const ax = Object.fromEntries(['post','put','patch','delete'].map((method) => [method, async () => ({ data: { success: true, data: {} } })]));
+  const mocks = { 'react-query': reactQuery, '../../service/axios': { __esModule: true, default: ax }, './useGetEventFinance': { eventFinanceKey: (id) => ['useGetEventFinance', id] } };
+  const names = ['useUpdateEventFinanceContract','useCreateEventInvoiceSchedule','useCreateEventFinanceCost','useDeleteEventFinanceCost','useCreateEventExtraCharge','useInvoiceEventExtraCharges','useUpdateInvoiceStatus','useCreateInvoicePayment'];
+  for (const name of names) await load(`hooks/api/${name}.ts`, mocks).default(7).mutateAsync({ id: 3, amount: 100 });
+  assert.equal(invalidations.filter((key) => key[0] === 'useGetProjectFinance').length, 8);
+  assert.equal(invalidations.filter((key) => key[0] === 'useGetEventFinance' && key[1] === 7).length, 8);
+});

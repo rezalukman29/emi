@@ -1,6 +1,5 @@
 // Event parties (owner 2026-12-03: "a Party menu in the event to add who is involved and their role").
-// Browser-only preview until the API exists (backend-notes F-21). Pure helpers are unit-tested.
-import { useSyncExternalStore } from 'react';
+// Event parties are stored by the event parties API.
 
 export const PARTY_ROLES = ['client', 'couple', 'planner', 'venue', 'vendor', 'crew', 'mc', 'photo', 'music', 'security', 'other'] as const;
 export type PartyRole = typeof PARTY_ROLES[number];
@@ -11,24 +10,7 @@ export interface Party {
   main: boolean; // main contact for that role
   createdAt: string; updatedAt: string;
 }
-interface State { version: 1; items: Party[] }
-const KEY = 'emi.eventParties.v1';
-const EMPTY: State = { version: 1, items: [] };
-function load(): State { try { const p = JSON.parse(localStorage.getItem(KEY) || 'null') as State | null; return p?.version === 1 && Array.isArray(p.items) ? p : EMPTY; } catch { return EMPTY; } }
-let state = load();
-const listeners = new Set<() => void>();
-function emit(): boolean { let ok = true; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { ok = false; } listeners.forEach((l) => l()); return ok; }
-if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === KEY) { state = load(); listeners.forEach((l) => l()); } });
-export function useParties(eventId: number): Party[] {
-  const all = useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, () => state.items);
-  return all.filter((p) => p.eventId === eventId);
-}
-let seq = 0;
-const newId = () => `pt${Date.now().toString(36)}${(seq++).toString(36)}`;
-export function addParty(p: Omit<Party, 'id' | 'createdAt' | 'updatedAt'>) { const now = new Date().toISOString(); const item = { ...p, id: newId(), createdAt: now, updatedAt: now }; state = { ...state, items: [...state.items, item] }; return emit() ? item : null; }
-export function updateParty(id: string, patch: Partial<Party>) { state = { ...state, items: state.items.map((p) => (p.id === id ? { ...p, ...patch, updatedAt: new Date().toISOString() } : p)) }; return emit(); }
-export function removeParty(id: string) { const gone = state.items.find((p) => p.id === id) ?? null; state = { ...state, items: state.items.filter((p) => p.id !== id) }; emit(); return gone; }
-export function restoreParty(p: Party) { state = { ...state, items: [...state.items, p] }; emit(); }
+export type PartyInput = Omit<Party, 'id' | 'eventId' | 'createdAt' | 'updatedAt'>;
 
 // ── pure helpers ──
 export const normPhone = (raw: string) => { const d = raw.replace(/[^\d+]/g, ''); if (d.startsWith('+')) return d.slice(1); if (d.startsWith('0')) return `62${d.slice(1)}`; return d; };

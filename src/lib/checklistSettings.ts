@@ -1,8 +1,9 @@
-import { useSyncExternalStore } from 'react';
+import { useMemo } from 'react';
+import useGetChecklistSettings from '../hooks/api/useGetChecklistSettings';
+import { checklistSettingsFromApi } from './checklistSettingsApi';
 
 // Event Checklist feature switches, edited on /event-checklist-settings.
-// Preview: stored in this browser (localStorage). Backend contract:
-// GET/PUT /v1/event-checklist-settings (see src/hooks/api/eventChecklistContract.ts).
+// Shared server configuration; task/template data still uses the checklist preview store.
 
 export type SignerRole = 'supervisor' | 'client';
 export type SignerMode = SignerRole | 'both';
@@ -54,52 +55,9 @@ export const DEFAULT_CHECKLIST_SETTINGS: ChecklistSettings = {
   deleteTasks: 'admin',
 };
 
-const STORAGE_KEY = 'emi.checklistSettings.v1';
-const listeners = new Set<() => void>();
-
-function merge(saved: Partial<ChecklistSettings> | null): ChecklistSettings {
-  const d = DEFAULT_CHECKLIST_SETTINGS;
-  if (!saved) return d;
-  return {
-    ...d,
-    ...saved,
-    photos: { ...d.photos, ...saved.photos },
-    notes: { ...d.notes, ...saved.notes },
-    signOff: { ...d.signOff, ...saved.signOff },
-    notifyAdmins: { ...d.notifyAdmins, ...saved.notifyAdmins },
-  };
-}
-
-function read(): ChecklistSettings {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    return merge(raw ? (JSON.parse(raw) as Partial<ChecklistSettings>) : null);
-  } catch {
-    return DEFAULT_CHECKLIST_SETTINGS;
-  }
-}
-
-let current: ChecklistSettings = read();
-
-export function getChecklistSettings() {
-  return current;
-}
-
-export function saveChecklistSettings(next: ChecklistSettings) {
-  current = next;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // Storage blocked (private mode): keep the value for this session only.
-  }
-  listeners.forEach((listener) => listener());
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
 export function useChecklistSettings() {
-  return useSyncExternalStore(subscribe, getChecklistSettings, getChecklistSettings);
+  const query = useGetChecklistSettings();
+  return useMemo(() => query.data
+    ? checklistSettingsFromApi(query.data.data.settings)
+    : DEFAULT_CHECKLIST_SETTINGS, [query.data]);
 }

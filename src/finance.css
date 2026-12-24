@@ -22,6 +22,7 @@
 .fin-f.small { flex: 0 1 110px; }
 .fin-f input, .fin-f select { font: inherit; font-size: 13px; font-weight: 400; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r); background: var(--white); color: var(--text); width: 100%; min-width: 0; }
 .fin-money { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: var(--r); background: var(--white); flex: 1 1 140px; min-width: 0; }
+.fin-f > .fin-money { flex: 0 0 auto; }
 .fin-money i { font-style: normal; padding: 0 0 0 10px; color: var(--text-muted); font-size: 13px; }
 .fin-money input { border: 0 !important; flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 8px 10px 8px 6px; background: none; color: var(--text); font-variant-numeric: tabular-nums; outline: none; }
 .fin-hint { margin: 0; font-size: 12.5px; color: var(--text-muted); }
@@ -51,6 +52,7 @@
 .fin-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; }
 .fin-toolbar .search-wrap { min-width: 220px; }
 .fin-pay { display: flex; flex-direction: column; gap: 10px; }
+.fin-pay .fin-f { flex: 0 0 auto; }
 .fin-view { display: flex; flex-direction: column; gap: 8px; }
 .card.fin-denied { padding: 24px; }
 @media (max-width: 900px) { .fin-grid { grid-template-columns: 1fr; } .fin-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
