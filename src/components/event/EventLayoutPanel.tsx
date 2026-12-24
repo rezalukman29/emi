@@ -1,3 +1,4 @@
+import { lineMovement } from '../../lib/scanMovement';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
@@ -42,7 +43,7 @@ const SPACE_KINDS: SpaceTemplate[] = ['ceremony', 'ballroom', 'roundBallroom', '
 const OUTLINES: OutlinePreset[] = ['rect', 'round', 'oval', 'oct', 'L', 'T'];
 const FORM_ICON: Record<ShapeForm, string> = { rect: '▭', ellipse: '◯', semi: '◓', arc: '◠', L: '⌐', U: '⊔', hex: '⬡', oct: '⯃', tri: '△', poly: '✎' };
 
-export default function EventLayoutPanel({ eventId, eventName }: { eventId: number; eventName: string }) {
+export default function EventLayoutPanel({ eventId, eventName, scanType }: { eventId: number; eventName: string; scanType?: string }) {
   const { t, i18n } = useTranslation();
   const layoutQuery = useGetEventLayout(eventId);
   const saved = useMemo(() => layoutQuery.data ? layoutFromApi(layoutQuery.data) : null, [layoutQuery.data]);
@@ -92,8 +93,8 @@ export default function EventLayoutPanel({ eventId, eventName }: { eventId: numb
   const items = useMemo<EventLayoutItem[]>(() => {
     const raw = (itemsQuery.data as { data?: unknown } | undefined)?.data;
     const rows = (Array.isArray(raw) ? raw : (raw as { data?: unknown[] } | undefined)?.data ?? []) as Array<Record<string, unknown>>;
-    return rows.map((r) => ({ id: Number(r.id), name: String(r.nama_barang ?? ''), qty: Number(r.qty) || 0, area: String(r.area_name ?? ''), subArea: String(r.sub_list_name ?? ''), scanOut: Number(r.scan_out) || 0, scanIn: Number(r.scan_in) || 0, photo: String(r.photo ?? ''), unit: typeof r.satuan === 'string' ? r.satuan : undefined }));
-  }, [itemsQuery.data]);
+    return rows.map((r) => ({ ...(({ out, back }) => ({ scanOut: out, scanIn: back }))(lineMovement(r, scanType)), id: Number(r.id), name: String(r.nama_barang ?? ''), qty: Number(r.qty) || 0, area: String(r.area_name ?? ''), subArea: String(r.sub_list_name ?? ''), photo: String(r.photo ?? ''), unit: typeof r.satuan === 'string' ? r.satuan : undefined }));
+  }, [itemsQuery.data, scanType]);
   const areas = useMemo(() => eventAreas(items), [items]);
 
   // suggest spaces from the event's areas

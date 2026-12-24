@@ -1,5 +1,6 @@
 import ax from '../service/axios';
 import { fetchAllPages } from './fetchAllPages';
+import { lineMovement } from './scanMovement';
 
 // Item history line (owner 2026-11-27: "in Warehouse Inventory I want to see an item's history: which events used it
 // and when"). Built from EXISTING endpoints, in the browser:
@@ -13,6 +14,7 @@ import { fetchAllPages } from './fetchAllPages';
 export interface EventUsage {
   eventId: number; eventName: string; lifecycle: string;
   loadIn: string; start: string; end: string; // yyyy-mm-dd
+  // warehouse side: scanOut = left the warehouse, scanIn = came back (see scanMovement.ts)
   qty: number; scanOut: number; scanIn: number; scanOutAt: string; scanInAt: string;
   returned: boolean; transferredOut: boolean; transferredIn: boolean;
 }
@@ -33,30 +35,35 @@ async function pool<T>(items: T[], size: number, run: (item: T) => Promise<void>
 
 /** barang_gudang_id → every event line that used it (newest event first). */
 export async function buildEventIndex(): Promise<Record<number, EventUsage[]>> {
-  const lists = await Promise.all(LIFECYCLES.map((status) => fetchAllPages('/v2/event-filter', { limit: 100, status }).then((rows) => ({ status, rows }))));
-  const events = new Map<number, { id: number; name: string; lifecycle: string; loadIn: string; start: string; end: string; n: number }>();
+  const lists = await Promise.all(LIFECYCLES.map((status) => fetchAllPages('/v2/event-filter', { limit: 100, status }, 50, true).then((rows) => ({ status, rows }))));
+  const events = new Map<number, { id: number; name: string; lifecycle: string; loadIn: string; start: string; end: string; n: number; scanType: string }>();
   for (const { status, rows } of lists) for (const e of rows) {
     const id = Number(e.id); if (events.has(id)) continue;
-    events.set(id, { id, name: String(e.name ?? `#${id}`), lifecycle: String(e.lifecycle_status ?? status), loadIn: day(e.date_event), start: day(e.event_start), end: day(e.event_end), n: Number(e.total_items) || 0 });
+    events.set(id, { id, name: String(e.name ?? `#${id}`), lifecycle: String(e.lifecycle_status ?? status), loadIn: day(e.date_event), start: day(e.event_start), end: day(e.event_end), n: Number(e.total_items) || 0, scanType: String(e.scan_type ?? '') });
   }
   const todo = [...events.values()].filter((e) => e.n > 0);
   const index: Record<number, EventUsage[]> = {};
   let done = 0;
   progressListeners.forEach((l) => l({ done, total: todo.length }));
   await pool(todo, 6, async (ev) => {
-    const { data } = await ax.get('/v3/fix-list-item-event', { params: { event_id: ev.id, order: 'asc' } }).catch(() => ({ data: null }));
+    // QA 2026-12-24: one retry, then fail loudly. A swallowed error made the item look "never used" for 10 minutes.
+    const load = () => ax.get('/v3/fix-list-item-event', { params: { event_id: ev.id, order: 'asc' } });
+    const { data } = await load().catch(load);
     for (const l of (data?.data ?? []) as Array<Record<string, unknown>>) {
       const bg = Number(l.barang_gudang_id); if (!bg) continue;
+      const move = lineMovement(l, ev.scanType);
       const same = (index[bg] ??= []).find((x) => x.eventId === ev.id);
       if (same) { // the item sits in several areas of one event → one entry
-        same.qty += Number(l.qty) || 0; same.scanOut += Number(l.scan_out) || 0; same.scanIn += Number(l.scan_in) || 0;
-        same.scanOutAt = same.scanOutAt || goTime(l.scan_out_date); same.scanInAt = same.scanInAt || goTime(l.scan_in_date);
+        same.qty += Number(l.qty) || 0; same.scanOut += move.out; same.scanIn += move.back;
+        same.scanOutAt = same.scanOutAt || goTime(l.scan_in_date); same.scanInAt = same.scanInAt || goTime(l.scan_out_date);
+        same.transferredOut = same.transferredOut && Number(l.is_transfer_to_other_event) === 1; // moved only when every line moved
+        same.transferredIn = same.transferredIn || Number(l.is_transfer_from_other_event) === 1;
         same.returned = same.returned && Number(l.is_returned) === 1; continue;
       }
       index[bg].push({
         eventId: ev.id, eventName: ev.name, lifecycle: ev.lifecycle, loadIn: ev.loadIn, start: ev.start, end: ev.end,
-        qty: Number(l.qty) || 0, scanOut: Number(l.scan_out) || 0, scanIn: Number(l.scan_in) || 0,
-        scanOutAt: goTime(l.scan_out_date), scanInAt: goTime(l.scan_in_date),
+        qty: Number(l.qty) || 0, scanOut: move.out, scanIn: move.back,
+        scanOutAt: goTime(l.scan_in_date), scanInAt: goTime(l.scan_out_date),
         returned: Number(l.is_returned) === 1, transferredOut: Number(l.is_transfer_to_other_event) === 1, transferredIn: Number(l.is_transfer_from_other_event) === 1,
       });
     }

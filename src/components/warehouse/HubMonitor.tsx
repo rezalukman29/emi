@@ -30,7 +30,7 @@ function useCountUp(target: number, ready: boolean) {
   return value;
 }
 
-export interface MonitorTile { key: string; tone: 'brand' | 'green' | 'orange' | 'red' | 'purple'; value: number; label: string; hint?: string; loading: boolean; onClick?: () => void; href?: string; suffix?: string }
+export interface MonitorTile { key: string; tone: 'brand' | 'green' | 'orange' | 'red' | 'purple'; value: number; label: string; hint?: string; loading: boolean; failed?: boolean; onClick?: () => void; href?: string; suffix?: string }
 
 function Tile({ tile, index, onNavigate }: { tile: MonitorTile; index: number; onNavigate: (href: string) => void }) {
   const shown = useCountUp(tile.value, !tile.loading);
@@ -38,7 +38,7 @@ function Tile({ tile, index, onNavigate }: { tile: MonitorTile; index: number; o
   const body = (
     <>
       <span className="whm-tile-label">{tile.label}</span>
-      <b className="whm-tile-value">{tile.loading ? <span className="whm-skel" /> : <>{shown.toLocaleString('id-ID')}{tile.suffix}</>}</b>
+      <b className="whm-tile-value">{tile.loading ? <span className="whm-skel" /> : tile.failed ? '—' : <>{shown.toLocaleString('id-ID')}{tile.suffix}</>}</b>
       {tile.hint && <span className="whm-tile-hint">{tile.hint}</span>}
       <span className="whm-tile-glow" aria-hidden="true" />
     </>

@@ -1,6 +1,6 @@
 import { fmtNum as fmtDisplayNumber } from '../lib/format';
 import { isTenantAdminUser } from '../lib/tenantUser';
-import { useGetEventCalendarClashes, type EventCalendarClash } from '../hooks/api/useGetEventCalendar';
+import { useEventCalendarClashMonths, type EventCalendarClash } from '../hooks/api/useGetEventCalendar';
 import ThreeStarPanel, { StarRow } from '../components/ai/ThreeStarPanel';
 import EventFinancePanel from '../components/finance/EventFinancePanel';
 import { analyzeEvent, claimPendingBrief, EMPTY_BRIEF, pendingBriefKey, useThreeStar, type AnalysisEvent } from '../lib/threeStar';
@@ -95,6 +95,7 @@ import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import "../eventUpgrade.css";
 import Drawer from "../components/Drawer";
+import { cartLineCap, monthsBetween, pendingScans } from "../lib/scanMovement";
 import EventLayoutPanel from "../components/event/EventLayoutPanel";
 import EventTimelinePanel from "../components/event/EventTimelinePanel";
 import EventPartiesPanel from "../components/event/EventPartiesPanel";
@@ -1475,16 +1476,15 @@ export default function EventDetailPage() {
   // is returned, so availability depends on dates. The only date-based data today is the Event
   // Calendar clash report (GET /v1/event-calendar/clashes?month=, read-only reuse): items whose
   // overlapping events need more than the stock. Show those clashes for this event's dates.
-  const pickEventStart = String(eventDetail?.event_start ?? '').slice(0, 10);
+  // Items leave at load-in (date_event), which can be before the start date.
+  const pickEventStart = [eventDetail?.date_event, eventDetail?.event_start].map((v) => String(v ?? '').slice(0, 10)).filter((v) => /^\d{4}-\d{2}-\d{2}$/.test(v)).sort()[0] ?? '';
   const pickEventEnd = String(eventDetail?.event_end ?? eventDetail?.event_start ?? '').slice(0, 10);
-  const clashStartMonth = /^\d{4}-\d{2}/.test(pickEventStart) ? pickEventStart.slice(0, 7) : '';
-  const clashEndMonth = /^\d{4}-\d{2}/.test(pickEventEnd) ? pickEventEnd.slice(0, 7) : clashStartMonth;
-  const clashStartQuery = useGetEventCalendarClashes(clashStartMonth);
-  const clashEndQuery = useGetEventCalendarClashes(clashEndMonth);
+  const clashQueries = useEventCalendarClashMonths(monthsBetween(pickEventStart, pickEventEnd));
+  const clashStamp = clashQueries.map((q) => q.dataUpdatedAt).join(',');
   const clashesByItem = useMemo(() => {
     const map = new Map<number, EventCalendarClash[]>();
     if (!pickEventStart) return map;
-    const all = [...(clashStartQuery.data?.data?.clashes ?? []), ...(clashEndMonth !== clashStartMonth ? clashEndQuery.data?.data?.clashes ?? [] : [])];
+    const all = clashQueries.flatMap((q) => q.data?.data?.clashes ?? []);
     const seen = new Set<string>();
     for (const clash of all) {
       const from = String(clash.from).slice(0, 10);
@@ -1496,7 +1496,8 @@ export default function EventDetailPage() {
       map.set(clash.item_id, [...(map.get(clash.item_id) ?? []), clash]);
     }
     return map;
-  }, [clashStartQuery.data, clashEndQuery.data, clashStartMonth, clashEndMonth, pickEventStart, pickEventEnd]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- clashStamp changes whenever any month's data does
+  }, [clashStamp, pickEventStart, pickEventEnd]);
   const clashNote = (barangId: number) => {
     const list = clashesByItem.get(barangId);
     if (!list?.length) return null;
@@ -2063,9 +2064,18 @@ export default function EventDetailPage() {
           group?.items?.find((item) => item.id === id),
       )
       .filter((item): item is DisplayItem => Boolean(item));
-    const targets = resolvedTargets.length > 0
+    const scanScope = resolvedTargets.length > 0
       ? resolvedTargets
       : [scanningItem];
+    // QA 2026-12-24: a box scan used to scan its finished lines again (1 pc counted 4 times), and so did a retry
+    // after one line failed. Only lines that still need this scan are sent.
+    const pending = pendingScans(scanScope, isItemScannedForCurrentStatus);
+    if (pending.length === 0 && (group || perUnitScan)) {
+      toast.info(t("qaFix.scanAllDone"));
+      closeScanPopup();
+      return;
+    }
+    const targets = pending.length > 0 ? pending : scanScope;
 
     if (
       targets.some((item) => getNextScanType(item) === "OUT") &&
@@ -2080,7 +2090,7 @@ export default function EventDetailPage() {
     setScanPhase("scanning");
     try {
       const apiTargets = targets.filter((item) => item.id > 0);
-      const responses = await Promise.all(
+      const results = await Promise.allSettled(
         apiTargets.map((item) =>
           InventoryService.putScan({
             id: item.id,
@@ -2088,11 +2098,13 @@ export default function EventDetailPage() {
           }),
         ),
       );
-      const failedResponse = responses.find(
-        (response) => response.success === false,
-      );
-      if (failedResponse) {
-        throw new Error(failedResponse.message || "Failed to scan event item.");
+      const responses = results.flatMap((result) => result.status === "fulfilled" && result.value.success !== false ? [result.value] : []);
+      if (responses.length < apiTargets.length) {
+        // Some lines may be saved: reload first, so the retry only sends what is still missing.
+        await Promise.all([refetchEventItems(), refetchEventPackages()]);
+        const failed = results.find((result) => result.status === "rejected" || result.value.success === false);
+        const reason = failed?.status === "rejected" ? getCheckoutErrorMessage(failed.reason) : failed?.value.message || "Failed to scan event item.";
+        throw new Error(responses.length > 0 ? t("qaFix.scanPartial", { done: responses.length, total: apiTargets.length, reason }) : reason);
       }
 
       targets
@@ -2219,6 +2231,7 @@ export default function EventDetailPage() {
   async function checkout() {
     if (addLocked) return;
     if (!eventId || cart.length === 0) return;
+    let savedLines = 0;
     const inputBy = getLoggedInFullname();
 
     try {
@@ -2259,8 +2272,13 @@ export default function EventDetailPage() {
           is_ware_house_item: item.warehouseItem ? 1 : 0,
         });
 
+        savedLines += 1;
+        // Remove by id (the object changes when the cart is edited while saving) and lower what is left for its siblings.
         setCart((currentCart) =>
-          currentCart.filter((cartItem) => cartItem !== item),
+          currentCart
+            .filter((cartItem) => cartItem.cartId !== item.cartId)
+            .map((cartItem) => cartItem.barangGudangId === item.barangGudangId && cartItem.stockCap !== undefined
+              ? { ...cartItem, stockCap: Math.max(0, cartItem.stockCap - item.qty) } : cartItem),
         );
       }
 
@@ -2272,7 +2290,11 @@ export default function EventDetailPage() {
       await refetchEventItems();
       toast.success(t("wording.itemsSavedToTheEvent"));
     } catch (error) {
-      toast.error(getCheckoutErrorMessage(error));
+      const reason = getCheckoutErrorMessage(error);
+      toast.error(savedLines > 0 ? t("qaFix.checkoutPartial", { done: savedLines, reason }) : reason);
+      if (savedLines > 0) await refetchEventItems();
+    } finally {
+      if (savedLines > 0) void refetchBarangGudangPages(); // stock in the picker went down
     }
   }
 
@@ -2406,11 +2428,14 @@ export default function EventDetailPage() {
   }
 
   function updateInventoryCartQty(cartId: string, qty: number) {
-    setCart((currentCart) =>
-      currentCart.map((item) =>
-        item.cartId === cartId ? { ...item, qty: Math.max(1, item.stockCap !== undefined && qty > item.stockCap ? (toast.warn(t("qaFix.cartCapped", { count: item.stockCap, item: item.name }), { toastId: `cap-${cartId}` }), item.stockCap) : qty) } : item,
-      ),
-    );
+    // The cap is per stock row, not per line: the same item booked for two areas shares one stock (QA 2026-12-24).
+    const line = cart.find((item) => item.cartId === cartId);
+    const cap = cartLineCap(cart, cartId);
+    if (line && cap !== undefined && qty > cap) toast.warn(t("qaFix.cartCapped", { count: line.stockCap, item: line.name }), { toastId: `cap-${cartId}` });
+    setCart((currentCart) => {
+      const limit = cartLineCap(currentCart, cartId);
+      return currentCart.map((item) => item.cartId === cartId ? { ...item, qty: Math.max(1, limit === undefined ? qty : Math.min(qty, limit)) } : item);
+    });
   }
 
   function removeInventoryCartItem(cartId: string) {
@@ -2594,6 +2619,12 @@ export default function EventDetailPage() {
     // QA 2026-11-29 (E2E): the server accepts any new qty without a stock check, and deleting the line later puts the
     // whole new qty "back" (stock 6 → 55 in the test). Until the backend checks it, block increases above free stock.
     const bgId = Number((modifyItem as { barangGudangId?: number }).barangGudangId);
+    // Units already scanned cannot be un-booked: 3 sent and qty 1 would leave 2 units nobody has to return.
+    const scannedUnits = perUnitScan ? Math.max(Number(modifyItem.scanInValue ?? 0), Number(modifyItem.scanOutValue ?? 0)) : 0;
+    if (nextQty < modifyItem.qty && nextQty < scannedUnits) {
+      toast.error(t("qaFix.editBelowScanned", { count: scannedUnits }));
+      return;
+    }
     if (nextQty > modifyItem.qty && bgId > 0) {
       try {
         const fresh = await InventoryService.getDetailBarangGudang(bgId);
@@ -2602,7 +2633,10 @@ export default function EventDetailPage() {
           toast.error(t("qaFix.editCapped", { free, max: modifyItem.qty + free }));
           return;
         }
-      } catch { /* if the check fails, let the server decide */ }
+      } catch {
+        toast.error(t("qaFix.stockCheckFailed")); // the server does not check, so never save unverified
+        return;
+      }
     }
     try {
       const response = await putEventItem({
@@ -2909,7 +2943,7 @@ export default function EventDetailPage() {
         ) : detailView === 'timeline' ? (
           eventDetail ? <EventTimelinePanel key={eventId} event={{ id: eventId, name: eventDetail.name ?? `#${eventId}`, date_event: eventDetail.date_event, event_start: eventDetail.event_start, event_end: eventDetail.event_end }} /> : <p className="no-data">{t('wording.loading')}</p>
         ) : detailView === 'layout' ? (
-          eventDetail ? <EventLayoutPanel key={eventId} eventId={eventId} eventName={eventDetail.name ?? `#${eventId}`} /> : <p className="no-data">{t('wording.loading')}</p>
+          eventDetail ? <EventLayoutPanel key={eventId} eventId={eventId} eventName={eventDetail.name ?? `#${eventId}`} scanType={eventDetail.scan_type} /> : <p className="no-data">{t('wording.loading')}</p>
         ) : detailView === 'finance' && isTenantAdminForStars() ? (
           eventDetail ? <EventFinancePanel key={eventId} event={{ id: eventId, name: eventDetail.name ?? '', start: String(eventDetail.event_start ?? '').slice(0, 10), end: String(eventDetail.event_end ?? '').slice(0, 10), address: eventDetail.address ?? '' }} /> : <p className="no-data">{t('wording.loading')}</p>
         ) : detailView === 'stars' && showStars ? (
@@ -3480,7 +3514,7 @@ export default function EventDetailPage() {
           }))}
         onClose={() => setProductionOpen(false)}
       />}
-      <EventLifecycleModal key={`${eventId}-${lifecycleMode}`} eventId={eventId} eventName={eventName} items={lifecycleItems} stages={eventStatuses} mode={lifecycleMode} onFinalized={refreshAfterFinalize} onOwnershipSaved={() => { setLifecycleMode(null); if (resumeStage !== null) { setPendingStage(resumeStage); setResumeStage(null); afterOwnership(); } }} onClose={() => { setLifecycleMode(null); setResumeStage(null); }} />
+      <EventLifecycleModal key={`${eventId}-${lifecycleMode}`} eventId={eventId} eventName={eventName} items={lifecycleItems} stages={eventStatuses} mode={lifecycleMode} scanType={eventDetail?.scan_type} onFinalized={refreshAfterFinalize} onOwnershipSaved={() => { setLifecycleMode(null); if (resumeStage !== null) { setPendingStage(resumeStage); setResumeStage(null); afterOwnership(); } }} onClose={() => { setLifecycleMode(null); setResumeStage(null); }} />
       <Modal
         open={startCheckOpen}
         title="Start Checking"

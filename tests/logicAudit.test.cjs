@@ -16,7 +16,7 @@ function load(file, stubs = {}) {
 }
 const hist = load('itemHistory.ts');
 const fin = load('financeStore.ts');
-const tl = load('eventTimeline.ts');
+const tl = load('eventTimeline.ts', { './scanMovement': load('scanMovement.ts'), react: {} });
 const stage = load('eventStageRules.ts');
 const clash = load('eventClashes.ts');
 const rep = load('reportData.ts');
@@ -78,16 +78,17 @@ test('event stage rules', () => {
   assert.equal(stage.hasExclusiveFlagConflict({ stockReturn: true }, [{ cuttingStock: true }]), false);
 });
 
+// scan_in = left the warehouse, scan_out = back (corrected 2026-12-24, see scanMovement.ts)
 test('timeline: warehouse milestones', () => {
   const ev = { date_event: '2026-11-10', event_start: '2026-11-11T18:00:00', event_end: '2026-11-12T23:00:00' };
-  const L = [{ qty: 5, scan_out: 5, scan_in: 2, scan_out_date: { Valid: true, Time: '2026-11-10T08:00:00' }, scan_in_date: { Valid: true, Time: '2026-11-13T09:00:00' } }];
+  const L = [{ qty: 5, scan_in: 5, scan_out: 2, scan_in_date: { Valid: true, Time: '2026-11-10T08:00:00' }, scan_out_date: { Valid: true, Time: '2026-11-13T09:00:00' } }];
   const m = tl.warehouseMilestones(ev, L, '2026-11-20'); const k = m.map((x) => x.kind);
   assert.deepEqual(j(k), ['loadIn', 'firstOut', 'allOut', 'start', 'end', 'returnDue', 'firstBack']);
   const due = m.find((x) => x.kind === 'returnDue'); assert.equal(due.date, '2026-11-13'); assert.equal(due.detail, '3'); assert.equal(due.late, true);
 });
 test('FIXED L-5: Hub/History and Timeline agree that an item is late the day after the event ends', () => {
   const ev = { event_start: '2026-11-11', event_end: '2026-11-12' };
-  const L = [{ qty: 5, scan_out: 5, scan_in: 0, scan_out_date: { Valid: true, Time: '2026-11-10T08:00:00' } }];
+  const L = [{ qty: 5, scan_in: 5, scan_out: 0, scan_in_date: { Valid: true, Time: '2026-11-10T08:00:00' } }];
   const today = '2026-11-13';
   const tlLate = tl.warehouseMilestones(ev, L, today).find((x) => x.kind === 'returnDue').late;
   const histLate = hist.usageState(U({ scanOut: 5, end: '2026-11-12' }), today) === 'late';

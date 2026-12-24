@@ -553,9 +553,9 @@ export default function WarehouseInventoryPage() {
       valuation: isModify ? String(barang?.valuation ?? "") : "",
     },
     validationSchema: Yup.object({
-      stok: Yup.string().required(t("wording.required")),
+      stok: Yup.string().required(t("wording.required")).matches(/^\d+$/, t("qaFix.wholeNumber")),
       gudang_id: Yup.string().required(t("wording.required")),
-      stok_minimum: Yup.string().required(t("wording.required")),
+      stok_minimum: Yup.string().required(t("wording.required")).matches(/^\d+$/, t("qaFix.wholeNumber")),
     }),
     validateOnChange: false,
     enableReinitialize: true,
@@ -776,7 +776,7 @@ export default function WarehouseInventoryPage() {
     selectedMovingRows.every((row) => {
       const quantity = Number(movingSelection[row.barang_gudang_id]);
       return (
-        Number.isFinite(quantity) && quantity > 0 && quantity <= row.stok_gudang
+        Number.isInteger(quantity) && quantity > 0 && quantity <= row.stok_gudang
       );
     }),
   );
@@ -838,7 +838,7 @@ export default function WarehouseInventoryPage() {
       [row.barang_gudang_id]:
         value === ""
           ? ""
-          : String(Math.max(1, Math.min(row.stok_gudang, Number(value) || 1))),
+          : String(Math.max(1, Math.min(row.stok_gudang, Math.floor(Number(value)) || 1))),
     }));
   }
 

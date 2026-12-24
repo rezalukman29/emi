@@ -26,6 +26,7 @@ type Props = {
   onBlur?: FocusEventHandler<HTMLInputElement>;
   autoComplete?: string;
   min?: string | number;
+  max?: string | number;
   disabled?: boolean;
 };
 
@@ -49,11 +50,13 @@ const TextInput = ({
   onBlur,
   autoComplete,
   min,
+  max,
   disabled = false,
 }: Props) => {
   const input = (
     <input
       type={isNumeric ? "number" : inputType}
+      max={max}
       min={min ?? (isNumeric ? 0 : undefined)}
       disabled={disabled}
       placeholder={placeholder ?? ""}

@@ -1,4 +1,4 @@
-import { useQuery } from "react-query";
+import { useQueries, useQuery } from "react-query";
 
 import type { APIResponse } from "../../interfaces/BaseApiResponse";
 import ax from "../../service/axios";
@@ -86,4 +86,13 @@ export function useGetEventCalendarClashes(month: string) {
     // Event Detail passes '' until the event dates are known.
     enabled: Boolean(month),
   });
+}
+
+/** Clash report for every month an event touches (long events span more than two). */
+export function useEventCalendarClashMonths(months: string[]) {
+  return useQueries(months.map((month) => ({
+    queryKey: ["event-calendar", "clashes", month],
+    queryFn: () => getEventCalendarClashes(month),
+    staleTime: 60_000,
+  })));
 }

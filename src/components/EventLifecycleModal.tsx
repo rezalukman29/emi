@@ -15,12 +15,13 @@ import useGetPastEvents from '../hooks/api/useGetPastEvents';
 import useGetAreaList from '../hooks/api/useGetAreaList';
 import useGetSubArea from '../hooks/api/useGetSubArea';
 import useFinalizeEventItems, { type FinalizeEventItemsPayload } from '../hooks/api/useFinalizeEventItems';
+import { isGroupScan } from '../lib/scanMovement';
 import { OWNERSHIPS, ownershipClass, resolveLifecycle, updateLifecycle, useEventLifecycle, type Ownership } from '../lib/eventLifecycle';
 
 export type LifecycleModalMode = 'ownership' | 'check' | 'return' | null;
-export default function EventLifecycleModal({ eventId, eventName, items, stages, mode, onFinalized, onClose, onOwnershipSaved }: {
+export default function EventLifecycleModal({ eventId, eventName, items, stages, mode, scanType, onFinalized, onClose, onOwnershipSaved }: {
   eventId: number; eventName: string; items: EventItem[]; stages: EventStatusItem[];
-  mode: LifecycleModalMode; onFinalized: () => Promise<void>; onClose: () => void;
+  mode: LifecycleModalMode; scanType?: string; onFinalized: () => Promise<void>; onClose: () => void;
   onOwnershipSaved?: () => void;
 }) {
   const { t } = useTranslation();
@@ -269,7 +270,8 @@ export default function EventLifecycleModal({ eventId, eventName, items, stages,
       {(() => {
         // QA 2026-11-29 (E2E): "Return" puts the BOOKED qty back even when fewer units were scanned back
         // (4 booked, 3 scanned back → stock +4). Warn until the backend returns only what came back.
-        const short = items.filter((item) => Number(item.scan_out) > 0 && Number(item.scan_out) < Number(item.qty)).map((item) => ({ name: item.nama_barang, missing: Number(item.qty) - Number(item.scan_out) }));
+        // GROUP events: one scan covers the whole line, so "1 of 3 scanned" is not a shortage.
+        const short = isGroupScan(scanType) ? [] : items.filter((item) => Number(item.scan_out) > 0 && Number(item.scan_out) < Number(item.qty)).map((item) => ({ name: item.nama_barang, missing: Number(item.qty) - Number(item.scan_out) }));
         return short.length > 0 && <div className="lifecycle-short-warning" role="alert"><b>{t('qaFix.shortTitle', { count: short.reduce((a, x) => a + x.missing, 0) })}</b><span>{short.map((x) => `${x.name}: ${t('qaFix.shortItem', { count: x.missing })}`).join(' · ')}</span><small>{t('qaFix.shortHint')}</small></div>;
       })()}
     </>}

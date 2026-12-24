@@ -40,7 +40,7 @@ function todayIso() {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
 }
 
-const INITIAL_FORM: BorrowForm = {
+const initialForm = (): BorrowForm => ({
   itemName: "",
   qty: "1",
   unit: "pcs",
@@ -51,7 +51,7 @@ const INITIAL_FORM: BorrowForm = {
   returnBy: "",
   rentalCost: "",
   notes: "",
-};
+});
 
 function errorMessage(error: unknown, fallback: string) {
   return (error as { response?: { data?: { message?: string } } })?.response?.data?.message
@@ -61,7 +61,7 @@ function errorMessage(error: unknown, fallback: string) {
 
 export default function EventBorrowItemModal({ eventId, onClose, onCreated }: EventBorrowItemModalProps) {
   const { t } = useTranslation();
-  const [form, setForm] = useState<BorrowForm>(INITIAL_FORM);
+  const [form, setForm] = useState<BorrowForm>(initialForm);
   const createMutation = useBorrowItemToEvent();
   const vendorQuery = useGetLoanVendors({ params: { page: 1, limit: 100 } });
   const areaQuery = useGetAreaList({});

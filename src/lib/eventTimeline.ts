@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { lineMovement } from './scanMovement';
 
 // Event timeline / agenda (owner 2026-11-27): per event, a list of agenda items on dates (several per date allowed):
 // "1st meet the client, 2nd vendor meeting, …". Shown as a list and as a month calendar in Event Detail → Timeline,
@@ -66,15 +67,16 @@ export interface Milestone { kind: MilestoneKind; date: string; time: string; de
 const goTime = (v: unknown) => { const o = v as { Time?: string; Valid?: boolean } | string | null; if (!o) return ''; if (typeof o === 'string') return o.startsWith('0001') ? '' : o; return o.Valid && o.Time ? o.Time : ''; };
 const isoDay = (v: unknown) => { const s = String(v ?? '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; };
 
-export function warehouseMilestones(event: { date_event?: unknown; event_start?: unknown; event_end?: unknown } | null, lines: Array<Record<string, unknown>>, today: string): Milestone[] {
+export function warehouseMilestones(event: { date_event?: unknown; event_start?: unknown; event_end?: unknown; scan_type?: unknown } | null, lines: Array<Record<string, unknown>>, today: string): Milestone[] {
   if (!event) return [];
   const out: Milestone[] = [];
   const loadIn = isoDay(event.date_event); const start = isoDay(event.event_start); const end = isoDay(event.event_end);
   const qty = lines.reduce((a, l) => a + (Number(l.qty) || 0), 0);
-  const outQty = lines.reduce((a, l) => a + (Number(l.scan_out) || 0), 0);
-  const backQty = lines.reduce((a, l) => a + (Number(l.scan_in) || 0), 0);
-  const outs = lines.map((l) => goTime(l.scan_out_date)).filter(Boolean).sort();
-  const backs = lines.map((l) => goTime(l.scan_in_date)).filter(Boolean).sort();
+  const moves = lines.map((l) => lineMovement(l, event.scan_type)); // scan_in = left the warehouse, scan_out = back
+  const outQty = moves.reduce((a, m) => a + m.out, 0);
+  const backQty = moves.reduce((a, m) => a + m.back, 0);
+  const outs = lines.map((l) => goTime(l.scan_in_date)).filter(Boolean).sort();
+  const backs = lines.map((l) => goTime(l.scan_out_date)).filter(Boolean).sort();
   if (loadIn) out.push({ kind: 'loadIn', date: loadIn, time: '', detail: `${qty}` });
   if (start) out.push({ kind: 'start', date: start, time: String(event.event_start ?? '').slice(11, 16), detail: '' });
   if (end) out.push({ kind: 'end', date: end, time: String(event.event_end ?? '').slice(11, 16), detail: '' });

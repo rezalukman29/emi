@@ -9,6 +9,13 @@ Format: date — change — endpoints/fields touched — impact — action neede
 
 ---
 
+## 2026-12-24 — QA inventory + event
+
+- **No contract change**: no new endpoint, field or payload.
+- Behaviour the backend will notice: `PUT /v1/fix-list-item/scan` is no longer sent for lines of a box that are already complete; `GET /v1/barang-gudang/detail` for a stock count is now read page by page (`limit=100`, `gudang_id`) instead of one call with `limit=99999`; `GET /v1/event-calendar/clashes` is called for every month of the event; a failed `GET /v3/fix-list-item-event` is retried once in the hub and item history.
+- Stock count query key is now `['useGetBarangGudang', 'stock-opname', warehouseId]`.
+- Backend still needed (already listed): E-1, E-2, E-5, R-1, R-2, R-3 and B-20.
+
 ## 2026-12-23 — Layout photo URL rendering (`getPhotoUrl`)
 
 - **No API contract impact.** Endpoint, upload, response parsing, query/cache keys, ID foto dan payload save tidak berubah.

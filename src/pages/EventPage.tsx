@@ -366,7 +366,7 @@ export default function EventPage() {
       longitude: "",
       event_running: "",
       scan_type: isModify ? event?.scan_type : "",
-      date_event: isModify ? event?.date_event : null,
+      date_event: isModify ? String(event?.date_event ?? "").slice(0, 10) || null : null,
     },
     validationSchema: Yup.object({
       name: Yup.string().required(t("wording.required")),
@@ -379,7 +379,11 @@ export default function EventPage() {
           const start = this.parent.event_start;
           return !value || !start || value >= start;
         }),
-      date_event: Yup.string().required(t("wording.required")),
+      date_event: Yup.string().required(t("wording.required"))
+        .test('not-after-finish', t('qaFix.eventDateAfterFinish'), function (value) {
+          const end = this.parent.event_end;
+          return !value || !end || value.slice(0, 10) <= end;
+        }),
       PIC: Yup.string().required(t("wording.required")),
       address: Yup.string().required(t("wording.required")),
       location_id: Yup.number()
@@ -1449,6 +1453,7 @@ export default function EventPage() {
             onChange={(value) => formik.setFieldValue("date_event", value)}
             isRequired
             inputType="date"
+            max={formik.values.event_end || undefined}
             label={t("wording.eventDate")}
             errorText={formik.errors.date_event as string}
           />

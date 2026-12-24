@@ -1,4 +1,5 @@
 import ax from '../service/axios';
+import { lineMovement } from './scanMovement';
 import { fetchAllPages } from './fetchAllPages';
 
 // Warehouse Hub (owner 2026-11-26): a task-first home for warehouse work. Reuses existing endpoints only:
@@ -16,7 +17,7 @@ export interface Movement {
   eventId: number;
   eventName: string;
   warehouseId: number;
-  lines: Array<{ name: string; qty: number; area: string; scannedOut: number; scannedIn: number }>;
+  lines: Array<{ name: string; qty: number; area: string; scannedOut: number; scannedIn: number; moved?: boolean }>;
 }
 
 const LABEL_NAME = /^(outsource.*|rent|buy|ihp|printing|venue)$/i;
@@ -74,8 +75,8 @@ const CLOSED_FOR_RETURN = ['checking-inventory'];
 export async function fetchSchedule(daysAhead: number): Promise<Movement[]> {
   const today = isoToday();
   const until = addIsoDays(today, daysAhead);
-  const lists = await Promise.all(ACTIVE.map((status) => fetchAllPages('/v2/event-filter', { limit: 100, status }).then((rows) => ({ status, rows }))));
-  const events = new Map<number, { id: number; name: string; out: string; back: string; lifecycle: string; total: number }>();
+  const lists = await Promise.all(ACTIVE.map((status) => fetchAllPages('/v2/event-filter', { limit: 100, status }, 50, true).then((rows) => ({ status, rows }))));
+  const events = new Map<number, { id: number; name: string; out: string; back: string; lifecycle: string; total: number; scanType: string }>();
   for (const { status, rows } of lists) {
     for (const row of rows) {
       const id = Number(row.id);
@@ -83,7 +84,7 @@ export async function fetchSchedule(daysAhead: number): Promise<Movement[]> {
       const start = day(row.event_start);
       const out = day(row.date_event) || start;
       const back = day(row.event_end) || start;
-      events.set(id, { id, name: String(row.name ?? `#${id}`), out, back, lifecycle: String(row.lifecycle_status ?? status), total: Number(row.total_items) || 0 });
+      events.set(id, { id, name: String(row.name ?? `#${id}`), out, back, lifecycle: String(row.lifecycle_status ?? status), total: Number(row.total_items) || 0, scanType: String(row.scan_type ?? '') });
     }
   }
   const relevant = [...events.values()].filter((ev) => ev.total > 0 && (
@@ -93,21 +94,24 @@ export async function fetchSchedule(daysAhead: number): Promise<Movement[]> {
   ));
   const movements: Movement[] = [];
   await Promise.all(relevant.map(async (ev) => {
-    const { data } = await ax.get('/v3/fix-list-item-event', { params: { event_id: ev.id } }).catch(() => ({ data: null }));
+    const load = () => ax.get('/v3/fix-list-item-event', { params: { event_id: ev.id } });
+    const { data } = await load().catch(load); // still failing → the hub shows "could not load", never a false "nothing late"
     const lines = (data?.data ?? []) as Array<Record<string, any>>;
     const byWarehouse = new Map<number, Movement['lines']>();
     for (const line of lines) {
       const wid = Number(line.gudang_id ?? line.gudang?.[0]?.id);
       if (!wid) continue;
+      const move = lineMovement(line, ev.scanType);
       const list = byWarehouse.get(wid) ?? [];
-      list.push({ name: String(line.nama_barang ?? ''), qty: Number(line.qty) || 0, area: [line.area_name, line.sub_list_name].filter(Boolean).join(' · '), scannedOut: Number(line.scan_out) || 0, scannedIn: Number(line.scan_in) || 0 });
+      list.push({ name: String(line.nama_barang ?? ''), qty: Number(line.qty) || 0, area: [line.area_name, line.sub_list_name].filter(Boolean).join(' · '), scannedOut: move.out, scannedIn: move.back, moved: Number(line.is_transfer_to_other_event) === 1 });
       byWarehouse.set(wid, list);
     }
     for (const [warehouseId, list] of byWarehouse) {
       const base = { eventId: ev.id, eventName: ev.name, warehouseId, lines: list };
       if (ev.out >= today && ev.out <= until) movements.push({ ...base, key: `out-${ev.id}-${warehouseId}`, type: 'out', date: ev.out });
-      if (ev.back >= today && ev.back <= until) movements.push({ ...base, key: `ret-${ev.id}-${warehouseId}`, type: 'return', date: ev.back });
-      if (ev.back < today && !CLOSED_FOR_RETURN.includes(ev.lifecycle) && list.some((l) => l.scannedOut > l.scannedIn)) movements.push({ ...base, key: `late-${ev.id}-${warehouseId}`, type: 'overdue', date: ev.back });
+      const own = list.filter((l) => !l.moved); // lines moved to another event come back from there
+      if (own.length > 0 && ev.back >= today && ev.back <= until) movements.push({ ...base, lines: own, key: `ret-${ev.id}-${warehouseId}`, type: 'return', date: ev.back });
+      if (ev.back < today && !CLOSED_FOR_RETURN.includes(ev.lifecycle) && own.some((l) => l.scannedOut > l.scannedIn)) movements.push({ ...base, lines: own, key: `late-${ev.id}-${warehouseId}`, type: 'overdue', date: ev.back });
     }
   }));
   return movements.sort((a, b) => (a.type === 'overdue' ? -1 : 0) - (b.type === 'overdue' ? -1 : 0) || a.date.localeCompare(b.date));

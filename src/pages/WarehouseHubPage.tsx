@@ -110,8 +110,8 @@ export default function WarehouseHubPage() {
     { key: 'units', tone: 'brand', value: unitsOnHand, label: t('whHub.monitor.units'), hint: t('whHub.monitor.types', { count: itemTypes }), loading: stockLoading },
     { key: 'critical', tone: 'red', value: critical.length, label: t('whHub.cards.critical'), loading: stockLoading, onClick: () => { setStockTab('critical'); scrollTo('wh-stock'); } },
     { key: 'low', tone: 'orange', value: low.length, label: t('whHub.cards.low'), loading: stockLoading, onClick: () => { setStockTab('low'); scrollTo('wh-stock'); } },
-    { key: 'out', tone: 'purple', value: outUnits, label: t('whHub.monitor.goingOut'), hint: t('whHub.monitor.next14'), loading: scheduleQuery.isLoading, onClick: () => { setRange(14); scrollTo('wh-schedule'); } },
-    { key: 'overdue', tone: 'red', value: overdue.length, label: t('whHub.cards.overdue'), loading: scheduleQuery.isLoading, onClick: () => scrollTo('wh-schedule') },
+    { key: 'out', tone: 'purple', value: outUnits, label: t('whHub.monitor.goingOut'), hint: t('whHub.monitor.next14'), loading: scheduleQuery.isLoading, failed: scheduleQuery.isError, onClick: () => { setRange(14); scrollTo('wh-schedule'); } },
+    { key: 'overdue', tone: 'red', value: overdue.length, label: t('whHub.cards.overdue'), loading: scheduleQuery.isLoading, failed: scheduleQuery.isError, onClick: () => scrollTo('wh-schedule') },
     { key: 'opname', tone: 'green', value: opnameQuery.data ?? 0, label: t('whHub.cards.opname'), loading: opnameQuery.isLoading, href: '/stock-opname' },
   ];
   const updatedAt = Math.max(scheduleQuery.dataUpdatedAt || 0, ...stockQueries.map((q) => q.dataUpdatedAt || 0));
@@ -120,13 +120,13 @@ export default function WarehouseHubPage() {
 
   const monitorProps = {
     scopeName: selected ? whName(selected) : t('whHub.allPhysical'), selected, physical, stockByWarehouse,
-    stockLoading: stockLoading || whQuery.isLoading, movements, scheduleLoading: scheduleQuery.isLoading, tiles, updatedAt, refreshing,
+    stockLoading: stockLoading || whQuery.isLoading, movements, scheduleLoading: scheduleQuery.isLoading || scheduleQuery.isError, tiles, updatedAt, refreshing,
     onRefresh: refreshAll, onPick: choose, onNavigate: (href: string) => navigate(href),
     onShowSchedule: () => { setRange(14); scrollTo('wh-schedule'); }, whName,
   };
 
   const renderMovement = (m: Movement) => {
-    const qty = m.lines.reduce((sum, l) => sum + l.qty, 0);
+    const qty = m.lines.reduce((sum, l) => sum + (m.type === 'overdue' ? Math.max(0, l.scannedOut - l.scannedIn) : l.qty), 0);
     const open = openPick === m.key;
     return (
       <li key={m.key} className={`wh-move-row ${m.type}`}>

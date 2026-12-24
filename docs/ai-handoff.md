@@ -4,6 +4,13 @@ Running log for AI agents (any model) so work can continue safely after a hand-o
 Standing rules are in [`/CLAUDE.md`](../CLAUDE.md). Newest entry first.
 Each entry: what changed, files, why, state left behind, open items.
 
+## 2026-12-24 — QA inventory + event
+
+- Read the scan counters ONLY through `src/lib/scanMovement.ts` on warehouse-side screens (`scan_in` = left the warehouse, `scan_out` = back). GROUP events count one scan as the whole line.
+- `fetchAllPages(..., strict = true)` throws instead of returning a half list; used by the hub, item history and stock count.
+- Branch: owner decided `daniel-staging-web` is the target for all web work (CLAUDE.md updated).
+- Tested with a fake stateful backend in a browser (not in the repo), not on live staging. Open items: see the QA report.
+
 ## 2026-12-23 — URL foto Event Layout dan Warehouse Layout
 
 - Tetap di staging. `AttachPanel.Thumb` memakai `getPhotoUrl` untuk thumbnail dan lightbox kedua fitur; foto barang lampiran, background `LayoutCanvas`, dan thumbnail daftar Warehouse Layout memakai helper yang sama.

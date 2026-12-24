@@ -111,9 +111,10 @@ export function ItemHistoryTimeline({ bgIds, name, gudangId, unit, compact = 0, 
     );
   };
 
+  const loadError = <p className="ih-empty" role="alert">{t('whHub.loadError')} <button type="button" className="ih-all" onClick={() => void index.refetch()}>{t('whHub.retry')}</button></p>;
   if (compact) {
     const recent = entries.slice(0, compact);
-    return index.isLoading ? <p className="ih-empty">{t('itemHistory.loading', { done: progress.done, total: progress.total || '…' })}</p> : recent.length === 0 ? <p className="ih-empty">{t('itemHistory.empty')}</p> : (<>
+    return index.isError ? loadError : index.isLoading ? <p className="ih-empty">{t('itemHistory.loading', { done: progress.done, total: progress.total || '…' })}</p> : recent.length === 0 ? <p className="ih-empty">{t('itemHistory.empty')}</p> : (<>
       <ol className="ih-line">{recent.map(renderEntry)}</ol>
       {entries.length > compact && onShowAll && <button type="button" className="ih-all" onClick={onShowAll}>{t('itemPanel.showAll', { count: entries.length })}</button>}
     </>);
@@ -122,10 +123,10 @@ export function ItemHistoryTimeline({ bgIds, name, gudangId, unit, compact = 0, 
     <>
         <div className="ih">
           <div className="ih-summary">
-            <div><b>{index.isLoading ? '…' : usages.length}</b><span>{t('itemHistory.events')}</span></div>
-            <div><b>{index.isLoading ? '…' : totalLent}</b><span>{t('itemHistory.lent')}</span></div>
-            <div><b>{index.isLoading ? '…' : lastUsed ? fmtShort(lastUsed.start || lastUsed.loadIn) : '—'}</b><span>{t('itemHistory.lastUsed')}</span></div>
-            <div><b>{index.isLoading ? '…' : nextBooked ? fmtShort(nextBooked.loadIn || nextBooked.start) : '—'}</b><span>{t('itemHistory.next')}</span></div>
+            <div><b>{index.isError ? '—' : index.isLoading ? '…' : usages.length}</b><span>{t('itemHistory.events')}</span></div>
+            <div><b>{index.isError ? '—' : index.isLoading ? '…' : totalLent}</b><span>{t('itemHistory.lent')}</span></div>
+            <div><b>{index.isError ? '—' : index.isLoading ? '…' : lastUsed ? fmtShort(lastUsed.start || lastUsed.loadIn) : '—'}</b><span>{t('itemHistory.lastUsed')}</span></div>
+            <div><b>{index.isError ? '—' : index.isLoading ? '…' : nextBooked ? fmtShort(nextBooked.loadIn || nextBooked.start) : '—'}</b><span>{t('itemHistory.next')}</span></div>
           </div>
           {now && <p className={`ih-now st-${usageState(now, today)}`}>{t(usageState(now, today) === 'late' ? 'itemHistory.nowLate' : 'itemHistory.nowOut', { event: now.eventName, qty: stillOut(now), date: fmt(now.end) })}</p>}
 
@@ -133,7 +134,7 @@ export function ItemHistoryTimeline({ bgIds, name, gudangId, unit, compact = 0, 
             {(['all', 'events', 'counts', 'changes'] as Filter[]).map((f) => <button key={f} type="button" className={filter === f ? 'active' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}>{t(`itemHistory.filter.${f}`)}</button>)}
           </div>
 
-          {index.isLoading ? (
+          {index.isError ? loadError : index.isLoading ? (
             <div className="ih-loading" role="status">
               <span>{t('itemHistory.loading', { done: progress.done, total: progress.total || '…' })}</span>
               <div className="ih-bar"><i style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 5}%` }} /></div>

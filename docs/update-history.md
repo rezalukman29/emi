@@ -11,6 +11,16 @@ explains a few non-obvious conventions that the entries below assume you already
 
 ---
 
+## 2026-12-24 — QA inventory + event: 14 perbaikan
+
+- Siapa: Claude, atas permintaan PM ("lakukan QA fitur inventory dan event, complex test case"). Laporan lengkap: [qa-report-2026-12-24-inventory-event.md](qa-report-2026-12-24-inventory-event.md).
+- **Arah scan disatukan** di `src/lib/scanMovement.ts`: `scan_in` = masuk event (keluar gudang), `scan_out` = kembali ke gudang. Sebelumnya Warehouse Hub, riwayat barang, Timeline, Event Summary, progres Event Layout dan panel barang membacanya terbalik, sehingga barang telat tidak pernah muncul.
+- Stock Opname: crash saat "Start Counting" (hook setelah early return), hanya 86-100 barang pertama yang tampil, dan kolom kosong terkirim sebagai 0.
+- Event Detail: scan box, batas stok keranjang, checkout gagal sebagian, qty di bawah jumlah ter-scan, cek stok gagal, peringatan bentrok (load-in dan bulan tengah).
+- Form: stok bulat >= 0, qty pindah gudang bulat, tanggal event tidak setelah tanggal selesai.
+- File: `scanMovement.ts` (baru), `warehouseHub.ts`, `itemHistory.ts`, `eventTimeline.ts`, `fetchAllPages.ts`, `itemPanelData.ts`, `useGetEventCalendar.ts`, `EventDetailPage`, `EventPage`, `EventReportPage`, `StockOpnamePage`, `WarehouseInventoryPage`, `WarehouseHubPage`, `HubMonitor`, `ItemHistoryDrawer`, `EventLayoutPanel`, `EventLifecycleModal`, `EventBorrowItemModal`, `TextInput`, locales, `tests/scanMovement.test.cjs`.
+- Dua tes lama di `logicAudit.test.cjs` mengunci arah scan yang terbalik; datanya dikoreksi.
+
 ## 2026-12-23 — Perbaiki tampilan foto kedua layout
 
 - Event Layout dan Warehouse Layout sekarang menggunakan `getPhotoUrl` pada thumbnail, lightbox, foto barang lampiran dan background; thumbnail daftar gudang juga memakai helper yang sama.

@@ -18,7 +18,10 @@ type Filter = 'all' | 'attention' | LifecycleStatus;
 
 const iso = (...v: unknown[]) => v.map((x) => String(x ?? '').slice(0, 10)).find((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)) ?? '';
 const today = () => new Date().toLocaleDateString('en-CA');
-export const needsAttention = (r: Row, now: string) => { const end = iso(r.event_end, r.event_start); return Boolean(end && end < now && (r.scan_out_total ?? 0) > (r.scan_in_total ?? 0) && r.lifecycle_status !== 'returned-completed'); };
+// scanMovement.ts: scan_in = units sent to the event, scan_out = units back in the warehouse.
+const sent = (r: Row) => r.scan_in_total ?? 0;
+const returned = (r: Row) => r.scan_out_total ?? 0;
+export const needsAttention = (r: Row, now: string) => { const end = iso(r.event_end, r.event_start); return Boolean(end && end < now && sent(r) > returned(r) && r.lifecycle_status !== 'returned-completed'); };
 
 export default function EventReportPage() {
   const { t, i18n } = useTranslation();
@@ -42,7 +45,7 @@ export default function EventReportPage() {
       running: all.filter((r) => r.lifecycle_status === 'on-going').length,
       next30: all.filter((r) => { const s = iso(r.event_start, r.date_event); return s >= now && s <= in30; }).length,
       attention: counts.attention,
-      out: all.reduce((a, r) => a + Math.max(0, (r.scan_out_total ?? 0) - (r.scan_in_total ?? 0)), 0),
+      out: all.reduce((a, r) => a + Math.max(0, sent(r) - returned(r)), 0),
     };
   }, [all, now, counts.attention]);
 
@@ -77,7 +80,7 @@ export default function EventReportPage() {
         <button type="button" className="btn btn-ghost" disabled={!rows.length} onClick={() => exportCsv(rows, [
           { key: 'name', label: 'Event', value: (r: Row) => r.name ?? '' }, { key: 'start', label: 'Start', value: (r: Row) => iso(r.event_start, r.date_event) }, { key: 'end', label: 'End', value: (r: Row) => iso(r.event_end) },
           { key: 'place', label: 'Location', value: (r: Row) => r.address ?? '' }, { key: 'pic', label: 'PIC', value: (r: Row) => r.PIC ?? '' }, { key: 'status', label: 'Status', value: (r: Row) => r.lifecycle_status ?? '' },
-          { key: 'items', label: 'Items', value: (r: Row) => r.total_items ?? 0 }, { key: 'out', label: 'Scanned out', value: (r: Row) => r.scan_out_total ?? 0 }, { key: 'in', label: 'Scanned back', value: (r: Row) => r.scan_in_total ?? 0 },
+          { key: 'items', label: 'Items', value: (r: Row) => r.total_items ?? 0 }, { key: 'out', label: 'Sent to event', value: sent }, { key: 'in', label: 'Back in warehouse', value: returned },
         ], 'event-summary')}>{t('evSum.export')}</button>
       </header>
 
@@ -103,7 +106,7 @@ export default function EventReportPage() {
             <ul className="ers-list">
               {pageRows.map((r) => {
                 const s = iso(r.event_start, r.date_event); const d = dayOf(s);
-                const items = r.total_items ?? 0, out = r.scan_out_total ?? 0, back = r.scan_in_total ?? 0;
+                const items = r.total_items ?? 0, out = sent(r), back = returned(r);
                 const attention = needsAttention(r, now);
                 return (
                   <li key={r.id}>

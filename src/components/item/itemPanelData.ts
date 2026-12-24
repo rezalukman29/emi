@@ -15,7 +15,7 @@ const yes = (v: unknown) => nv(v) === 1;
 
 /** Event Inventory row (one booked line of an event). */
 export function eventLinePanel(r: Record<string, unknown>, t: TFunction, statusName: string): Panel {
-  const qty = nv(r.qty) ?? 0, out = nv(r.scan_out) ?? 0, back = nv(r.scan_in) ?? 0;
+  const qty = nv(r.qty) ?? 0, out = nv(r.scan_in) ?? 0, back = nv(r.scan_out) ?? 0; // scanMovement.ts: scan_in = left the warehouse
   const chips: PanelChip[] = [
     { label: sv(r.event_name) || t('itemPanel.noEvent'), tone: 'info' },
     { label: statusName && statusName !== '-' ? statusName : '', tone: 'muted' },

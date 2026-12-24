@@ -1,7 +1,7 @@
 import { fmtNum as fmtDisplayNumber } from '../lib/format';
 import { useEffect, useMemo, useState } from "react";
 import { useFormik } from "formik";
-import { useQueryClient } from "react-query";
+import { useQuery, useQueryClient } from "react-query";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import * as Yup from "yup";
@@ -10,9 +10,8 @@ import Modal from "../components/Modal";
 import SearchableSelect from "../components/SearchableSelect";
 import TextInput from "../components/TextInput";
 import { IconCheck, IconSearch } from "../components/icons";
-import useGetBarangGudang, {
-  type BarangGudangItem,
-} from "../hooks/api/useGetBarangGudang";
+import type { BarangGudangItem } from "../hooks/api/useGetBarangGudang";
+import { fetchAllPages } from "../lib/fetchAllPages";
 import useGetStockOpname from "../hooks/api/useGetStockOpname";
 import usePostStockOpname from "../hooks/api/usePostStockOpname";
 // import { saveStockOpnameLocalSubmission } from "../lib/stockOpnameSession";
@@ -38,7 +37,7 @@ export default function StockOpnamePage() {
   const [dkRow, setDkRow] = useState<any>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { warehouseOptions } = useWarehouseController();
+  const { warehouseOptions, warehouses } = useWarehouseController();
   const [selectedWarehouse, setSelectedWarehouse] = useState("");
   const [started, setStarted] = useState(false);
   const [query, setQuery] = useState("");
@@ -48,33 +47,21 @@ export default function StockOpnamePage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const { data: allInventoryResponse } = useGetBarangGudang({
-    params: {
-      page: 1,
-      limit: GET_ALL_LIMIT,
-      sort: "ASC",
-      sortBy: "name",
-    },
-    options: { keepPreviousData: true },
-  });
-
+  // The server sends at most ~86-100 rows per page whatever `limit` says, so one call only showed the first 86 items of
+  // a warehouse and the rest was never counted (QA 2026-12-24). Read every page; a failed page is an error, not a short list.
   const {
-    data: inventoryResponse,
+    data: inventoryData,
     isLoading: isInventoryLoading,
     isError: isInventoryError,
-  } = useGetBarangGudang({
-    params: {
-      page: 1,
-      limit: GET_ALL_LIMIT,
-      gudang_id: selectedWarehouse ? Number(selectedWarehouse) : undefined,
-      sort: "ASC",
-      sortBy: "name",
+    refetch: refetchInventory,
+  } = useQuery(
+    ["useGetBarangGudang", "stock-opname", selectedWarehouse],
+    async () => {
+      const rows = await fetchAllPages<BarangGudangItem>("/v1/barang-gudang/detail", { limit: 100, gudang_id: Number(selectedWarehouse), sort: "ASC", sort_by: "name" }, 200, true);
+      return [...new Map(rows.map((row) => [row.barang_gudang_id, row])).values()]; // paging can repeat a row
     },
-    options: {
-      enabled: started && Boolean(selectedWarehouse),
-      keepPreviousData: true,
-    },
-  });
+    { enabled: started && Boolean(selectedWarehouse), refetchOnWindowFocus: false },
+  );
 
   const {
     data: historyResponse,
@@ -94,19 +81,10 @@ export default function StockOpnamePage() {
   const { mutateAsync: postStockOpname, isLoading: isSubmitting } =
     usePostStockOpname();
 
-  const allInventoryRows = allInventoryResponse?.data ?? [];
-  const inventoryRows = inventoryResponse?.data ?? [];
+  const inventoryRows = useMemo(() => inventoryData ?? [], [inventoryData]);
   const pendingOpname = (historyResponse?.data ?? []).some(
     (record) => record.flag?.trim().toLowerCase() === "draft",
   );
-
-  const warehouseItemCounts = useMemo(() => {
-    return allInventoryRows.reduce<Record<string, number>>((counts, row) => {
-      const warehouseId = String(row.gudang_id ?? row.gudang?.gudang_id ?? "");
-      if (warehouseId) counts[warehouseId] = (counts[warehouseId] ?? 0) + 1;
-      return counts;
-    }, {});
-  }, [allInventoryRows]);
 
   const selectedWarehouseLabel =
     warehouseOptions.find((option) => String(option.value) === selectedWarehouse)
@@ -142,7 +120,7 @@ export default function StockOpnamePage() {
   }
 
   function variance(row: BarangGudangItem) {
-    return Number(getActual(row) || 0) - row.stok_gudang;
+    return getActual(row).trim() === "" ? 0 : Number(getActual(row)) - row.stok_gudang;
   }
 
   const changedRows = inventoryRows.filter(
@@ -209,6 +187,17 @@ export default function StockOpnamePage() {
       }
     },
   });
+
+  // Hooks stay above every early return: below them, "Start counting" crashed the page (QA 2026-12-24).
+  const dkColumns = useMemo(() => autoColumns(visibleRows as any[]), [visibleRows]);
+  const dkGetters = useMemo(() => Object.fromEntries(dkColumns.map((c) => [c.key, c.value])), [dkColumns]);
+  const dkSort = useClientSort(visibleRows as any[], dkGetters);
+
+  // An empty box means "not counted yet", not zero. A Poor item needs a reason.
+  const uncounted = inventoryRows.filter((row) => getActual(row).trim() === "");
+  const poorWithoutNote = inventoryRows.filter((row) => getCondition(row) === "Poor" && !(conditionNote[row.barang_gudang_id] ?? "").trim());
+  const blocker = uncounted.length ? t("qaFix.opnameBlank", { count: uncounted.length, item: uncounted[0].nama_barang })
+    : poorWithoutNote.length ? t("qaFix.opnamePoorNote", { count: poorWithoutNote.length, item: poorWithoutNote[0].nama_barang }) : "";
 
   function startCounting() {
     if (!selectedWarehouse || pendingOpname) return;
@@ -304,7 +293,7 @@ export default function StockOpnamePage() {
               options={warehouseOptions.map((warehouse) => ({
                 value: warehouse.value,
                 label: warehouse.label,
-                meta: t("dynamic.itemCount", { count: warehouseItemCounts[String(warehouse.value)] ?? 0 }),
+                meta: t("dynamic.itemCount", { count: Number(warehouses.find((row: { id: number }) => String(row.id) === String(warehouse.value))?.total_items) || 0 }),
               }))}
             />
           </div>
@@ -320,9 +309,6 @@ export default function StockOpnamePage() {
     );
   }
 
-  const dkColumns = useMemo(() => autoColumns(visibleRows as any[]), [visibleRows]);
-  const dkGetters = useMemo(() => Object.fromEntries(dkColumns.map((c) => [c.key, c.value])), [dkColumns]);
-  const dkSort = useClientSort(visibleRows as any[], dkGetters);
   return (
     <>
       <h1 className="page-title">{t("wording.stockOpnameTitle")} {selectedWarehouseLabel}</h1>
@@ -342,7 +328,8 @@ export default function StockOpnamePage() {
           <div className="toolbar-right">
             <button
               className="btn-save-modal"
-              disabled={!changedRows.length}
+              disabled={!changedRows.length || Boolean(blocker)}
+              title={blocker || undefined}
               onClick={() => {
                 formik.resetForm();
                 setConfirmOpen(true);
@@ -366,6 +353,7 @@ export default function StockOpnamePage() {
           {t("wording.conditionAndConditionNotesAreRetainedForReview")}
         </p> */}
 
+        {blocker && <p className="wh-error" role="status">{blocker}</p>}
         <div className="dk-table-tools">
           <DataToolbar rows={dkSort.sorted} columns={dkColumns} sort={{ key: dkSort.sortCol, asc: dkSort.sortAsc, onSort: dkSort.onSort }} name={t("dataKit.names.stockCount")} />
           <AutoDetail row={dkRow} onClose={() => setDkRow(null)} />
@@ -386,7 +374,7 @@ export default function StockOpnamePage() {
               {isInventoryLoading ? (
                 <tr><td colSpan={6} style={{ padding: 32, textAlign: "center" }}>{t("wording.loadingItems")}</td></tr>
               ) : isInventoryError ? (
-                <tr><td colSpan={6} style={{ color: "var(--red)", padding: 32, textAlign: "center" }}>{t("wording.unableToLoadWarehouseItems")}</td></tr>
+                <tr><td colSpan={6} style={{ color: "var(--red)", padding: 32, textAlign: "center" }}>{t("wording.unableToLoadWarehouseItems")} <button type="button" className="btn btn-ghost" onClick={() => void refetchInventory()}>{t("recovery.retry")}</button></td></tr>
               ) : !visibleRows.length ? (
                 <tr><td colSpan={6} style={{ color: "var(--text-muted)", padding: 32, textAlign: "center" }}>{t("wording.noItemsFound")}</td></tr>
               ) : (dkSort.sorted as typeof visibleRows).map((row) => {

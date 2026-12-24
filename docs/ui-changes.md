@@ -13,6 +13,15 @@ checked at 390 px and tablets at 768 px.
 
 ---
 
+## 2026-12-24 — QA inventory + event
+
+- **Warehouse Hub**: "Returns overdue" now shows late events (before: always 0) with the pcs still away; shows "—" and an error with retry when the schedule cannot be loaded (before: 0). Item list columns: "Sent" / "Back".
+- **Event Summary**: "Need attention", "Units still out" and the sent/back progress follow the real scan direction.
+- **Item history / Timeline / Event Layout progress / item panel**: out and back were swapped; history shows an error with retry instead of "no history".
+- **Stock Opname**: counting page opens again and lists every item; a red line explains why Submit is off (empty actual stock, poor condition without a note).
+- **Event Detail**: box scan message "1 of 2 scanned. Scan again to finish the rest"; checkout says how many lines were saved; modify item refuses a qty below the scanned units; GROUP events no longer show a false "not scanned back" warning.
+- **Event form**: event date cannot be after the finish date. **Warehouse item form**: whole numbers, 0 or more.
+
 ## 2026-12-16 — Migrasi empat commit UI dari daniel-staging-web ke staging
 
 - Empat commit 15 Desember (`1d7732b`, `5414b26`, `5af9dfa`, `249cd37`) di-cherry-pick ke staging. Rincian, mapping commit, lokasi UI, dan batas integrasi: [source-migration-2026-12-16.md](source-migration-2026-12-16.md).
@@ -27,6 +36,7 @@ Sebelum: plan dan foto event tersimpan di browser dengan label Preview. Sesudah:
 ## UI map (updated for this migration, 2026-12-16)
 
 ### Sidebar and header
+- Scan words on warehouse screens (2026-12-24): "sent" = `scan_in`, "back" = `scan_out`; see `src/lib/scanMovement.ts`.
 - Sidebar groups fold open/closed (remembered per browser). Events group: Event Calendar, Event,
   Event Checklist, Settings (nested). Footer: Owner Panel link, app version, branch · commit.
 - Header: global search, Upgrade, user name · role, light/dark switch, language EN/ID, logout.
